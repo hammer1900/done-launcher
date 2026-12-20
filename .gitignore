@@ -1,0 +1,41 @@
+# Android / Gradle
+build/
+.gradle/
+local.properties
+output-metadata.json
+
+# IDE
+*.iml
+.idea/
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Build output
+*.apk
+*.aab
+*.hprof
+*.log
+
+# Secrets and signing
+*.jks
+*.keystore
+google-services.json
+
+# Misc
+*.bck
+__pycache__/
+/app/release/baselineProfiles/
+
+# Android Studio inspection exports
+/.xml
+/.descriptions.xml
+
+# Local reference material / signing files
+reference/
+*.keystore
+keystore.properties
+
+# Local previews / scratch
+.DS_Store
