@@ -15,13 +15,14 @@ category order and per-category app order, members-first Category apps,
 auto-keyboard IME/card jerk fix, shared floating-card/field/checkbox/alignment
 consistency pass), the 2026-12-21 shortcut icon picker round (searchable
 `Choose icon` picker for Right shortcuts, optional per-slot icon token,
-16-glyph Phosphor Light set, 4-shortcut cap) implemented in source; not
-released. Green gate passed on 2026-12-21: 62 JVM tests, lint 0 errors / 8
-warnings, debug APK assembled. Device/emulator
-verification passes listed in section 8 remain pending (baseline debt) before
-any release/tag/store record; the 2026-12-21 floating-card 320dp/200% check
-and API 35 schema v5 checks are recorded under the decisions below
-(screenshots in `docs/design/verification-2026-12-21/` and
+16-glyph Phosphor Light set, 4-shortcut cap) implemented in source. **First
+public release: `v0.5.0-beta.1` (Done, GitHub pre-release beta)** signed and
+published 2026-12-21 — see `docs/releases/v0.5.0-beta.1.md`. Green gate passed
+on 2026-12-21: 62 JVM tests, lint 0 errors / 8 warnings, signed release APK
+assembled. Remaining phone-only and release-matrix baseline debt is recorded
+in the release record and in section 8 below; the 2026-12-21 floating-card
+320dp/200% check and API 35 schema v5 checks are recorded under the decisions
+below (screenshots in `docs/design/verification-2026-12-21/` and
 `docs/design/verification-next-2026-12-21/`).
 
 ## Decision — product name is Done; shipping begins under active development (2026-12-21)
