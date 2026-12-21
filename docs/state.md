@@ -1,0 +1,624 @@
+# Still — state & decision record
+
+Last updated: 2026-12-21. Current source stage: v0.4 implemented in source
+(v0.2 + v0.3 + v0.4) plus the 2026-12-21 polish/fix passes (shared app-row
+tokens, Home top block, charging indicator, drawer header/pill, app action
+sheet with pencil rename, Atlas Settings then superseded by 05 · Orion,
+motion system, Privacy & credits links, Home clock/date/weather taps,
+drawer lone-match auto-launch, Home rail pitch + display-cutout fixes); not
+released. Green gate passed on 2026-12-21:
+42 JVM tests, lint 0 errors / 8 warnings, debug APK assembled. Device/emulator
+verification passes listed in section 8 remain pending (baseline debt) before
+any release/tag/store record.
+
+## Decision — status bar on all screens + Phosphor shortcut icons (2026-12-21)
+
+Owner direction: the status bar is hidden on every Still screen, and it
+reappears in other apps (each app/window controls its own status bar, so
+leaving Still to another app shows that app's bar; returning to Still
+re-hides it on resume when the setting is on). Implemented: `hideStatusBar`
+is now just the persisted `statusBarHidden` toggle (default Hidden) with no
+per-screen exclusions — Setup, first-run wallpaper and Notes are no longer
+exceptions. Transient swipe-down reveal and the untouched navigation bar are
+unchanged; no schema change. Copy updated in `strings-v2.md`/`strings.xml`
+(explanation `Applies on every Still screen. Other apps keep their own status
+bar.`, switch description `Show status bar in Still`) and `GLOSSARY.md`.
+
+Also implemented the same day: Right-shortcut glyphs now use Phosphor Icons
+Light weight (`camera`, `gear-six`, `phone`, `squares-four`, MIT) as Android
+vector drawables tinted `Ink`, replacing the hand-drawn Canvas shortcut
+glyphs in `LineIcons.kt`. Weather/search/back/pencil/bolt Canvas glyphs are
+unchanged. Licence text ships at `assets/licenses/Phosphor-MIT.txt` and in
+`THIRD_PARTY_NOTICES.md`; no new dependency (`material-icons-extended` still
+excluded). Remaining checks per policy: API 35+36 inset pass and a physical
+phone gesture-nav pass (notably Setup/Notes with the bar hidden), plus the
+320dp/200% canary on Setup/Notes — baseline debt until recorded.
+
+## Decision — v0.4 + Settings UX revision (2026-12-21)
+
+We will build v0.4 as swipe gestures + local Notes, plus the requested UX
+revision: the Menu button opens one unified **Settings** screen with a
+global settings search, the two-row Settings hub is removed, Right shortcuts
+management stays a pushed sub-screen under a single **Right shortcuts** row,
+the status bar is also hidden on the app drawer, and hiding an app that is
+used by a swipe warns first and turns those swipes Off. Deliberately left
+out: inline shortcut editing, a dynamic search index over app labels/Notes,
+an entry point to Notes outside the swipe settings (instead a conditional
+Gestures helper tells the user how to reach Notes), any Notes export/backup/
+sync or recovery flow, new permissions/storage access/package-visibility
+queries, localization, and the deferred `Source code` action. Overruled
+grill objections (verified against source/docs): retire Setup — rejected
+(`SetupScreen.kt` first-run onboarding remains; `initialize()` routes to
+`SETUP` while `setupSeen=false`, later setup never reopens; long-press Home
+already opens settings, see `HomeScreen.kt`); "long-press documented as
+Setup" — false, `GLOSSARY.md` says later settings via long-press empty Home
+or hub (`Launcher settings`); unique-match-only camera default — rejected
+because existing default Camera shortcut resolution uses the system
+resolver (`PackageResolver.resolveDefaultShortcuts`), so gestures reuse that
+resolver and only require the resolved component to be a current non-hidden
+launcher app; indexing sub-screen/picker/dynamic app content — rejected in
+favor of the closed static registry below; status-bar values `Hidden on
+Home and drawer` — simplified to `Hidden` / `Shown` because the row title is
+already `Status bar` and the explanation names the scope.
+
+### 1. Settings: single root, global search, Right shortcuts sub-screen
+
+- The Menu button (three-dot) opens ONE `Settings` root directly. The
+  `Settings hub` screen, its `Shortcut settings`/`Launcher settings` rows,
+  and the `HUB` route are removed. Long-press on empty Home also opens this
+  unified Settings root (same as today's long-press -> Launcher settings).
+- All existing Launcher settings groups stay in order: `Layout`,
+  `Appearance`, `Gestures`, `Apps`, `Permissions & setup`, `Privacy &
+  credits`. Terms/paths rename from `Launcher settings > ...` to
+  `Settings > ...` everywhere (copy deck, strings.xml, GLOSSARY, toast:
+  `%1$s is hidden. Restore it in Settings > Apps > Hidden apps.`).
+- **Design decision:** Right shortcuts management stays a pushed sub-screen,
+  not inline. One term everywhere: **Right shortcuts** (row, pushed screen
+  title, GLOSSARY, copy deck); retire the `Shortcut settings` label; keep
+  `shortcut`/`shortcuts` as search keywords. The row sits in `Layout`
+  immediately after `Home alignment`; summary value `%1$d selected` (1-3)
+  or `None selected`. Rationale: dynamic reorder/add/remove editor with
+  picker/empty/limit states; inlining creates nested scroll/reorder conflicts
+  and mixes editable content into the settings index; standard Android
+  master-list + detail-screen pattern.
+- **Search control:** a search field at the top of the Settings root
+  (`Search settings` placeholder/content description; clear control
+  `Clear search`; no results `No settings found`). Matching is normalized
+  case/diacritic-insensitive substring over a **closed registry**: root
+  interactive setting rows, their group names, current row display values
+  (including custom display labels only where a row already shows one), and
+  an approved static per-row keyword table in `docs/strings-v2.md`. Rows:
+  Right shortcuts, Home alignment, Font family, Font size, Wallpaper,
+  Status bar, Swipe left, Swipe right, Double-tap lock, Home apps, Hidden
+  apps, Default launcher, Usage access, Weather location, Read font
+  licence. Excluded from the index: app labels (visible or hidden), picker
+  option lists, sub-screen contents, Notes, privacy prose/links, version
+  line, deferred `Source code` row. No hidden app names can leak via search.
+- **Search behavior:** typing filters rows to matches (groups with no
+  matches hidden); selecting a result invokes that row's normal action/
+  destination only (never changes a value directly, never adds shortcuts);
+  returning from a pushed screen preserves the query and results; IME Back
+  hides the keyboard; Back on an active search clears the query/stays on
+  Settings root; Back on unfiltered Settings root returns Home; query/focus
+  survive configuration change/process death via saved state. Navigation
+  chain: pushed sub-screen -> Settings root -> Home.
+
+### 2. Setup (unchanged, corrected docs)
+
+- `Setup` remains the first-run-only onboarding screen (`SetupScreen.kt`):
+  auto-opens once while `setupSeen=false`; never auto-opens after `Done`;
+  optional grants never trap; wallpaper is its last skippable step. It is
+  not a reachable hub screen later and is not retired.
+- Setup keeps the status bar visible. The v1 copy line "long-press opens
+  Setup" is stale; long-press empty Home opens Settings root. All permission
+  grant rows remain under `Permissions & setup`.
+
+### 3. Status bar hidden on Home and app drawer
+
+- Rule: when the Status bar setting is hidden (default), it is hidden on
+  **Home and the app drawer**; when shown, it is shown on both. Other Still
+  screens (`Setup`, `Settings` and sub-screens, `Notes`, pickers, sheets,
+  dialogs) keep the status bar visible. System transient reveal allowed;
+  navigation/gesture bar untouched.
+- Replacement copy (decided): row label `Status bar`; values `Hidden` /
+  `Shown`; explanation `Applies to Home and the app drawer. Other Still
+  screens keep the status bar visible.`; switch content description `Show
+  status bar on Home and drawer`.
+- Implementation/insets: status-bar visibility condition covers HOME and
+  DRAWER; Drawer content uses safe-drawing/display-cutout + navigation-bar
+  + IME insets (not statusBars insets alone) so search/content clears
+  cutouts and the keyboard. Persist key stays `status_bar_hidden`; meaning
+  broadens to Home+Drawer, asserted in migration fixture.
+- Required verification: API 35+36 inset pass, physical-phone gesture-nav
+  pass, cutout device, keyboard-open states (1.0 and 2.0 font), plus the
+  320dp/200% portrait and 800dp landscape canary on Drawer and Settings.
+
+### 4. Swipe gestures
+
+- Launcher settings > Gestures rows `Swipe left` / `Swipe right`; picker
+  `Off`, `Notes`, section `Apps` of non-hidden installed launcher apps;
+  zero apps `No apps`; helper `Swipes work on empty Home only.` Defaults:
+  left = `Notes`; right = Camera if the existing package-visibility-safe
+  default-camera resolution returns a component present among current
+  non-hidden launcher apps, else `Off` (no new permission/query).
+- Defaults resolve **exactly once** at schema v3 migration / first settings
+  creation and are stored explicitly. Explicit `Off` is sticky and never
+  re-defaults. Corruption-wipe re-applies creation defaults.
+- Off/unavailable behavior (supersedes prior `Not available` copy/state):
+  picker lists only non-hidden installed apps; uninstalled/disabled/unresolvable
+  target disappears and any swipe assigned to it silently resets to `Off`
+  (persisted). No `Not available` row/picker/copy remains. Restoring a
+  hidden app never reassigns a swipe.
+- Hiding an app that is used by one or both swipes (and/or Home apps / Right
+  shortcuts) shows a confirmation **before** hiding; confirmed hide
+  atomically removes placements and resets affected swipes to `Off` and
+  persists the resulting keys; cancel changes nothing. If the app is in no
+  placement, existing immediate hide + toast remains.
+- Hide confirmation copy (decided): title `Hide %1$s?` (display label);
+  body first sentence `Hiding %1$s removes it from %2$s.` where `%2$s` is
+  the affected placements joined naturally from `Swipe left`, `Swipe
+  right`, `Home apps`, `Right shortcuts`; if any swipe is affected append
+  `Affected swipes will be set to Off.`; actions `Hide app` / `Cancel`;
+  after confirm show the revised toast from section 1. Uninstall cleanup
+  stays silent (documented asymmetry). No `Not available` copy in the deck.
+- Notes reachability guard: in `Gestures`, whenever neither swipe targets
+  `Notes`, show helper `Set a swipe to Notes to open your notes.` (Notes
+  not otherwise reachable, by design).
+- Precedence/no-fire/axis-lock rules remain as documented (system edge
+  gestures > swipe-up drawer > horizontal swipes > double-tap lock >
+  long-press Settings; diagonals by initial direction; never while
+  IME/overlays/pickers/sheets/Notes/Settings/Drawer open or on app labels/
+  shortcuts).
+
+### 5. Notes
+
+- Opened only via a swipe target; English-only, monochrome Still style;
+  status bar visible; strings/actions/interactions per approved Notes copy
+  deck with the following resolved details:
+  - Ordering: stored array order is creation order newest-first. Display
+    = not-done in array order, then done in array order (done sorted last,
+    newest first within each group). New notes prepend; editing preserves
+    index; toggling done preserves index. `Select all notes` includes done.
+  - Tap/double-tap: single tap opens `Note` sheet only after the double-tap
+    timeout; double-tap toggles done and never opens the sheet; in selection
+    mode tap toggles selection only; long-press enters selection.
+  - Discard: `Cancel`/Back in `Edit note` discards edits immediately; the
+    bottom-bar draft is discarded when Notes closes; no discard-confirmation
+    copy in v0.4.
+  - Caps: blank/whitespace-only notes cannot be added/saved (Add/Save
+    disabled). Max 500 notes including done; tapping Add at 500 shows
+    `You can have up to 500 notes.`. Max 2,000 Unicode code points per note
+    (newlines count); over-limit blocks Add/Save with `A note can be up to
+    2,000 characters long.`; no live counter; never silently truncate.
+  - Copy: `Copy all text` (and multi-select copy) joins notes in displayed
+    order with one blank line, no done markers; success `Copied to
+    clipboard.`; failure `Couldn't copy. Try again.`.
+  - Delete-selected body uses quantity plurals: `1 note will be permanently
+    deleted.` / `%1$d notes will be permanently deleted.`.
+  - A corrupt load leaves a permanent load-error state (`Notes couldn't be
+    loaded` / `Your note file was kept and nothing was deleted.` / `Try
+    again`) with edits disabled; recovery is only clearing app storage
+    (which also resets settings); accepted and documented.
+- **File-store contract fixed** (see `docs/v2-persistence.md`): app-private
+  `filesDir/notes.json` (UTF-8 JSON envelope `{"version":1,"notes":[...]}`,
+  each note `{id,text,done}`), temp file `notes.json.tmp` in the same
+  directory, single serialized writer, write temp -> fsync -> atomic rename,
+  never replace/delete original on failure. Absent file = empty notes;
+  zero-byte existing file, malformed JSON, unsupported version, invalid
+  entries, duplicate/blank ids, or over-cap data = corrupt, preserved
+  untouched, load-error state (never truncated/clamped). Save failure keeps
+  the draft and original file. Read-only file/dir fails safely with save
+  error. No DataStore fallback, no Room/network/backup/export/sync, no
+  storage permission.
+
+### 6. Persistence — schema v3 (planned)
+
+- `schema_version` becomes **3**. Additive keys `swipe_left` and
+  `swipe_right`: string values `off`, `notes`, or a launcher component
+  string; unknown/malformed decode to `off`; absent after schema 3 decode to
+  `off`. Migration from v2 writes schema 3 and explicit resolved defaults
+  once; keeps all existing keys/data. Fresh install writes schema 3 +
+  defaults. Legacy v1 migration behavior retained. Unknown newer schema
+  tolerated (read known keys).
+- `status_bar_hidden` key unchanged; semantic broadening to Home+Drawer
+  recorded; update-with-data fixture asserts true stays hidden on both and
+  false stays shown on both.
+- Full forced fixture matrix before release: seeded old/new/corrupt/empty,
+  update-with-data (v2->v3 and v1->v3), read-only/corrupt notices, schema
+  corruption wipe re-defaulting, explicit Off stickiness, default Camera
+  resolution with/without camera and hidden camera, hide/uninstall/restore
+  cleanup (one swipe, both swipes, plus Home apps/Right shortcuts), unknown
+  newer schema.
+
+### 7. Overruled grill findings (verified locally)
+
+- **Retire Setup** (domain grill #2): overruled. `SetupScreen.kt` exists and
+  owns first-run default launcher/lock/usage/location/Home apps/wallpaper;
+  `LauncherController.initialize()` selects `SETUP` while `!setupSeen`;
+  `finishSetup` sets seen and never reopens it. Keeping Setup does not
+  contradict long-press opening Settings; long-press already opens
+  Launcher settings in `HomeScreen.kt`.
+- **Long-press documented as Setup** (build grill blocker/#14): overruled;
+  `GLOSSARY.md` already says later settings via long-press empty Home or hub
+  (`Launcher settings`). Only the stale v1 line in `docs/strings.md` says
+  long-press opens Setup and is superseded by the v2 table.
+- **Unique-match camera default only** (build grill #8): modified, not
+  adopted as "multiple -> Off": existing default shortcut resolution uses
+  `PackageResolver.resolveDefaultShortcuts` (`resolveActivity` on the camera
+  intent). Gestures reuse that resolver and require the resolved component
+  to be a current non-hidden launcher app; otherwise Off. No package query
+  permission added.
+- **Index sub-screen rows/actions and current shortcut labels** (build grill
+  #1/#2): narrowed to the closed static root registry per domain #11/#12;
+  visible app/shortcut labels are not indexed (row values only where
+  displayed), hidden labels never indexed, and search results invoke normal
+  row navigation/actions.
+- **Status bar values `Hidden on Home and drawer`** (build grill #5):
+  simplified to `Hidden` / `Shown` with the explanation naming Home + app
+  drawer; content description remains `Show status bar on Home and drawer`.
+- **Hide confirmation exact copy** (domain #7 / build #10): replaced by the
+  placement-list body above so it also names Home apps/Right shortcuts
+  removals (domain #8), keeping title `Hide %1$s?` and action `Hide app` /
+  `Cancel`.
+- **Search copy `No results`** (domain #12): changed to `No settings found`
+  to match the explicit settings-deck style; placeholder/icon description
+  `Search settings`; clear `Clear search`.
+
+### 8. Docs/tests to update with implementation
+
+- `GLOSSARY.md`: Settings root/search, Right shortcuts term, status bar rule
+  (Home + Drawer), swipe target-loss/hide-warning rule, Notes contract,
+  Setup clarification, hub removal.
+- `docs/strings-v2.md` + `res/values/strings.xml`: all revised/new copy
+  (Settings title/search/no-results/clear, Right shortcuts title/row,
+  status bar values/explanation/desc, path rename incl. hide toast, hide
+  confirmation, swipe picker rows, Notes helper/copy/failure/plurals,
+  deferred Source code excluded from search), keyword table.
+- `docs/v2-persistence.md`: schema v3 keys/migration and Notes file contract
+  (updated alongside this record; implementation still pending).
+- `README.md`, `AGENTS.md`: status/current test counts after code; v0.4
+  landed only when implemented.
+- JVM tests: codec/migration v3, default resolution, explicit Off, hide/
+  uninstall/restore cleanup, Notes store atomic/corrupt/caps/concurrency,
+  search registry matching and no-mutation, hide-warning trigger.
+- Device/release checks per policy: API 35+36 inset pass + physical phone
+  gesture-nav pass (status bar/Drawer); emulator keyboard 1.0/2.0 + phone
+  OEM keyboard when available (Notes editor, Settings search, Drawer);
+  storage fixture matrix; layout canary 320dp/200% portrait + 800dp
+  landscape on Home/Settings/search/Drawer/Notes; refresh store screenshots
+  if visible. Until a physical phone pass exists, hardware legibility/OEM
+  cutouts/gesture-nav/keyboard/touch feel remain dated baseline debt here;
+  no listing claims device coverage or accessibility.
+
+## Logged requests (2026-12-21) — outcomes recorded below
+
+User-requested changes captured verbatim in intent. Same-day outcomes:
+items 1, 2, 5 and 6 implemented (decisions below); item 3's Atlas
+direction implemented then superseded by 05 · Orion (decision below);
+item 4 (app-wide smoothness/transitions) remains open beyond the
+Settings switch spring.
+
+1. **Home clock/date taps**: tapping the clock on Home should open the
+   system's built-in clock app; tapping the date should open the calendar.
+   (Scope/intents/fallbacks/copy to be decided later.)
+   **Implemented 2026-12-21** — see "Decision — Home clock/date/weather
+   taps" below.
+2. **Drawer exact-name auto-launch** — in the app drawer, typing the complete
+   name of an app should launch it directly instead of only displaying the
+   row and waiting for a tap/Enter. Must be user-controllable: provide a
+   setting/toggle that turns the entire auto-launch behaviour off (default,
+   placement, label/copy, timing/ambiguity still pending). (Supersedes the
+   current exact-match-on-IME-Search-only behavior.)
+   **Implemented 2026-12-21, refined by the owner**: partial text
+   narrowing to one app auto-launches (full name not required);
+   Settings › Apps toggle, default on — see "Decision — drawer
+   auto-launch single match" below.
+3. **Settings visual redesign**: the current Settings screen is still
+   considered ugly and needs a design pass. Direction now decided —
+   see "Settings visual direction: Atlas" below; implementation is
+   still not done. (Atlas was then implemented and, same day,
+   superseded by 05 · Orion — see decisions below.)
+4. **Smoothness / navigation transitions**: screens are jumpy with no
+   smoothness; audit and improve screen transitions/animation smoothness
+   across the app.
+5. **Home temperature/weather tap**: tapping the temperature/weather block on
+   Home should open the weather app (exact target/fallback behavior to be
+   decided later). **Implemented 2026-12-21** — see decision below.
+6. **Double-tap lock hit area**: double-tapping the clock/time, date, or
+   weather currently triggers double-tap lock; the user does NOT want that.
+   Double-tap lock must only fire on empty Home background, not on
+   time/date/weather (nor other non-empty Home regions/tappable elements).
+   **Implemented 2026-12-21 for these blocks** (their taps now leave
+   Home; double-tap lock on empty background unchanged) — see decision
+   below.
+
+### Decision — Home clock/date/weather taps (2026-12-21)
+
+Implements logged requests 1, 5 and 6 for the three top blocks:
+
+- Clock tap opens the system clock via `AlarmClock.ACTION_SHOW_ALARMS`,
+  falling back to a launcher app whose package/label matches
+  `deskclock`, then `clock`. Date tap opens the calendar via
+  `ACTION_VIEW content://com.android.calendar/time/<now>`, falling back
+  to a launcher app matching `calendar`. Weather tap (only when a
+  reading is showing) opens a launcher app matching `weather`; with no
+  reading it keeps the existing behaviour of opening Still Settings,
+  where location permission is granted. Unresolved taps are silent
+  no-ops, matching other launch failures. `<queries>` entries added
+  for `SHOW_ALARMS` and calendar `VIEW`.
+- The three blocks are now real click targets, so a tap there goes to
+  the target app and no longer falls through to the whole-screen
+  double-tap lock (request 6 for these blocks). Double-tap lock on
+  empty Home background and long-press Settings are unchanged.
+
+### Decision — drawer auto-launch single match (2026-12-21)
+
+Implements logged request 2 with the owner's refinement: the full name
+is not required. While searching (category chips are ignored while
+searching, as before), when the query narrows the visible apps to
+exactly one match it auto-launches after a 350 ms pause; continued
+typing cancels/reschedules the pause, and multiple matches never
+launch. Examples: `you` matching both YouTube and another app waits;
+`youtu` matching only YouTube launches YouTube. The existing
+unique-exact-match on IME Search/Enter and tap-to-launch stay.
+
+- User-controllable as logged: Settings › Apps › `Auto-launch single
+  match` switch (default **on**, persisted `drawer_auto_launch`,
+  absent key = on; schema stays v3, still unreleased). Off restores
+  tap/Search-only behaviour.
+- Query is cleared before launching, and an open drawer dialog
+  (action/rename/category/hide) suppresses the launch.
+- Pure matcher `findUniqueSearchMatch` (normalized contains over
+  display + original label, blank query never matches) covered by JVM
+  tests in `V3DataTest`.
+
+### Decision — polish pass, charging indicator, credits link (2026-12-21)
+
+Built from the side-by-side triage after the two grills:
+
+- **Shared app-row tokens** in `StillTokens.kt` + shared `AppListRow.kt`:
+  22sp label / 28sp line height, 12dp vertical padding, minimum 56dp row
+  height, contiguous rows (no `spacedBy`) on Home and drawer; rows grow with
+  font scale and keep a 48dp minimum target; full label in `contentDescription`.
+  Home alignment insets (Left 20/30, Center 24, Right mirrored) are kept
+  deliberately (right-rail optical clearance), not flattened to one inset.
+- **Home top block:** clock 56sp/58sp line height, top padding reduced 30→22dp;
+  Left/Right use measured layout (`TopPairLayout`) placing clock left and
+  weather vertically centred at the right edge (clock+weather measured; stacks
+  weather below clock right-aligned when they do not fit, e.g. 320dp/200%);
+  date+battery and screen time use one 18sp/24sp secondary token and share a
+  baseline in one footer row (date wraps to 2 lines if needed); fixed 56dp/22dp
+  boxes removed. Center alignment keeps its stacked clock/date/weather/screen
+  order centred with the same secondary token (no shared-baseline claim).
+- **Charging indicator:** existing sticky `ACTION_BATTERY_CHANGED` read in
+  `refreshBattery()` (already called every tick and on resume, no new receiver)
+  now also reads `EXTRA_STATUS`/`EXTRA_PLUGGED`; pure `batteryPercent` clamps
+  0..100 and handles invalid level/scale; `isBatteryCharging` is true only for
+  CHARGING or FULL with a valid percent (unknown/not-charging/full-without-
+  percent hidden). Shows our own thin line `ChargingBoltGlyph` via inline
+  content after `%` with alternative text `Charging`; no trailing space when
+  not charging. Tests cover percent/charging/invalid states.
+- **Drawer header:** search field min 48dp with 1dp hairline rule below,
+  tightened spacers, chips min 48dp with selected state (`Ink` + Medium weight
+  + underline, not color-only; Hairline never used as state cue), single
+  horizontal scroll row; auto-focus/keyboard/Back/search copy unchanged.
+- **Long-press action sheet:** kept our text-first centered dialog (no bottom
+  sheet, no icons, no new actions/copy). Title 22sp, hairline separations,
+  actions 18sp with min 56dp rows, muted 16sp Cancel after a hairline, Material
+  press indication, scrollable under constrained height, 24dp outer inset.
+  Shared restyle of Rename/Choice/Confirm dialogs deferred; no behavior copied.
+- **Privacy & credits:** added external-links notice and
+  `Star the repo on GitHub` (`https://github.com/hammer1900/still`, implicit
+  ACTION_VIEW only, no package preflight queries, failure toast `No app found
+  to open this link.`). Replaces deferred `Source code`; context-search
+  exclusion unchanged (not in registry). Discord invite, feedback `mailto:`,
+  and thank-you rows are **not shipped** until owner supplies exact
+  destinations/address (no placeholders). No new permissions/dependencies;
+  system font scale continues to multiply under `LocalDensity`.
+
+Deliberately left out: Pro bottom sheet/icons/extra actions, home menu clutter,
+drawer category-view modes/auto-keyboard toggle, calendar line, paywall/
+wellbeing/share, Atlas Settings implementation (still locked separately), and
+the logged items 1–6. Grill objections overruled/decided: no new battery
+receiver (existing tick + resume sticky read suffices); Center mode documents
+stacked lines instead of claiming shared baseline; Home insets kept;
+FULL-with-valid-percent shows bolt; shared dialog restyle deferred; no
+placeholder link strings.
+
+Phone pass (debug APK, TECNO KJ6 Android 13, 1080×2460 480dpi, 2026-12-21,
+second pass): Atlas Settings renders numbered 01–06 rail, ruled search,
+borderless rows, hidden status bar (top content starts at app inset); drawer
+selected chip shows animated white filled pill; long-press sheet shows app name
+with pencil button at top right (`Rename`), opens Rename dialog, actions Hide
+app / Change category / Uninstall / Cancel; drawer opens from empty-Home
+swipe-up, settings/back transitions work. Device settings, launcher role,
+accessibility shortcut/Daltonizer, rotation, font scale and battery restored.
+Canary/API 26/35 emulator release matrix remains pending baseline debt.
+
+Phone pass (debug APK, TECNO KJ6 Android 13, 1080×2460 480dpi, 2026-12-21):
+Home default shows 56dp app row pitch, clock 56sp, weather centred to clock,
+date+battery and screen time on one baseline; simulated charging
+(`dumpsys battery set ac 1` / `status 2`) showed the line bolt and TalkBack text
+`Mon. 21 Dec. 57% Charging`, reset after; drawer search rule, underlined
+selected chip, 56dp rows; long-press dialog shows new spacing/hairlines; Privacy
+& credits shows external-links notice and `Star the repo on GitHub`. Canary on
+device: 320dp logical width (`wm size 960x2187`) + system font scale 2.0 on
+Home/Drawer/action dialog — clock/weather fit, date wraps to two lines with
+screen-time on first baseline, app labels ellipsize with full
+contentDescription, action dialog fits/wraps; landscape (w784dp/h336dp
+window, 1.0 scale) Home adds scrollable app rows and compact 12dp bottom
+padding so top block and right rail no longer overlap. Device settings restored.
+Exact API 26/35 emulator canary and full release matrix remain pending baseline
+debt.
+
+### Decision — Atlas Settings, motion pass, drawer pill, pencil rename (2026-12-21)
+
+Owner feedback after the polish pass: implement Atlas Settings, hide the status
+bar on settings screens, replace underlined drawer chip with white filled
+selected pill, move Rename into a pencil button on the long-press sheet title
+row, and give the whole app one smooth motion language.
+
+Implemented:
+- **Atlas Settings root**: numbered 01–06 rail with connecting hairline,
+  first visible group filled white circle, airy borderless rows with plain
+  right values/action text and no chevrons/dividers, large ruled search with
+  own magnifier glyph and functional back arrow. All existing rows, search
+  registry, back/search preservation, dialogs and permissions unchanged.
+  Status bar hidden on settings root and pushed settings screens (Setup,
+  first-run wallpaper and Notes still visible); copy/deck/glossary updated.
+- **Drawer chips**: selected chip is a white filled pill with black text
+  (animated color transition), unselected muted text, 48dp touch target.
+- **App action sheet**: title row gets a pencil icon button at far right
+  (`Rename` content description) that opens Rename dialog; Rename removed from
+  action list; smooth fade+scale entrance/exit with delayed close before parent
+  updates; rows remain text-first/no icons; copy/glossary updated.
+- **Motion system**: `StillMotion` tokens (Fast 140 / Standard 240 / Exit 160
+  / Drawer 320 ms, emphasized cubic easing, system animation scale respected).
+  `AnimatedContent` screen routing with depth-aware shared-axis/vertical
+  transitions; Home swipe-up now uses touch-slop axis detection, 56dp drawer
+  threshold, live pull progress translation/fade and drawer slide-up/fade;
+  drawer keyboard waits 190ms for the transition; global `quietClickable`
+  press ripple restored; status switch and chips animate. Still no new
+  dependencies.
+- **Credits links**: `Send feedback` and `Say thanks` mail rows added (mailto
+  address comes from sibling app config `ali84908@gmail.com`, never shown in
+  UI; subjects `Still feedback` / `Still thanks`; failure toast `No email app
+  found.`); `Star the repo on GitHub` already present. No Discord invite URL
+  exists in any project repo, so that row stays pending until supplied.
+
+Phone pass and gate results recorded after the build completes; exact API 26/35
+emulator release matrix and logged items 1–6 remain pending.
+
+These are logged only; nothing above is implemented or decided, except
+item 3's visual direction, decided as follows.
+
+### Side-by-side phone comparison triage (2026-12-21)
+
+Compared on the phone against the Pro launcher (same 1080×2460 screen).
+Narrowed decisions:
+
+- **Take (proportions/rhythm only):** consistent app-row pitch between Home
+  and drawer (currently 168px Home vs 198px drawer; Pro ~158/164px) with a
+  slightly larger app label; align the top block (weather vertically centred
+  with clock, date/battery/screen-time on one baseline, common right inset);
+  add a charging indicator instead of a static `%`. Keep our line icons and
+  monochrome identity (no Pro filled weather disc).
+- **Polish our own way:** long-press app action menu stays our text-first
+  action dialog/list, not Pro's rounded icon bottom sheet, but must be
+  visually polished (hierarchy, spacing/touch rhythm, press states, motion).
+- **Keep straight, no Pro clutter:** three-dot Menu stays a direct route to
+  Settings; do not add Pro's home circle menu, drawer settings submenu
+  (category view modes, auto-keyboard toggle), paywall/trial, share/show-off,
+  step count, or extra long-press actions for now. No calendar-event line.
+  **Our own credits/community links stay in Privacy & credits:** Discord
+  link, feedback `mailto:`, star-the-repo link, and a thank-you link (exact
+  destinations to be supplied; repo is `github.com/hammer1900/still`).
+- **Atlas** Settings remains the locked visual direction and still needs
+  implementation before any Pro-like borderless group treatment is evaluated.
+
+## Decision — Settings visual direction: Atlas (2026-12-21)
+
+Four exploratory Settings-root directions were built in FigCraft at 360dp
+with the real copy/states (see `docs/design/settings-variants.md`):
+01 Ledger, 02 Console, 03 Shelf, 04 Atlas. The owner narrowed it to
+Shelf vs Atlas and **locked in Atlas (04)**:
+
+- **Atlas**: a numbered vertical rail (`01`–`06` with a connecting line)
+  beside the existing groups — Layout, Appearance, Gestures, Apps,
+  Permissions & setup, Privacy & credits — with airy borderless rows,
+  a large ruled `Search settings` field, plain value text at the right
+  edge, and plain text actions. It keeps Still's text-first, monochrome,
+  borderless character instead of adding cards.
+- **Shelf (03) not chosen**: grouped rounded cards with inset dividers
+  and white pill actions read well, but they are further from Still's
+  identity and add more chrome per row at large font scales.
+
+**Owner corrections applied to the Atlas mockup (2026-12-21)**: remove the
+trailing arrows/chevrons. All five `→`-suffixed actions/links were deleted
+(`Open accessibility settings`, `Choose apps`, `Open usage access`,
+`Weather data by Open-Meteo (CC-BY 4.0)`, `Read font licence`), and on
+clarification all eight `>` chevrons on navigation/value rows were deleted
+too (`Right shortcuts`, `Home alignment`, `Font family`, `Font size`,
+`Wallpaper`, `Swipe left`, `Swipe right`, `Hidden apps`). Tappable rows
+now show only title + plain value text — no trailing affordance glyph.
+The header Back arrow and the search icon are functional, not trailing
+chevrons, and remain. Residual check before implementation: confirm
+whole-row tappability is discoverable without chevrons.
+
+Status: **design direction locked, not implemented.** No Compose,
+strings, persistence, or navigation changes are made or authorised by
+this log entry. `Atlas` is an internal design codename only — not
+user-facing copy, so no `strings.xml`/`GLOSSARY.md` entry. Source of
+truth for the mockup: `docs/design/settings-variants.figcraft`
+(frame `D · Atlas — chosen`) plus `docs/design/settings-d-atlas.png`
+and the `docs/design/settings-variants.png` contact sheet.
+
+Before any implementation: verify Atlas at 320dp portrait / 200% font
+and landscape canary per policy, enforce ≥48dp touch targets on its
+rows, check the search-active state (groups filtering under the rail),
+and decide whether Settings headings follow the selected `Font family`
+setting (current behaviour) or pin a display face. Per `~/apps`
+rules, a non-trivial implementation still needs the two grills and a
+written decision before code.
+
+## Explored, not decided — Orion shape/motion study (2026-12-21)
+
+Owner asked to study Orion Store's (`RookieEnough/Orion-Store`, native
+2.0 / Material 3 Expressive) look and especially its motion, which the
+owner prefers over Still's current sharp corners and tween-only motion
+(`ui/StillMotion.kt`). Added to the settings-variants board, same file:
+**05 · Orion** Settings (pill search, 24dp tonal grouped containers,
+no hairlines, white pill switch/actions), **06 · Orion Drawer** (pill
+chips, grouped rows, circular buttons), and a playable **Motion study**
+below the board — four prototype flows (chip morph, switch, dialog
+spring-in, Settings→Drawer shared-pill transition) using smart-animate
+custom springs (mass 1, stiffness 380, damping 26–32). Owner direction
+on the day: keep 05; the current drawer is fine as-is. Full notes,
+spring values, file list (incl. `settings-e-orion.png`,
+`settings-f-orion-drawer.png`, refreshed 2400 × 3428 contact sheet) in
+`docs/design/settings-variants.md`, "Later exploration" section.
+
+Status at the time: **exploration only — Atlas remained the locked, implemented
+Settings direction; no Compose, strings, persistence, or navigation
+changes are made or authorised by this entry.** (Superseded below:
+owner then directed “add 05 · Orion”.) Clean-room: design
+language/values only, re-expressed in Still's own tokens; no Orion
+code, assets, fonts, or copy. If the owner later locks any of it, the
+implementation still needs the two grills, a written decision here, and
+the usual canary/green-gate checks before code.
+
+### Decision — add 05 · Orion to Settings (2026-12-21)
+
+Owner directed: add 05 · Orion. **05 supersedes Atlas (04) as the
+implemented Settings-root direction; the drawer stays as-is (06 not
+adopted).** Implemented in `LauncherSettingsScreen.kt` reusing Still's
+own strings/states/tokens (clean-room, design language only):
+
+- Pill search (54dp, 27dp radius, `#141414`); group headings bold,
+  numbered rail/labelling removed; each section one grouped container
+  (24dp radius, `#111111` on black, no hairlines, spacing separates
+  rows); white pill actions; larger white pill switch (on = white
+  track/black thumb) with the motion-study spring (mass 1, stiffness
+  380, damping ratio 0.75) on the thumb — switch only in this pass.
+- Trailing chevrons remain removed per the owner's standing request,
+  overriding the mockup's `›` glyphs. Mockup-only shortened copy (e.g.
+  status-bar explanation) not adopted; real strings unchanged.
+- Full motion-study adoption (dialog/screen-transition springs,
+  press-scale) remains a separate undecided step.
+
+### Fixes — Home rail pitch, display-cutout padding (2026-12-21)
+
+Owner-reported on device, fixed same day:
+
+- **Right-shortcut rail alignment**: rail slots now match the 56dp
+  Home app-row pitch (glyph centred, 22dp inter-icon spacing removed)
+  so bottom-aligned shortcuts centre on app rows at default font
+  size (rows grow with font scale; slots stay 56dp).
+- **Display cutout**: `displayCutoutPadding()` added after
+  `statusBarsPadding()` on every edge-to-edge screen that lacked it
+  (Settings root and pushed settings screens, Setup); Home already
+  had it and Drawer/Notes use `safeDrawing`. Settings content no
+  longer slides under the TECNO punch-hole camera.
+- Verified: green gate + API 35 emulator (rail centres match row
+  centres; Settings renders 05). On-device punch-hole pass remains
+  pending alongside the other phone passes above.

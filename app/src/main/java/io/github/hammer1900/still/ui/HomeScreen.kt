@@ -2,9 +2,12 @@
 package io.github.hammer1900.still.ui
 
 import android.text.format.DateFormat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,22 +21,34 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,8 +73,16 @@ fun HomeScreen(controller: LauncherController) {
     val zone = TimeZone.getDefault()
     val clock = formatClock(now, zone, DateFormat.is24HourFormat(context))
     val dateBattery = formatDateBattery(now, zone, controller.batteryPercent)
+    val charging = controller.batteryCharging
     val swipeThreshold = with(density) { 48.dp.toPx() }
-    var dragTotal by remember { mutableFloatStateOf(0f) }
+    val drawerThreshold = with(density) { 56.dp.toPx() }
+    var tearing by remember { mutableStateOf(false) }
+    var pullFraction by remember { mutableFloatStateOf(0f) }
+    val settle by animateFloatAsState(
+        targetValue = if (tearing) pullFraction else 0f,
+        animationSpec = StillMotion.fast(),
+        label = "home-pull",
+    )
 
     val weather = controller.displayWeather
     val weatherTemp = weather?.let { "${it.tempC}°" } ?: stringResource(R.string.weather_placeholder)
@@ -74,26 +97,109 @@ fun HomeScreen(controller: LauncherController) {
         stringResource(R.string.screen_time_placeholder)
     }
     val alignment = controller.homeAlignment
+    val compactHeight = with(density) {
+        LocalWindowInfo.current.containerSize.height.toDp()
+    } < 500.dp
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Void)
+            .graphicsLayer {
+                translationY = settle * 28.dp.toPx()
+                alpha = (1f + settle * 0.16f).coerceIn(0.84f, 1f)
+            }
             .pointerInput(Unit) {
                 detectTapGestures(
                     onDoubleTap = { controller.onDoubleTapLock() },
-                    onLongPress = { controller.openLauncherSettings() },
+                    onLongPress = { controller.openSettings() },
                 )
             }
-            .pointerInput(swipeThreshold) {
-                detectVerticalDragGestures(
-                    onDragStart = { dragTotal = 0f },
-                    onVerticalDrag = { _, dragAmount -> dragTotal += dragAmount },
-                    onDragEnd = {
-                        if (dragTotal < -swipeThreshold) controller.openDrawer()
-                        dragTotal = 0f
+            .pointerInput(drawerThreshold, compactHeight) {
+                if (compactHeight) return@pointerInput
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    var totalY = 0f
+                    var dragging = false
+                    var opened = false
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                if (dragging && totalY <= -drawerThreshold) {
+                                    opened = true
+                                    tearing = false
+                                    pullFraction = 0f
+                                    controller.openDrawer()
+                                }
+                                break
+                            }
+                            val dy = change.position.y - change.previousPosition.y
+                            totalY += dy
+                            if (!dragging && totalY <= -viewConfiguration.touchSlop) {
+                                dragging = true
+                            }
+                            if (dragging) {
+                                change.consume()
+                                tearing = true
+                                pullFraction = (totalY / drawerThreshold).coerceIn(-1f, 0f)
+                            }
+                        }
+                    } finally {
+                        if (!opened) {
+                            tearing = false
+                            pullFraction = 0f
+                        }
+                    }
+                }
+            }
+            .pointerInput(swipeThreshold, drawerThreshold) {
+                var totalX = 0f
+                var totalY = 0f
+                var axis = 0
+                val slop = viewConfiguration.touchSlop
+                detectDragGestures(
+                    onDragStart = {
+                        totalX = 0f
+                        totalY = 0f
+                        axis = 0
+                        tearing = false
+                        pullFraction = 0f
                     },
-                    onDragCancel = { dragTotal = 0f },
+                    onDrag = { change, dragAmount ->
+                        totalX += dragAmount.x
+                        totalY += dragAmount.y
+                        if (axis == 0 && (kotlin.math.abs(totalX) > slop || kotlin.math.abs(totalY) > slop)) {
+                            axis = if (kotlin.math.abs(totalX) > kotlin.math.abs(totalY)) 1 else 2
+                        }
+                        if (axis == 2 && totalY < 0f) {
+                            tearing = true
+                            pullFraction = (totalY / drawerThreshold).coerceIn(-1f, 0f)
+                        }
+                        change.consume()
+                    },
+                    onDragEnd = {
+                        when (axis) {
+                            2 -> if (totalY <= -drawerThreshold) controller.openDrawer()
+                            1 -> when {
+                                totalX <= -swipeThreshold -> controller.triggerSwipe(left = true)
+                                totalX >= swipeThreshold -> controller.triggerSwipe(left = false)
+                            }
+                        }
+                        axis = 0
+                        totalX = 0f
+                        totalY = 0f
+                        tearing = false
+                        pullFraction = 0f
+                    },
+                    onDragCancel = {
+                        axis = 0
+                        totalX = 0f
+                        totalY = 0f
+                        tearing = false
+                        pullFraction = 0f
+                    },
                 )
             },
     ) {
@@ -113,35 +219,31 @@ fun HomeScreen(controller: LauncherController) {
                 .statusBarsPadding()
                 .displayCutoutPadding()
                 .navigationBarsPadding()
-                .padding(start = startPadding, end = endPadding, top = 30.dp, bottom = 48.dp),
+                .padding(
+                    start = startPadding,
+                    end = endPadding,
+                    top = 22.dp,
+                    bottom = if (compactHeight) 12.dp else 48.dp,
+                ),
         ) {
             when (alignment) {
                 HomeAlignment.LEFT, HomeAlignment.RIGHT -> {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        ClockDateBlock(
-                            clock = clock,
-                            dateBattery = dateBattery,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        WeatherScreenTimeBlock(
-                            controller = controller,
-                            weatherTemp = weatherTemp,
-                            weatherDescription = weatherDescription,
-                            screenText = screenText,
-                            alignment = Alignment.End,
-                        )
-                    }
+                    SideTopBlock(
+                        controller = controller,
+                        clock = clock,
+                        dateBattery = dateBattery,
+                        charging = charging,
+                        weatherTemp = weatherTemp,
+                        weatherDescription = weatherDescription,
+                        screenText = screenText,
+                    )
                 }
                 HomeAlignment.CENTER -> {
                     CenterTopBlock(
                         controller = controller,
                         clock = clock,
                         dateBattery = dateBattery,
+                        charging = charging,
                         weatherTemp = weatherTemp,
                         weatherDescription = weatherDescription,
                         screenText = screenText,
@@ -149,52 +251,80 @@ fun HomeScreen(controller: LauncherController) {
                 }
             }
 
-            Spacer(Modifier.weight(1f))
-
-            if (!controller.isDefaultLauncher && !controller.roleHintDismissed) {
-                RoleHint(controller)
-            }
-
-            when (alignment) {
-                HomeAlignment.LEFT -> {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Bottom,
-                    ) {
-                        HomeAppsColumn(
-                            controller = controller,
-                            apps = controller.homeApps,
-                            horizontalAlignment = Alignment.Start,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Spacer(Modifier.width(16.dp))
-                        ShortcutRailColumn(controller)
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.BottomStart,
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    if (!controller.isDefaultLauncher && !controller.roleHintDismissed) {
+                        RoleHint(controller)
                     }
-                }
-                HomeAlignment.RIGHT -> {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Bottom,
-                    ) {
-                        ShortcutRailColumn(controller)
-                        Spacer(Modifier.width(16.dp))
-                        HomeAppsColumn(
-                            controller = controller,
-                            apps = controller.homeApps,
-                            horizontalAlignment = Alignment.End,
-                            modifier = Modifier.weight(1f),
-                        )
+
+                    when (alignment) {
+                        HomeAlignment.LEFT -> {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.Bottom,
+                            ) {
+                                HomeAppsColumn(
+                                    controller = controller,
+                                    apps = controller.homeApps,
+                                    horizontalAlignment = Alignment.Start,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .then(
+                                            if (compactHeight) {
+                                                Modifier.verticalScroll(rememberScrollState())
+                                            } else {
+                                                Modifier
+                                            },
+                                        ),
+                                )
+                                Spacer(Modifier.width(16.dp))
+                                ShortcutRailColumn(controller)
+                            }
+                        }
+                        HomeAlignment.RIGHT -> {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.Bottom,
+                            ) {
+                                ShortcutRailColumn(controller)
+                                Spacer(Modifier.width(16.dp))
+                                HomeAppsColumn(
+                                    controller = controller,
+                                    apps = controller.homeApps,
+                                    horizontalAlignment = Alignment.End,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .then(
+                                            if (compactHeight) {
+                                                Modifier.verticalScroll(rememberScrollState())
+                                            } else {
+                                                Modifier
+                                            },
+                                        ),
+                                )
+                            }
+                        }
+                        HomeAlignment.CENTER -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .verticalScroll(rememberScrollState()),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                HomeAppsColumn(
+                                    controller = controller,
+                                    apps = controller.homeApps,
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                if (controller.homeApps.isNotEmpty()) Spacer(Modifier.height(24.dp))
+                                ShortcutRailRow(controller)
+                            }
+                        }
                     }
-                }
-                HomeAlignment.CENTER -> {
-                    HomeAppsColumn(
-                        controller = controller,
-                        apps = controller.homeApps,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    if (controller.homeApps.isNotEmpty()) Spacer(Modifier.height(24.dp))
-                    ShortcutRailRow(controller)
                 }
             }
         }
@@ -202,35 +332,215 @@ fun HomeScreen(controller: LauncherController) {
 }
 
 @Composable
-private fun ClockDateBlock(
+private fun SideTopBlock(
+    controller: LauncherController,
     clock: String,
     dateBattery: String,
-    modifier: Modifier = Modifier,
-    centered: Boolean = false,
+    charging: Boolean,
+    weatherTemp: String,
+    weatherDescription: String,
+    screenText: String,
 ) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
-    ) {
-        Text(
-            text = clock,
-            color = Ink,
-            fontSize = 54.sp,
-            lineHeight = 56.sp,
-            fontWeight = FontWeight.Normal,
-            maxLines = 1,
-            textAlign = if (centered) TextAlign.Center else TextAlign.Start,
-        )
+    Column(Modifier.fillMaxWidth()) {
+        TopPairLayout {
+            ClockText(clock = clock, onClick = { controller.openClockApp() })
+            WeatherRow(
+                controller = controller,
+                weatherTemp = weatherTemp,
+                weatherDescription = weatherDescription,
+            )
+        }
         Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth()) {
+            DateBatteryText(
+                dateBattery = dateBattery,
+                charging = charging,
+                onClick = { controller.openCalendarApp() },
+                maxLines = 2,
+                modifier = Modifier.weight(1f).alignByBaseline(),
+            )
+            Spacer(Modifier.width(12.dp))
+            ScreenTimeText(
+                controller = controller,
+                screenText = screenText,
+                modifier = Modifier.alignByBaseline(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TopPairLayout(content: @Composable () -> Unit) {
+    Layout(modifier = Modifier.fillMaxWidth(), content = content) { measurables, constraints ->
+        val gap = 12.dp.roundToPx()
+        val verticalGap = 8.dp.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val clock = measurables[0].measure(loose)
+        val weather = measurables[1].measure(loose)
+        val fitsSideBySide = clock.width + gap + weather.width <= constraints.maxWidth
+        if (fitsSideBySide) {
+            val height = maxOf(clock.height, weather.height)
+            layout(constraints.maxWidth, height) {
+                clock.placeRelative(0, (height - clock.height) / 2)
+                weather.placeRelative(constraints.maxWidth - weather.width, (height - weather.height) / 2)
+            }
+        } else {
+            layout(constraints.maxWidth, clock.height + verticalGap + weather.height) {
+                clock.placeRelative(0, 0)
+                weather.placeRelative(constraints.maxWidth - weather.width, clock.height + verticalGap)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClockText(
+    clock: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    textAlign: TextAlign = TextAlign.Start,
+) {
+    val openClock = stringResource(R.string.open_clock)
+    Text(
+        text = clock,
+        color = Ink,
+        fontSize = StillTokens.ClockSize,
+        lineHeight = StillTokens.ClockLineHeight,
+        fontWeight = FontWeight.Normal,
+        maxLines = 1,
+        textAlign = textAlign,
+        modifier = modifier
+            .quietClickable { onClick() }
+            .semantics {
+                role = Role.Button
+                contentDescription = openClock
+            },
+    )
+}
+
+@Composable
+private fun DateBatteryText(
+    dateBattery: String,
+    charging: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    textAlign: TextAlign = TextAlign.Start,
+    maxLines: Int = 1,
+) {
+    val openCalendar = stringResource(R.string.open_calendar)
+    val tapModifier = Modifier
+        .quietClickable { onClick() }
+        .semantics {
+            role = Role.Button
+            contentDescription = openCalendar
+        }
+    if (!charging) {
         Text(
             text = dateBattery,
             color = Ink,
-            fontSize = 16.sp,
-            lineHeight = 22.sp,
-            maxLines = 1,
+            fontSize = StillTokens.SecondaryLineSize,
+            lineHeight = StillTokens.SecondaryLineHeight,
+            maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
-            textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+            textAlign = textAlign,
+            modifier = modifier.then(tapModifier),
         )
+        return
+    }
+    val chargingLabel = stringResource(R.string.charging)
+    val text = remember(dateBattery, chargingLabel) {
+        buildAnnotatedString {
+            append(dateBattery)
+            append(" ")
+            appendInlineContent("charging_bolt", chargingLabel)
+        }
+    }
+    val inlineContent = mapOf(
+        "charging_bolt" to InlineTextContent(
+            Placeholder(
+                width = 12.sp,
+                height = 15.sp,
+                placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
+            ),
+        ) {
+            ChargingBoltGlyph(Modifier.fillMaxSize())
+        },
+    )
+    Text(
+        text = text,
+        inlineContent = inlineContent,
+        color = Ink,
+        fontSize = StillTokens.SecondaryLineSize,
+        lineHeight = StillTokens.SecondaryLineHeight,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = textAlign,
+        modifier = modifier.then(tapModifier),
+    )
+}
+
+@Composable
+private fun ScreenTimeText(
+    controller: LauncherController,
+    screenText: String,
+    modifier: Modifier = Modifier,
+    textAlign: TextAlign = TextAlign.Start,
+) {
+    val screenTimeDescription = stringResource(R.string.screen_time_content_description)
+    val screenModifier = if (!controller.hasUsageAccess) {
+        Modifier
+            .quietClickable { controller.openUsageSettings() }
+            .semantics {
+                role = Role.Button
+                contentDescription = screenTimeDescription
+            }
+    } else {
+        Modifier.semantics { contentDescription = screenTimeDescription }
+    }
+    Text(
+        text = screenText,
+        color = Ink,
+        fontSize = StillTokens.SecondaryLineSize,
+        lineHeight = StillTokens.SecondaryLineHeight,
+        maxLines = 1,
+        textAlign = textAlign,
+        modifier = modifier.then(screenModifier),
+    )
+}
+
+@Composable
+private fun WeatherRow(
+    controller: LauncherController,
+    weatherTemp: String,
+    weatherDescription: String,
+    modifier: Modifier = Modifier,
+) {
+    val weather = controller.displayWeather
+    val weatherModifier = if (weather == null) {
+        Modifier
+            .quietClickable { controller.openSettings() }
+            .semantics {
+                role = Role.Button
+                contentDescription = weatherDescription
+            }
+    } else {
+        Modifier
+            .quietClickable { controller.openWeatherApp() }
+            .semantics {
+                role = Role.Button
+                contentDescription = weatherDescription
+            }
+    }
+    Row(
+        modifier = modifier.then(weatherModifier),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        WeatherGlyph(
+            family = weather?.let { weatherFamily(it.code) } ?: WeatherFamily.CLOUD,
+            iconSize = 24.dp,
+        )
+        Spacer(Modifier.width(7.dp))
+        Text(text = weatherTemp, color = Ink, fontSize = 21.sp, maxLines = 1)
     }
 }
 
@@ -239,6 +549,7 @@ private fun CenterTopBlock(
     controller: LauncherController,
     clock: String,
     dateBattery: String,
+    charging: Boolean,
     weatherTemp: String,
     weatherDescription: String,
     screenText: String,
@@ -247,85 +558,31 @@ private fun CenterTopBlock(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ClockDateBlock(clock = clock, dateBattery = dateBattery, centered = true)
+        ClockText(
+            clock = clock,
+            onClick = { controller.openClockApp() },
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(10.dp))
+        DateBatteryText(
+            dateBattery = dateBattery,
+            charging = charging,
+            onClick = { controller.openCalendarApp() },
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+        )
         Spacer(Modifier.height(14.dp))
-        WeatherScreenTimeBlock(
+        WeatherRow(
             controller = controller,
             weatherTemp = weatherTemp,
             weatherDescription = weatherDescription,
-            screenText = screenText,
-            alignment = Alignment.CenterHorizontally,
         )
-    }
-}
-
-@Composable
-private fun WeatherScreenTimeBlock(
-    controller: LauncherController,
-    weatherTemp: String,
-    weatherDescription: String,
-    screenText: String,
-    alignment: Alignment.Horizontal,
-) {
-    val weather = controller.displayWeather
-    val screenTimeDescription = stringResource(R.string.screen_time_content_description)
-    Column(horizontalAlignment = alignment) {
-        Box(
-            modifier = Modifier.height(56.dp),
-            contentAlignment = when (alignment) {
-                Alignment.End -> Alignment.CenterEnd
-                Alignment.Start -> Alignment.CenterStart
-                else -> Alignment.Center
-            },
-        ) {
-            val weatherModifier = if (weather == null) {
-                Modifier
-                    .quietClickable { controller.openLauncherSettings() }
-                    .semantics {
-                        role = Role.Button
-                        contentDescription = weatherDescription
-                    }
-            } else {
-                Modifier.semantics { contentDescription = weatherDescription }
-            }
-            Row(
-                modifier = weatherModifier,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                WeatherGlyph(
-                    family = weather?.let { weatherFamily(it.code) } ?: WeatherFamily.CLOUD,
-                    iconSize = 24.dp,
-                )
-                Spacer(Modifier.width(7.dp))
-                Text(text = weatherTemp, color = Ink, fontSize = 21.sp)
-            }
-        }
         Spacer(Modifier.height(10.dp))
-        Box(
-            modifier = Modifier.height(22.dp),
-            contentAlignment = when (alignment) {
-                Alignment.End -> Alignment.CenterEnd
-                Alignment.Start -> Alignment.CenterStart
-                else -> Alignment.Center
-            },
-        ) {
-            val screenModifier = if (!controller.hasUsageAccess) {
-                Modifier
-                    .quietClickable { controller.openUsageSettings() }
-                    .semantics {
-                        role = Role.Button
-                        contentDescription = screenTimeDescription
-                    }
-            } else {
-                Modifier.semantics { contentDescription = screenTimeDescription }
-            }
-            Text(
-                text = screenText,
-                color = Ink,
-                fontSize = 19.sp,
-                modifier = screenModifier,
-            )
-        }
+        ScreenTimeText(
+            controller = controller,
+            screenText = screenText,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -341,7 +598,7 @@ private fun RoleHint(controller: LauncherController) {
             fontSize = 13.sp,
             modifier = Modifier
                 .weight(1f)
-                .quietClickable { controller.openLauncherSettings() }
+                .quietClickable { controller.openSettings() }
                 .padding(end = 12.dp),
         )
         Text(
@@ -360,28 +617,20 @@ private fun HomeAppsColumn(
     horizontalAlignment: Alignment.Horizontal,
     modifier: Modifier = Modifier,
 ) {
+    val textAlign = when (horizontalAlignment) {
+        Alignment.CenterHorizontally -> TextAlign.Center
+        Alignment.End -> TextAlign.End
+        else -> TextAlign.Start
+    }
     Column(
         modifier = modifier,
         horizontalAlignment = horizontalAlignment,
-        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         apps.forEach { app ->
-            Text(
-                text = app.label,
-                color = Ink,
-                fontSize = 20.sp,
-                lineHeight = 24.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = when (horizontalAlignment) {
-                    Alignment.CenterHorizontally -> TextAlign.Center
-                    Alignment.End -> TextAlign.End
-                    else -> TextAlign.Start
-                },
-                modifier = Modifier
-                    .quietClickable { controller.launchHomeApp(app.component) }
-                    .semantics { role = Role.Button }
-                    .padding(vertical = 4.dp),
+            AppListRow(
+                label = app.label,
+                onClick = { controller.launchHomeApp(app.component) },
+                textAlign = textAlign,
             )
         }
     }
@@ -391,7 +640,6 @@ private fun HomeAppsColumn(
 private fun ShortcutRailColumn(controller: LauncherController) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         controller.shortcuts.forEach { shortcut ->
             ShortcutButton(controller, shortcut)
@@ -423,7 +671,9 @@ private fun ShortcutButton(controller: LauncherController, shortcut: io.github.h
                 role = Role.Button
                 contentDescription = label
             }
+            .height(StillTokens.AppRowMinHeight)
             .padding(4.dp),
+        contentAlignment = Alignment.Center,
     ) {
         ShortcutGlyph(kind = shortcut.kind, iconSize = 24.dp)
     }
@@ -434,12 +684,14 @@ private fun MenuButton(controller: LauncherController) {
     val drawerDescription = stringResource(R.string.open_menu)
     Box(
         modifier = Modifier
-            .quietClickable { controller.openHub() }
+            .quietClickable { controller.openSettings() }
             .semantics {
                 role = Role.Button
                 contentDescription = drawerDescription
             }
+            .height(StillTokens.AppRowMinHeight)
             .padding(4.dp),
+        contentAlignment = Alignment.Center,
     ) {
         DrawerDotGlyph(iconSize = 24.dp)
     }

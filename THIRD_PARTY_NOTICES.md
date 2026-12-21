@@ -17,5 +17,15 @@ uses the following runtime libraries, each under its own licence:
   Privacy & credits via “Read font licence”. The font file remains under the
   OFL and is not relicensed under GPL.
 
-No third-party launcher code, assets, icons, weather images, brand marks or
-copy are included.
+## Bundled icons
+
+- **Phosphor Icons** (Light weight: `camera`, `gear-six`, `phone`,
+  `squares-four`; converted from SVG to Android vector drawables in
+  `app/src/main/res/drawable/ic_shortcut_*.xml`) — Copyright 2023 Phosphor
+  Icons (https://phosphoricons.com), licensed under the MIT License. The full
+  licence text ships in the app at
+  `app/src/main/assets/licenses/Phosphor-MIT.txt`.
+
+No third-party launcher code or assets are included, other than the licensed
+Phosphor shortcut icons and Poppins font above. Weather images, brand marks
+and competitor copy are never bundled.

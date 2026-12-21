@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.hammer1900.still.ui
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
@@ -16,7 +17,7 @@ fun Modifier.quietClickable(
     return clickable(
         enabled = enabled,
         interactionSource = interaction,
-        indication = null,
+        indication = LocalIndication.current,
         onClick = onClick,
     )
 }

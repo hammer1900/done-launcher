@@ -3,19 +3,19 @@ package io.github.hammer1900.still.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.hammer1900.still.R
 import io.github.hammer1900.still.data.ShortcutKind
 import io.github.hammer1900.still.data.WeatherFamily
 import kotlin.math.PI
@@ -130,80 +130,26 @@ private fun DrawScope.drawCloud(stroke: Stroke, topFraction: Float = 0f, scaleY:
     drawPath(path, Ink, style = stroke)
 }
 
+// Phosphor Icons, Light weight (camera / gear-six / phone / squares-four), MIT
+// License — see THIRD_PARTY_NOTICES.md and assets/licenses/Phosphor-MIT.txt.
 @Composable
 fun ShortcutGlyph(
     kind: ShortcutKind,
     modifier: Modifier = Modifier,
     iconSize: Dp = 26.dp,
 ) {
-    Canvas(modifier.size(iconSize)) {
-        val w = this.size.width
-        val h = this.size.height
-        val stroke = strokeStyle()
-        when (kind) {
-            ShortcutKind.CAMERA -> {
-                drawRoundRect(
-                    color = Ink,
-                    topLeft = Offset(w * 0.10f, h * 0.30f),
-                    size = Size(w * 0.80f, h * 0.52f),
-                    cornerRadius = CornerRadius(w * 0.10f),
-                    style = stroke,
-                )
-                drawLine(Ink, Offset(w * 0.32f, h * 0.30f), Offset(w * 0.38f, h * 0.20f), stroke.width, StrokeCap.Round)
-                drawLine(Ink, Offset(w * 0.38f, h * 0.20f), Offset(w * 0.62f, h * 0.20f), stroke.width, StrokeCap.Round)
-                drawLine(Ink, Offset(w * 0.62f, h * 0.20f), Offset(w * 0.68f, h * 0.30f), stroke.width, StrokeCap.Round)
-                drawCircle(Ink, radius = w * 0.17f, center = Offset(w * 0.5f, h * 0.56f), style = stroke)
-            }
-            ShortcutKind.SETTINGS -> {
-                val c = Offset(w * 0.5f, h * 0.5f)
-                drawCircle(Ink, radius = w * 0.18f, center = c, style = stroke)
-                drawCircle(Ink, radius = w * 0.34f, center = c, style = stroke)
-                rotate(22.5f, pivot = c) {
-                    repeat(8) { i ->
-                        rotate(i * 45f, pivot = c) {
-                            drawLine(
-                                Ink,
-                                Offset(c.x, c.y - w * 0.34f),
-                                Offset(c.x, c.y - w * 0.46f),
-                                stroke.width,
-                                StrokeCap.Round,
-                            )
-                        }
-                    }
-                }
-            }
-            ShortcutKind.PHONE -> {
-                val handset = Path().apply {
-                    moveTo(w * 0.24f, h * 0.16f)
-                    lineTo(w * 0.40f, h * 0.13f)
-                    lineTo(w * 0.48f, h * 0.31f)
-                    lineTo(w * 0.38f, h * 0.40f)
-                    cubicTo(w * 0.44f, h * 0.54f, w * 0.56f, h * 0.66f, w * 0.70f, h * 0.72f)
-                    lineTo(w * 0.78f, h * 0.63f)
-                    lineTo(w * 0.96f, h * 0.70f)
-                    lineTo(w * 0.92f, h * 0.86f)
-                    cubicTo(w * 0.62f, h * 0.96f, w * 0.10f, h * 0.48f, w * 0.16f, h * 0.24f)
-                    close()
-                }
-                drawPath(handset, Ink, style = stroke)
-            }
-            ShortcutKind.APP -> {
-                drawRoundRect(
-                    color = Ink,
-                    topLeft = Offset(w * 0.14f, h * 0.14f),
-                    size = Size(w * 0.72f, h * 0.72f),
-                    cornerRadius = CornerRadius(w * 0.16f),
-                    style = stroke,
-                )
-                drawCircle(
-                    color = Ink,
-                    radius = w * 0.10f,
-                    center = Offset(w * 0.5f, h * 0.5f),
-                    style = stroke,
-                )
-            }
-        }
+    val drawable = when (kind) {
+        ShortcutKind.CAMERA -> R.drawable.ic_shortcut_camera
+        ShortcutKind.SETTINGS -> R.drawable.ic_shortcut_settings
+        ShortcutKind.PHONE -> R.drawable.ic_shortcut_phone
+        ShortcutKind.APP -> R.drawable.ic_shortcut_app
     }
+    Icon(
+        painter = painterResource(drawable),
+        contentDescription = null,
+        tint = Ink,
+        modifier = modifier.size(iconSize),
+    )
 }
 
 @Composable
@@ -217,6 +163,92 @@ fun DrawerDotGlyph(modifier: Modifier = Modifier, iconSize: Dp = 28.dp) {
         for (i in -1..1) {
             drawCircle(Ink, radius = r, center = Offset(w * 0.5f + i * w * 0.15f, h * 0.5f))
         }
+    }
+}
+
+@Composable
+fun ChargingBoltGlyph(modifier: Modifier = Modifier, iconSize: Dp = 14.dp) {
+    Canvas(modifier.size(iconSize)) {
+        val w = size.width
+        val h = size.height
+        val strokeWidth = (size.minDimension * 0.12f).coerceAtLeast(1f)
+        val bolt = Path().apply {
+            moveTo(w * 0.56f, h * 0.06f)
+            lineTo(w * 0.20f, h * 0.56f)
+            lineTo(w * 0.46f, h * 0.56f)
+            lineTo(w * 0.40f, h * 0.94f)
+            lineTo(w * 0.80f, h * 0.44f)
+            lineTo(w * 0.54f, h * 0.44f)
+            close()
+        }
+        drawPath(
+            path = bolt,
+            color = Ink,
+            style = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+    }
+}
+
+@Composable
+fun PencilGlyph(modifier: Modifier = Modifier, iconSize: Dp = 22.dp) {
+    Canvas(modifier.size(iconSize)) {
+        val w = size.width
+        val h = size.height
+        val stroke = strokeStyle()
+        val pen = Path().apply {
+            moveTo(w * 0.18f, h * 0.78f)
+            lineTo(w * 0.24f, h * 0.56f)
+            lineTo(w * 0.68f, h * 0.12f)
+            lineTo(w * 0.88f, h * 0.32f)
+            lineTo(w * 0.44f, h * 0.76f)
+            close()
+        }
+        drawPath(pen, Ink, style = stroke)
+        drawLine(
+            Ink,
+            Offset(w * 0.58f, h * 0.22f),
+            Offset(w * 0.78f, h * 0.42f),
+            stroke.width,
+            StrokeCap.Round,
+        )
+        drawLine(
+            Ink,
+            Offset(w * 0.26f, h * 0.82f),
+            Offset(w * 0.44f, h * 0.76f),
+            stroke.width,
+            StrokeCap.Round,
+        )
+    }
+}
+
+@Composable
+fun BackGlyph(modifier: Modifier = Modifier, iconSize: Dp = 24.dp) {
+    Canvas(modifier.size(iconSize)) {
+        val w = size.width
+        val h = size.height
+        val stroke = strokeStyle()
+        drawLine(Ink, Offset(w * 0.82f, h * 0.5f), Offset(w * 0.18f, h * 0.5f), stroke.width, StrokeCap.Round)
+        drawLine(Ink, Offset(w * 0.46f, h * 0.22f), Offset(w * 0.18f, h * 0.5f), stroke.width, StrokeCap.Round)
+        drawLine(Ink, Offset(w * 0.46f, h * 0.78f), Offset(w * 0.18f, h * 0.5f), stroke.width, StrokeCap.Round)
+    }
+}
+
+@Composable
+fun SearchGlyph(modifier: Modifier = Modifier, iconSize: Dp = 22.dp) {
+    Canvas(modifier.size(iconSize)) {
+        val w = size.width
+        val h = size.height
+        val stroke = strokeStyle()
+        val r = w * 0.26f
+        val c = Offset(w * 0.42f, h * 0.42f)
+        drawCircle(Ink, radius = r, center = c, style = stroke)
+        drawLine(
+            Ink,
+            Offset(c.x + r * 0.72f, c.y + r * 0.72f),
+            Offset(w * 0.86f, h * 0.86f),
+            stroke.width,
+            StrokeCap.Round,
+        )
     }
 }
 

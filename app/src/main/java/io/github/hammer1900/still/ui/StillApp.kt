@@ -4,6 +4,16 @@ package io.github.hammer1900.still.ui
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +25,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -43,6 +57,7 @@ fun StillApp(homeIntentEvents: kotlinx.coroutines.flow.StateFlow<Int>) {
     val scope = rememberCoroutineScope()
     val controller = remember { LauncherController(context, scope) }
     val lifecycleOwner = LocalLifecycleOwner.current
+    var settingsQuery by rememberSaveable { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         controller.initialize()
@@ -54,9 +69,9 @@ fun StillApp(homeIntentEvents: kotlinx.coroutines.flow.StateFlow<Int>) {
         }
     }
 
-    val hiddenState = rememberUpdatedState(controller.hideStatusBarOnHome)
-    LaunchedEffect(controller.hideStatusBarOnHome) {
-        applyStatusBarVisibility(context, controller.hideStatusBarOnHome)
+    val hiddenState = rememberUpdatedState(controller.hideStatusBar)
+    LaunchedEffect(controller.hideStatusBar) {
+        applyStatusBarVisibility(context, controller.hideStatusBar)
     }
 
     DisposableEffect(lifecycleOwner) {
@@ -110,23 +125,94 @@ fun StillApp(homeIntentEvents: kotlinx.coroutines.flow.StateFlow<Int>) {
         ) {
             Box(modifier = Modifier.fillMaxSize().background(Void)) {
                 if (controller.initialized) {
-                    when (controller.screen) {
-                        StillScreen.DRAWER -> DrawerScreen(controller)
-                        StillScreen.HOME_APPS_PICKER -> HomeAppsPicker(controller)
-                        StillScreen.SETUP -> SetupScreen(controller)
-                        StillScreen.HUB -> SettingsHubScreen(controller)
-                        StillScreen.SHORTCUT_SETTINGS -> ShortcutSettingsScreen(controller)
-                        StillScreen.SHORTCUT_PICKER -> ShortcutPickerScreen(controller)
-                        StillScreen.LAUNCHER_SETTINGS -> LauncherSettingsScreen(controller)
-                        StillScreen.HOME_ALIGNMENT -> HomeAlignmentScreen(controller)
-                        StillScreen.WALLPAPER -> WallpaperScreen(controller, firstRun = false)
-                        StillScreen.WALLPAPER_FIRST_RUN -> WallpaperScreen(controller, firstRun = true)
-                        StillScreen.FONT_LICENCE -> FontLicenceScreen(controller)
-                        StillScreen.HIDDEN_APPS -> HiddenAppsScreen(controller)
-                        StillScreen.HOME -> HomeScreen(controller)
+                    AnimatedContent(
+                        targetState = controller.screen,
+                        transitionSpec = { stillScreenTransition(initialState, targetState) },
+                        label = "still-screen",
+                    ) { screen ->
+                        when (screen) {
+                            StillScreen.DRAWER -> DrawerScreen(controller)
+                            StillScreen.HOME_APPS_PICKER -> HomeAppsPicker(controller)
+                            StillScreen.SETUP -> SetupScreen(controller)
+                            StillScreen.SHORTCUT_SETTINGS -> ShortcutSettingsScreen(controller)
+                            StillScreen.SHORTCUT_PICKER -> ShortcutPickerScreen(controller)
+                            StillScreen.LAUNCHER_SETTINGS -> LauncherSettingsScreen(
+                                controller = controller,
+                                query = settingsQuery,
+                                onQueryChange = { settingsQuery = it },
+                            )
+                            StillScreen.SWIPE_PICKER -> SwipePickerScreen(controller)
+                            StillScreen.HOME_ALIGNMENT -> HomeAlignmentScreen(controller)
+                            StillScreen.WALLPAPER -> WallpaperScreen(controller, firstRun = false)
+                            StillScreen.WALLPAPER_FIRST_RUN -> WallpaperScreen(controller, firstRun = true)
+                            StillScreen.FONT_LICENCE -> FontLicenceScreen(controller)
+                            StillScreen.HIDDEN_APPS -> HiddenAppsScreen(controller)
+                            StillScreen.NOTES -> NotesScreen(controller)
+                            StillScreen.HOME -> HomeScreen(controller)
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+private fun screenDepth(screen: StillScreen): Int = when (screen) {
+    StillScreen.HOME, StillScreen.SETUP, StillScreen.WALLPAPER_FIRST_RUN, StillScreen.NOTES -> 0
+    StillScreen.DRAWER -> 1
+    StillScreen.LAUNCHER_SETTINGS -> 1
+    StillScreen.SHORTCUT_SETTINGS,
+    StillScreen.SWIPE_PICKER,
+    StillScreen.HOME_ALIGNMENT,
+    StillScreen.WALLPAPER,
+    StillScreen.FONT_LICENCE,
+    StillScreen.HIDDEN_APPS,
+    StillScreen.HOME_APPS_PICKER,
+    -> 2
+    StillScreen.SHORTCUT_PICKER -> 3
+}
+
+@OptIn(androidx.compose.animation.ExperimentalAnimationApi::class)
+private fun stillScreenTransition(
+    initial: StillScreen,
+    target: StillScreen,
+): androidx.compose.animation.ContentTransform {
+    val enterFast = fadeIn(StillMotion.fast())
+    val exitFast = fadeOut(StillMotion.exit())
+    return when {
+        target == StillScreen.DRAWER -> {
+            (slideInVertically(StillMotion.drawer()) { it } + fadeIn(StillMotion.fast())) togetherWith
+                (fadeOut(StillMotion.exit()) + scaleOut(StillMotion.standard(), targetScale = 0.97f))
+        }
+        initial == StillScreen.DRAWER -> {
+            (fadeIn(StillMotion.standard()) + scaleIn(StillMotion.standard(), initialScale = 0.97f)) togetherWith
+                (slideOutVertically(StillMotion.standard()) { it } + fadeOut(StillMotion.exit()))
+        }
+        initial == StillScreen.HOME && target == StillScreen.LAUNCHER_SETTINGS -> {
+            (slideInVertically(StillMotion.standard()) { it / 8 } + fadeIn(StillMotion.standard())) togetherWith
+                (fadeOut(StillMotion.exit()) + scaleOut(StillMotion.exit(), targetScale = 0.98f))
+        }
+        target == StillScreen.HOME && initial == StillScreen.LAUNCHER_SETTINGS -> {
+            (fadeIn(StillMotion.standard()) + scaleIn(StillMotion.standard(), initialScale = 0.98f)) togetherWith
+                (slideOutVertically(StillMotion.exit()) { it / 10 } + fadeOut(StillMotion.exit()))
+        }
+        target == StillScreen.NOTES -> {
+            (slideInVertically(StillMotion.standard()) { it / 10 } + fadeIn(StillMotion.standard())) togetherWith exitFast
+        }
+        initial == StillScreen.NOTES -> {
+            enterFast togetherWith (slideOutVertically(StillMotion.exit()) { it / 10 } + fadeOut(StillMotion.exit()))
+        }
+        screenDepth(target) > screenDepth(initial) -> {
+            (slideInHorizontally(StillMotion.standard()) { it / 4 } + fadeIn(StillMotion.standard())) togetherWith
+                (slideOutHorizontally(StillMotion.exit()) { -it / 12 } + fadeOut(StillMotion.exit()))
+        }
+        screenDepth(target) < screenDepth(initial) -> {
+            (slideInHorizontally(StillMotion.standard()) { -it / 4 } + fadeIn(StillMotion.standard())) togetherWith
+                (slideOutHorizontally(StillMotion.exit()) { it / 4 } + fadeOut(StillMotion.exit()))
+        }
+        else -> {
+            (fadeIn(StillMotion.standard()) + slideInVertically(StillMotion.standard()) { it / 16 }) togetherWith
+                (fadeOut(StillMotion.exit()) + slideOutVertically(StillMotion.exit()) { -it / 16 })
         }
     }
 }

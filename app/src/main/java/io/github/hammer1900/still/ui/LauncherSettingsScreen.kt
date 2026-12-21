@@ -8,22 +8,35 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,29 +45,48 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.hammer1900.still.R
 import io.github.hammer1900.still.data.FontFamilyOption
 import io.github.hammer1900.still.data.FontSizeOption
 import io.github.hammer1900.still.data.HomeAlignment
+import io.github.hammer1900.still.data.SettingsSearchItem
+import io.github.hammer1900.still.data.filterSettingsItems
 
 private enum class SettingsDialog { FONT_FAMILY, FONT_SIZE }
 
 @Composable
-fun LauncherSettingsScreen(controller: LauncherController) {
-    BackHandler { controller.closeLauncherSettings() }
+fun LauncherSettingsScreen(
+    controller: LauncherController,
+    query: String,
+    onQueryChange: (String) -> Unit,
+) {
+    val searching = query.isNotBlank()
+    val handleBack: () -> Unit = {
+        if (query.isNotEmpty()) onQueryChange("") else controller.closeSettings()
+    }
+    BackHandler { handleBack() }
     val context = LocalContext.current
-    val uriHandler = LocalUriHandler.current
     var activeDialog by remember { mutableStateOf<SettingsDialog?>(null) }
+    val openExternal: (String) -> Unit = { url ->
+        if (!openHttpsLink(context, url)) {
+            Toast.makeText(context, R.string.link_open_failed, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     val roleLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -88,6 +120,20 @@ fun LauncherSettingsScreen(controller: LauncherController) {
     } else {
         stringResource(R.string.home_apps_selected, controller.homeApps.size)
     }
+    val shortcutsSummary = if (controller.shortcuts.isEmpty()) {
+        stringResource(R.string.home_apps_none)
+    } else {
+        stringResource(R.string.home_apps_selected, controller.shortcuts.size)
+    }
+    val hiddenAppsSummary = if (controller.hiddenApps.isEmpty()) {
+        stringResource(R.string.hidden_apps_none)
+    } else {
+        pluralStringResource(
+            R.plurals.hidden_apps_count,
+            controller.hiddenApps.size,
+            controller.hiddenApps.size,
+        )
+    }
     val alignmentLabel = when (controller.homeAlignment) {
         HomeAlignment.LEFT -> stringResource(R.string.alignment_left)
         HomeAlignment.CENTER -> stringResource(R.string.alignment_center)
@@ -98,6 +144,13 @@ fun LauncherSettingsScreen(controller: LauncherController) {
         FontFamilyOption.POPPINS -> stringResource(R.string.font_poppins)
     }
     val sizeLabel = stringResource(R.string.font_size_value, controller.fontSize.multiplier)
+    val statusBarLabel = if (controller.statusBarHidden) {
+        stringResource(R.string.status_bar_hidden)
+    } else {
+        stringResource(R.string.status_bar_shown)
+    }
+    val swipeLeftLabel = gestureValueLabel(controller, controller.swipeLeft)
+    val swipeRightLabel = gestureValueLabel(controller, controller.swipeRight)
     val versionName = remember(context) {
         try {
             @Suppress("DEPRECATION")
@@ -107,183 +160,435 @@ fun LauncherSettingsScreen(controller: LauncherController) {
         }
     }
 
+    val groupLayout = stringResource(R.string.group_layout)
+    val groupAppearance = stringResource(R.string.group_appearance)
+    val groupGestures = stringResource(R.string.group_gestures)
+    val groupApps = stringResource(R.string.group_apps)
+    val groupPermissions = stringResource(R.string.group_permissions_setup)
+    val groupPrivacy = stringResource(R.string.privacy_credits)
+    val rightShortcutsLabel = stringResource(R.string.shortcut_settings_title)
+    val homeAlignmentLabel = stringResource(R.string.home_alignment)
+    val fontFamilyLabel = stringResource(R.string.font_family)
+    val fontSizeLabel = stringResource(R.string.font_size)
+    val wallpaperLabel = stringResource(R.string.wallpaper)
+    val statusBarTitle = stringResource(R.string.status_bar)
+    val swipeLeftTitle = stringResource(R.string.swipe_left)
+    val swipeRightTitle = stringResource(R.string.swipe_right)
+    val doubleTapLockLabel = stringResource(R.string.double_tap_lock)
+    val homeAppsLabel = stringResource(R.string.home_apps)
+    val hiddenAppsLabel = stringResource(R.string.hidden_apps)
+    val drawerAutoLaunchLabel = stringResource(R.string.drawer_auto_launch)
+    val drawerAutoLaunchValue = if (controller.drawerAutoLaunch) {
+        stringResource(R.string.drawer_auto_launch_on)
+    } else {
+        stringResource(R.string.drawer_auto_launch_off)
+    }
+    val defaultLauncherLabel = stringResource(R.string.default_launcher)
+    val usageAccessLabel = stringResource(R.string.usage_access)
+    val weatherLocationLabel = stringResource(R.string.weather_location)
+    val readFontLicenceLabel = stringResource(R.string.read_font_licence)
+
+    val entries = listOf(
+        SettingsSearchItem(
+            id = "right_shortcuts",
+            group = groupLayout,
+            label = rightShortcutsLabel,
+            value = shortcutsSummary,
+            keywords = listOf("shortcut", "shortcuts", "right", "rail", "icons"),
+        ),
+        SettingsSearchItem(
+            id = "home_alignment",
+            group = groupLayout,
+            label = homeAlignmentLabel,
+            value = alignmentLabel,
+            keywords = listOf("layout", "align", "left", "center", "right", "home"),
+        ),
+        SettingsSearchItem(
+            id = "font_family",
+            group = groupAppearance,
+            label = fontFamilyLabel,
+            value = familyLabel,
+            keywords = listOf("font", "typeface", "poppins", "system", "text"),
+        ),
+        SettingsSearchItem(
+            id = "font_size",
+            group = groupAppearance,
+            label = fontSizeLabel,
+            value = sizeLabel,
+            keywords = listOf("font", "size", "scale", "text", "small", "large"),
+        ),
+        SettingsSearchItem(
+            id = "wallpaper",
+            group = groupAppearance,
+            label = wallpaperLabel,
+            value = "",
+            keywords = listOf("wallpaper", "background", "black", "photo", "lock screen"),
+        ),
+        SettingsSearchItem(
+            id = "status_bar",
+            group = groupAppearance,
+            label = statusBarTitle,
+            value = statusBarLabel,
+            keywords = listOf("status bar", "hidden", "shown", "home", "drawer"),
+        ),
+        SettingsSearchItem(
+            id = "swipe_left",
+            group = groupGestures,
+            label = swipeLeftTitle,
+            value = swipeLeftLabel,
+            keywords = listOf("gesture", "swipe", "left", "notes", "app"),
+        ),
+        SettingsSearchItem(
+            id = "swipe_right",
+            group = groupGestures,
+            label = swipeRightTitle,
+            value = swipeRightLabel,
+            keywords = listOf("gesture", "swipe", "right", "notes", "app"),
+        ),
+        SettingsSearchItem(
+            id = "double_tap_lock",
+            group = groupGestures,
+            label = doubleTapLockLabel,
+            value = lockStatus,
+            keywords = listOf("lock", "double tap", "screen off", "accessibility"),
+        ),
+        SettingsSearchItem(
+            id = "home_apps",
+            group = groupApps,
+            label = homeAppsLabel,
+            value = homeAppsSummary,
+            keywords = listOf("home", "apps", "labels", "choose", "selected"),
+        ),
+        SettingsSearchItem(
+            id = "hidden_apps",
+            group = groupApps,
+            label = hiddenAppsLabel,
+            value = hiddenAppsSummary,
+            keywords = listOf("hidden", "hide", "restore", "show app", "apps"),
+        ),
+        SettingsSearchItem(
+            id = "drawer_auto_launch",
+            group = groupApps,
+            label = drawerAutoLaunchLabel,
+            value = drawerAutoLaunchValue,
+            keywords = listOf("drawer", "auto", "launch", "search", "automatic", "single", "match", "open app"),
+        ),
+        SettingsSearchItem(
+            id = "default_launcher",
+            group = groupPermissions,
+            label = defaultLauncherLabel,
+            value = defaultStatus,
+            keywords = listOf("launcher", "home", "default"),
+        ),
+        SettingsSearchItem(
+            id = "usage_access",
+            group = groupPermissions,
+            label = usageAccessLabel,
+            value = usageStatus,
+            keywords = listOf("usage", "screen time", "permission", "access"),
+        ),
+        SettingsSearchItem(
+            id = "weather_location",
+            group = groupPermissions,
+            label = weatherLocationLabel,
+            value = weatherStatus,
+            keywords = listOf("weather", "location", "forecast", "permission"),
+        ),
+        SettingsSearchItem(
+            id = "read_font_licence",
+            group = groupPrivacy,
+            label = readFontLicenceLabel,
+            value = "",
+            keywords = listOf("font", "licence", "license", "poppins", "sil", "ofl"),
+        ),
+    )
+    val visibleIds = filterSettingsItems(entries, query).map { it.id }.toSet()
+    fun show(id: String): Boolean = !searching || id in visibleIds
+    fun showGroup(vararg ids: String): Boolean = !searching || ids.any { it in visibleIds }
+
+    val groupShown = listOf(
+        showGroup("right_shortcuts", "home_alignment"),
+        showGroup("font_family", "font_size", "wallpaper", "status_bar"),
+        showGroup("swipe_left", "swipe_right", "double_tap_lock"),
+        showGroup("home_apps", "hidden_apps", "drawer_auto_launch"),
+        showGroup("default_launcher", "usage_access", "weather_location"),
+        show("read_font_licence"),
+    )
+    val feedbackSubject = stringResource(R.string.feedback_subject)
+    val thanksSubject = stringResource(R.string.thanks_subject)
+    val openMail: (String) -> Unit = { subject ->
+        if (!openFeedbackMail(context, subject)) {
+            Toast.makeText(context, R.string.no_email_app, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Void)
-            .statusBarsPadding()
+            .statusBarsPadding().displayCutoutPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 20.dp),
     ) {
-        ScreenHeader(
+        AtlasSettingsHeader(
             title = stringResource(R.string.launcher_settings),
-            onBack = { controller.closeLauncherSettings() },
+            onBack = handleBack,
         )
+        AtlasSearchField(query = query, onQueryChange = onQueryChange)
 
-        SettingsSection(stringResource(R.string.group_layout))
-        SettingsRow(
-            title = stringResource(R.string.home_alignment),
-            value = alignmentLabel,
-            onClick = { controller.openAlignment() },
-        )
-        SettingsDivider()
+        if (searching && visibleIds.isEmpty()) {
+            Text(
+                text = stringResource(R.string.no_settings_found),
+                color = Muted,
+                fontSize = 17.sp,
+                modifier = Modifier.padding(vertical = 24.dp),
+            )
+        }
 
-        SettingsSection(stringResource(R.string.group_appearance))
-        SettingsRow(
-            title = stringResource(R.string.font_family),
-            value = familyLabel,
-            onClick = { activeDialog = SettingsDialog.FONT_FAMILY },
-        )
-        SettingsDivider()
-        SettingsRow(
-            title = stringResource(R.string.font_size),
-            value = sizeLabel,
-            onClick = { activeDialog = SettingsDialog.FONT_SIZE },
-        )
-        SettingsDivider()
-        SettingsRow(
-            title = stringResource(R.string.wallpaper),
-            onClick = { controller.openWallpaper() },
-        )
-        SettingsDivider()
-        StatusBarToggleRow(controller)
-
-        SettingsSection(stringResource(R.string.group_gestures))
-        SettingsRow(
-            title = stringResource(R.string.double_tap_lock),
-            value = lockStatus,
-            explanation = stringResource(R.string.lock_service_explanation),
-            actionLabel = stringResource(R.string.action_open_accessibility_settings),
-            onAction = { controller.openLockSettings() },
-        )
-        SettingsDivider()
-
-        SettingsSection(stringResource(R.string.group_apps))
-        SettingsRow(
-            title = stringResource(R.string.home_apps),
-            value = homeAppsSummary,
-            actionLabel = stringResource(R.string.action_choose_apps),
-            onAction = { controller.openPicker() },
-        )
-        SettingsDivider()
-        SettingsRow(
-            title = stringResource(R.string.hidden_apps),
-            value = if (controller.hiddenApps.isEmpty()) {
-                stringResource(R.string.hidden_apps_none)
-            } else {
-                pluralStringResource(
-                    R.plurals.hidden_apps_count,
-                    controller.hiddenApps.size,
-                    controller.hiddenApps.size,
-                )
-            },
-            onClick = { controller.openHiddenApps() },
-        )
-        SettingsDivider()
-
-        SettingsSection(stringResource(R.string.group_permissions_setup))
-        SettingsRow(
-            title = stringResource(R.string.default_launcher),
-            value = defaultStatus,
-            actionLabel = if (!controller.isDefaultLauncher) stringResource(R.string.action_set_as_default) else null,
-            onAction = {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    val roleManager = context.getSystemService(RoleManager::class.java)
-                    if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_HOME)) {
-                        roleLauncher.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME))
-                    } else {
-                        openHomeSettingsFromSettings(context)
-                    }
-                } else {
-                    openHomeSettingsFromSettings(context)
+        if (groupShown[0]) {
+            AtlasGroup(title = groupLayout) {
+                if (show("right_shortcuts")) {
+                    AtlasRow(
+                        title = rightShortcutsLabel,
+                        value = shortcutsSummary,
+                        onClick = { controller.openShortcutSettings() },
+                    )
                 }
-            },
-        )
-        SettingsDivider()
-        SettingsRow(
-            title = stringResource(R.string.usage_access),
-            value = usageStatus,
-            explanation = stringResource(R.string.usage_access_explanation),
-            actionLabel = stringResource(R.string.action_open_usage_access),
-            onAction = { controller.openUsageSettings() },
-            secondary = if (controller.usageSettingsFallback) {
-                stringResource(R.string.usage_access_manual_fallback)
-            } else {
-                null
-            },
-        )
-        SettingsDivider()
-        SettingsRow(
-            title = stringResource(R.string.weather_location),
-            value = weatherStatus,
-            explanation = when {
-                controller.hasLocationPermission && !controller.locationServicesOn ->
-                    stringResource(R.string.location_services_off) + "\n" +
-                        stringResource(R.string.weather_location_explanation)
-                !controller.hasLocationPermission ->
-                    stringResource(R.string.weather_location_explanation) + "\n" +
-                        stringResource(R.string.location_rationale)
-                else -> stringResource(R.string.weather_location_explanation)
-            },
-            actionLabel = if (!controller.hasLocationPermission) {
-                stringResource(R.string.action_allow_approximate_location)
-            } else {
-                null
-            },
-            onAction = {
-                locationLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-            },
-        )
-        SettingsDivider()
+                if (show("home_alignment")) {
+                    AtlasRow(
+                        title = homeAlignmentLabel,
+                        value = alignmentLabel,
+                        onClick = { controller.openAlignment() },
+                    )
+                }
+            }
+        }
 
-        SettingsSection(stringResource(R.string.privacy_credits))
-        Text(
-            text = stringResource(R.string.privacy_text),
-            color = Muted,
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = stringResource(R.string.weather_attribution),
-            color = Ink,
-            fontSize = 13.sp,
-            modifier = Modifier
-                .quietClickable { uriHandler.openUri("https://open-meteo.com/") }
-                .semantics { role = Role.Button }
-                .padding(vertical = 4.dp),
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = stringResource(R.string.font_notice),
-            color = Muted,
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
-        )
-        Text(
-            text = stringResource(R.string.read_font_licence),
-            color = Ink,
-            fontSize = 14.sp,
-            modifier = Modifier
-                .quietClickable { controller.openFontLicence() }
-                .semantics { role = Role.Button }
-                .padding(vertical = 6.dp),
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = stringResource(R.string.still_licence),
-            color = Muted,
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.still_version, versionName),
-            color = Muted,
-            fontSize = 13.sp,
-        )
-        Spacer(Modifier.height(24.dp))
+        if (groupShown[1]) {
+            AtlasGroup(title = groupAppearance) {
+                if (show("font_family")) {
+                    AtlasRow(
+                        title = fontFamilyLabel,
+                        value = familyLabel,
+                        onClick = { activeDialog = SettingsDialog.FONT_FAMILY },
+                    )
+                }
+                if (show("font_size")) {
+                    AtlasRow(
+                        title = fontSizeLabel,
+                        value = sizeLabel,
+                        onClick = { activeDialog = SettingsDialog.FONT_SIZE },
+                    )
+                }
+                if (show("wallpaper")) {
+                    AtlasRow(
+                        title = wallpaperLabel,
+                        onClick = { controller.openWallpaper() },
+                    )
+                }
+                if (show("status_bar")) {
+                    AtlasStatusBarRow(controller)
+                }
+            }
+        }
+
+        if (groupShown[2]) {
+            AtlasGroup(title = groupGestures) {
+                Text(
+                    text = stringResource(R.string.swipe_gestures_helper),
+                    color = Muted,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                    modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
+                )
+                val neitherNotes = controller.swipeLeft != io.github.hammer1900.still.data.GestureTarget.Notes &&
+                    controller.swipeRight != io.github.hammer1900.still.data.GestureTarget.Notes
+                if (neitherNotes) {
+                    Text(
+                        text = stringResource(R.string.notes_gesture_helper),
+                        color = Muted,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+                if (show("swipe_left")) {
+                    AtlasRow(
+                        title = swipeLeftTitle,
+                        value = swipeLeftLabel,
+                        titleContentDescription = stringResource(R.string.swipe_left_desc, swipeLeftLabel),
+                        onClick = { controller.openSwipePicker(left = true) },
+                    )
+                }
+                if (show("swipe_right")) {
+                    AtlasRow(
+                        title = swipeRightTitle,
+                        value = swipeRightLabel,
+                        titleContentDescription = stringResource(R.string.swipe_right_desc, swipeRightLabel),
+                        onClick = { controller.openSwipePicker(left = false) },
+                    )
+                }
+                if (show("double_tap_lock")) {
+                    AtlasRow(
+                        title = doubleTapLockLabel,
+                        value = lockStatus,
+                        explanation = stringResource(R.string.lock_service_explanation),
+                        actionLabel = stringResource(R.string.action_open_accessibility_settings),
+                        onAction = { controller.openLockSettings() },
+                    )
+                }
+            }
+        }
+
+        if (groupShown[3]) {
+            AtlasGroup(title = groupApps) {
+                if (show("home_apps")) {
+                    AtlasRow(
+                        title = homeAppsLabel,
+                        value = homeAppsSummary,
+                        actionLabel = stringResource(R.string.action_choose_apps),
+                        onAction = { controller.openPicker() },
+                    )
+                }
+                if (show("hidden_apps")) {
+                    AtlasRow(
+                        title = hiddenAppsLabel,
+                        value = hiddenAppsSummary,
+                        onClick = { controller.openHiddenApps() },
+                    )
+                }
+                if (show("drawer_auto_launch")) {
+                    AtlasDrawerAutoLaunchRow(controller)
+                }
+            }
+        }
+
+        if (groupShown[4]) {
+            AtlasGroup(title = groupPermissions) {
+                if (show("default_launcher")) {
+                    AtlasRow(
+                        title = defaultLauncherLabel,
+                        value = defaultStatus,
+                        actionLabel = if (!controller.isDefaultLauncher) stringResource(R.string.action_set_as_default) else null,
+                        onAction = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                val roleManager = context.getSystemService(RoleManager::class.java)
+                                if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_HOME)) {
+                                    roleLauncher.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME))
+                                } else {
+                                    openHomeSettingsFromSettings(context)
+                                }
+                            } else {
+                                openHomeSettingsFromSettings(context)
+                            }
+                        },
+                    )
+                }
+                if (show("usage_access")) {
+                    AtlasRow(
+                        title = usageAccessLabel,
+                        value = usageStatus,
+                        explanation = stringResource(R.string.usage_access_explanation),
+                        actionLabel = stringResource(R.string.action_open_usage_access),
+                        onAction = { controller.openUsageSettings() },
+                        secondary = if (controller.usageSettingsFallback) {
+                            stringResource(R.string.usage_access_manual_fallback)
+                        } else {
+                            null
+                        },
+                    )
+                }
+                if (show("weather_location")) {
+                    AtlasRow(
+                        title = weatherLocationLabel,
+                        value = weatherStatus,
+                        explanation = when {
+                            controller.hasLocationPermission && !controller.locationServicesOn ->
+                                stringResource(R.string.location_services_off) + "\n" +
+                                    stringResource(R.string.weather_location_explanation)
+                            !controller.hasLocationPermission ->
+                                stringResource(R.string.weather_location_explanation) + "\n" +
+                                    stringResource(R.string.location_rationale)
+                            else -> stringResource(R.string.weather_location_explanation)
+                        },
+                        actionLabel = if (!controller.hasLocationPermission) {
+                            stringResource(R.string.action_allow_approximate_location)
+                        } else {
+                            null
+                        },
+                        onAction = {
+                            locationLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                        },
+                    )
+                }
+            }
+        }
+
+        if (groupShown[5]) {
+            AtlasGroup(title = groupPrivacy) {
+                if (!searching) {
+                    Text(
+                        text = stringResource(R.string.privacy_text),
+                        color = Muted,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.privacy_links_notice),
+                        color = Muted,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    AtlasLinkRow(
+                        label = stringResource(R.string.weather_attribution),
+                        onClick = { openExternal(OPEN_METEO_URL) },
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.font_notice),
+                        color = Muted,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                }
+                AtlasLinkRow(
+                    label = readFontLicenceLabel,
+                    onClick = { controller.openFontLicence() },
+                )
+                if (!searching) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(R.string.still_licence),
+                        color = Muted,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                    )
+                    AtlasLinkRow(
+                        label = stringResource(R.string.star_repo),
+                        onClick = { openExternal(STILL_REPO_URL) },
+                    )
+                    AtlasLinkRow(
+                        label = stringResource(R.string.send_feedback),
+                        onClick = { openMail(feedbackSubject) },
+                    )
+                    AtlasLinkRow(
+                        label = stringResource(R.string.say_thanks),
+                        onClick = { openMail(thanksSubject) },
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(R.string.still_version, versionName),
+                        color = Muted,
+                        fontSize = 12.sp,
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(32.dp))
     }
 
     when (activeDialog) {
@@ -325,43 +630,323 @@ fun LauncherSettingsScreen(controller: LauncherController) {
 }
 
 @Composable
-private fun StatusBarToggleRow(controller: LauncherController) {
-    val checked = !controller.statusBarHidden
-    val switchDescription = stringResource(R.string.status_bar_switch_desc)
+private fun AtlasSettingsHeader(
+    title: String,
+    onBack: () -> Unit,
+) {
+    val backDescription = stringResource(R.string.back)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .quietClickable { onBack() }
+                .semantics {
+                    role = Role.Button
+                    contentDescription = backDescription
+                },
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            BackGlyph(iconSize = 24.dp)
+        }
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = title,
+            color = Ink,
+            fontSize = 30.sp,
+            lineHeight = 36.sp,
+            fontWeight = FontWeight.Normal,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun AtlasSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+) {
+    val searchDescription = stringResource(R.string.search_settings)
+    val clearDescription = stringResource(R.string.clear_search)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 54.dp)
+            .clip(RoundedCornerShape(27.dp))
+            .background(OrionSearch)
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SearchGlyph(iconSize = 22.dp)
+        Spacer(Modifier.width(12.dp))
+        BasicTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            singleLine = true,
+            textStyle = LocalTextStyle.current.copy(color = Ink, fontSize = 18.sp),
+            cursorBrush = SolidColor(Ink),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            modifier = Modifier
+                .weight(1f)
+                .semantics { contentDescription = searchDescription },
+            decorationBox = { inner ->
+                Box {
+                    if (query.isEmpty()) {
+                        Text(
+                            text = searchDescription,
+                            color = Muted,
+                            fontSize = 18.sp,
+                        )
+                    }
+                    inner()
+                }
+            },
+        )
+        if (query.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .quietClickable { onQueryChange("") }
+                    .semantics {
+                        role = Role.Button
+                        contentDescription = clearDescription
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(text = "×", color = Muted, fontSize = 22.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AtlasGroup(
+    title: String,
+    content: @Composable () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
+    ) {
+        Text(
+            text = title,
+            color = Ink,
+            fontSize = 18.sp,
+            lineHeight = 24.sp,
+            fontWeight = FontWeight.Bold,
+        )
+        Spacer(Modifier.height(12.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(OrionContainer)
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+        ) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun AtlasRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    value: String? = null,
+    explanation: String? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+    secondary: String? = null,
+    titleContentDescription: String? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (onClick != null) {
+                    Modifier
+                        .quietClickable { onClick() }
+                        .semantics { role = Role.Button }
+                } else {
+                    Modifier
+                },
+            )
+            .padding(vertical = 12.dp),
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            Text(
+                text = title,
+                color = Ink,
+                fontSize = 17.sp,
+                lineHeight = 24.sp,
+                modifier = Modifier
+                    .weight(1f)
+                    .then(
+                        if (titleContentDescription != null) {
+                            Modifier.semantics { contentDescription = titleContentDescription }
+                        } else {
+                            Modifier
+                        },
+                    ),
+            )
+            if (value != null) {
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = value,
+                    color = Muted,
+                    fontSize = 15.sp,
+                    lineHeight = 24.sp,
+                )
+            }
+        }
+        if (explanation != null) {
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = explanation,
+                color = Muted,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+            )
+        }
+        if (secondary != null) {
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = secondary,
+                color = Ink,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+            )
+        }
+        if (actionLabel != null && onAction != null) {
+            Box(
+                modifier = Modifier
+                    .padding(top = 10.dp)
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Ink)
+                    .quietClickable { onAction() }
+                    .semantics { role = Role.Button }
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(
+                    text = actionLabel,
+                    color = Void,
+                    fontSize = 15.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AtlasLinkRow(
+    label: String,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .quietClickable { onClick() }
+            .semantics { role = Role.Button },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(
+            text = label,
+            color = Ink,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            fontWeight = FontWeight.Medium,
+        )
+    }
+}
+
+@Composable
+private fun AtlasStatusBarRow(controller: LauncherController) {
+    AtlasSwitchRow(
+        title = stringResource(R.string.status_bar),
+        checked = !controller.statusBarHidden,
+        onCheckedChange = { show -> controller.updateStatusBarHidden(!show) },
+        explanation = stringResource(R.string.status_bar_explanation),
+        switchContentDescription = stringResource(R.string.status_bar_switch_desc),
+        animationLabel = "status-switch",
+    )
+}
+
+@Composable
+private fun AtlasDrawerAutoLaunchRow(controller: LauncherController) {
+    AtlasSwitchRow(
+        title = stringResource(R.string.drawer_auto_launch),
+        checked = controller.drawerAutoLaunch,
+        onCheckedChange = { controller.updateDrawerAutoLaunch(it) },
+        explanation = stringResource(R.string.drawer_auto_launch_explanation),
+        switchContentDescription = stringResource(R.string.drawer_auto_launch_switch_desc),
+        animationLabel = "drawer-auto-launch-switch",
+    )
+}
+
+@Composable
+private fun AtlasSwitchRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    explanation: String,
+    switchContentDescription: String,
+    animationLabel: String,
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .toggleable(
                 value = checked,
                 role = Role.Switch,
-                onValueChange = { show -> controller.updateStatusBarHidden(!show) },
+                onValueChange = onCheckedChange,
             )
-            .semantics { contentDescription = switchDescription }
+            .semantics { contentDescription = switchContentDescription }
             .padding(vertical = 12.dp),
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = stringResource(R.string.status_bar),
+                text = title,
                 color = Ink,
-                fontSize = 18.sp,
+                fontSize = 17.sp,
+                lineHeight = 24.sp,
                 modifier = Modifier.weight(1f),
             )
-            Text(
-                text = if (checked) {
-                    stringResource(R.string.status_bar_shown)
-                } else {
-                    stringResource(R.string.status_bar_hidden)
-                },
-                color = Muted,
-                fontSize = 15.sp,
+            Spacer(Modifier.width(12.dp))
+            val thumbOffset by animateFloatAsState(
+                targetValue = if (checked) 1f else 0f,
+                animationSpec = StillMotion.switchSpring(),
+                label = animationLabel,
             )
+            Box(
+                modifier = Modifier
+                    .size(width = 48.dp, height = 30.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (checked) Ink else Color.White.copy(alpha = 0.22f)),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 4.dp)
+                        .offset { IntOffset((18.dp * thumbOffset).roundToPx(), 0) }
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(if (checked) Void else Ink),
+                )
+            }
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(3.dp))
         Text(
-            text = stringResource(R.string.status_bar_explanation),
+            text = explanation,
             color = Muted,
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
+            fontSize = 12.sp,
+            lineHeight = 17.sp,
         )
     }
 }

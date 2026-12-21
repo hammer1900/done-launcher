@@ -16,24 +16,31 @@ Source is under active development and **not yet released as an APK/tag**.
 Implemented in source:
 
 - **Core Home**: pure black, white text, thin white line icons; clock/date/
-  battery; keyless Open-Meteo weather with cached last reading; today's screen
-  time from Android usage access; chosen Home apps as text labels; up to three
-  Right shortcuts plus the Menu button; swipe-up App drawer with search.
+  battery with a thin line charging indicator while charging; keyless
+  Open-Meteo weather with cached last reading; today's screen time from Android
+  usage access; chosen Home apps as text labels; up to three
+  Right shortcuts plus the Menu button; tapping clock/date/weather opens
+  the system clock/calendar/weather app; swipe-up App drawer with search.
 - **Double-tap lock** through a minimal in-process accessibility service.
 - **Layout & appearance**: Left/Center/Right Home alignment with truthful
   preview, System default/Poppins font family, 0.8x–1.4x font size presets,
-  optional status-bar hiding on Home, first-run/setting wallpaper flow (solid
-  black or custom via the system picker).
-- **Settings**: Menu button opens a two-item hub (Shortcut settings +
-  Launcher settings); Shortcut settings manages the Right shortcut rail;
-  Launcher settings groups Layout, Appearance, Gestures, Apps, Permissions &
-  setup, and Privacy & credits.
+  optional status-bar hiding on Home and the app drawer, first-run/setting
+  wallpaper flow (solid black or custom via the system picker).
+- **Settings**: Menu button opens one unified Settings screen with global
+  settings search; a Right shortcuts sub-screen manages the shortcut rail;
+  groups cover Layout, Appearance, Gestures, Apps, Permissions & setup, and
+  Privacy & credits.
+- **Gestures & Notes**: swipe left/right on empty Home (configurable Off,
+  Notes, or a non-hidden app; hiding a target warns and turns affected swipes
+  Off), plus local text Notes stored in a separate atomic app-private file.
 - **Drawer**: monochrome category chips (`All apps`, `Games`, `Social`,
   `Productivity`, `Media`, `Other`) from `ApplicationInfo.category` with manual
   per-app overrides; long-press app actions: Rename, Hide app, Change category,
-  Uninstall; Hidden apps restore list; search matches custom and original names.
-- **Planned next**: configurable swipe-left/right gestures and local Notes
-  (v0.4).
+  Uninstall; Hidden apps restore list; search matches custom and original names,
+  and auto-launches a lone match while typing (Settings › Apps switch, default on).
+- **Verification pending**: the installed-source green gate passes; the
+  `docs/state.md` device/emulator passes (API 35/36 insets, phone gesture-nav,
+  keyboard, storage fixtures, 320dp/200% canary) remain before any release.
 
 ## Permissions & privacy
 
@@ -49,9 +56,10 @@ Implemented in source:
   collects no data.
 
 No `QUERY_ALL_PACKAGES`; no device-admin receiver. App lists use `<queries>`
-for launcher apps plus standard dialer/settings/camera intents. Data is stored
-in Preferences DataStore (schema versioned in `docs/v2-persistence.md`) and a
-separate local store for Notes when v0.4 lands; Android backup is disabled.
+for launcher apps plus standard dialer/settings/camera intents and the
+clock/calendar intents behind the Home clock/date taps. Data is stored
+in Preferences DataStore (schema v3, `docs/v2-persistence.md`) and a separate
+app-private Notes file (`filesDir/notes.json`); Android backup is disabled.
 
 ## Build
 
@@ -75,7 +83,8 @@ Stack: Kotlin 2.2.20, Jetpack Compose (BOM 2026.01.01), AGP 8.13.2, Gradle
 - `app/src/main/res/` — strings, theme, launch icon, Poppins Regular font.
 - `app/src/main/assets/licenses/` — Poppins OFL 1.1 licence text.
 - `app/src/test/` — JVM unit tests for formatters, screen-time merging,
-  schema-v2 codecs, category mapping, search/rename semantics, wallpaper math.
+  schema codecs/migration helpers, gesture/search rules, Notes store/codec,
+  category mapping, search/rename semantics, wallpaper math.
 - `docs/strings.md`, `docs/strings-v2.md` — user-facing copy decks.
 - `docs/v2-persistence.md` — DataStore schema v2 keys, JSON shapes and cleanup
   rules.

@@ -9,6 +9,7 @@ import android.app.role.RoleManager
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.os.Build
+import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
 import io.github.hammer1900.still.data.AppCategory
@@ -153,6 +154,53 @@ object PackageResolver {
         val info = resolveActivity(context.packageManager, intent) ?: return false
         return info.activityInfo?.packageName == context.packageName
     }
+
+    fun launchIntent(context: Context, intent: Intent): Boolean {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            context.startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun launchLauncherAppMatching(context: Context, keywords: List<String>): Boolean {
+        val pm = context.packageManager
+        val ownPackage = context.packageName
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        for (keyword in keywords) {
+            val match = queryActivities(pm, intent).firstOrNull { info ->
+                val activity = info.activityInfo ?: return@firstOrNull false
+                if (activity.packageName == ownPackage) return@firstOrNull false
+                val label = info.loadLabel(pm)?.toString().orEmpty()
+                activity.packageName.contains(keyword, ignoreCase = true) ||
+                    label.contains(keyword, ignoreCase = true)
+            } ?: continue
+            val activity = match.activityInfo ?: continue
+            val component = ComponentName(activity.packageName, activity.name).flattenToString()
+            if (launchComponent(context, component)) return true
+        }
+        return false
+    }
+
+    fun launchClock(context: Context): Boolean {
+        if (launchIntent(context, Intent(AlarmClock.ACTION_SHOW_ALARMS))) return true
+        return launchLauncherAppMatching(context, listOf("deskclock", "clock"))
+    }
+
+    fun launchCalendar(context: Context, nowMillis: Long): Boolean {
+        val view = Intent(Intent.ACTION_VIEW, "content://com.android.calendar/time/$nowMillis".toUri())
+        if (launchIntent(context, view)) return true
+        return launchLauncherAppMatching(context, listOf("calendar"))
+    }
+
+    fun launchWeather(context: Context): Boolean =
+        launchLauncherAppMatching(context, listOf("weather"))
 
     fun launchComponent(context: Context, component: String, action: String? = null): Boolean {
         val componentName = ComponentName.unflattenFromString(component) ?: return false

@@ -3,8 +3,10 @@ package io.github.hammer1900.still.ui
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -15,12 +17,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -32,9 +37,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -45,15 +53,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.hammer1900.still.R
 import io.github.hammer1900.still.data.AppCategory
+import io.github.hammer1900.still.data.HidePlacement
 import io.github.hammer1900.still.data.LauncherApp
 import io.github.hammer1900.still.data.appMatchesSearch
 import io.github.hammer1900.still.data.findUniqueExactAppMatch
+import io.github.hammer1900.still.data.findUniqueSearchMatch
+import io.github.hammer1900.still.data.joinNatural
 import kotlinx.coroutines.delay
 
 @Composable
@@ -67,6 +78,7 @@ fun DrawerScreen(controller: LauncherController) {
     var actionApp by remember { mutableStateOf<LauncherApp?>(null) }
     var renameApp by remember { mutableStateOf<LauncherApp?>(null) }
     var categoryApp by remember { mutableStateOf<LauncherApp?>(null) }
+    var hideConfirmApp by remember { mutableStateOf<LauncherApp?>(null) }
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val visibleApps = controller.launcherApps
@@ -89,8 +101,25 @@ fun DrawerScreen(controller: LauncherController) {
         matchesQuery && matchesCategory
     }
 
+    val autoLaunchMatch = if (controller.drawerAutoLaunch && searching) {
+        findUniqueSearchMatch(visibleApps, query)
+    } else {
+        null
+    }
+
+    LaunchedEffect(query, autoLaunchMatch?.component, controller.drawerAutoLaunch) {
+        val app = autoLaunchMatch ?: return@LaunchedEffect
+        delay(350L)
+        if (actionApp != null || renameApp != null || categoryApp != null || hideConfirmApp != null) {
+            return@LaunchedEffect
+        }
+        query = ""
+        controller.closeDrawer()
+        controller.launchApp(app)
+    }
+
     LaunchedEffect(Unit) {
-        delay(80L)
+        delay(190L)
         focusRequester.requestFocus()
         keyboard?.show()
     }
@@ -99,47 +128,52 @@ fun DrawerScreen(controller: LauncherController) {
         modifier = Modifier
             .fillMaxSize()
             .background(Void)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(start = 20.dp, end = 20.dp, top = 48.dp, bottom = 16.dp),
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(start = 20.dp, end = 20.dp, top = 40.dp, bottom = 16.dp),
     ) {
-        BasicTextField(
-            value = query,
-            onValueChange = { query = it },
-            singleLine = true,
-            textStyle = LocalTextStyle.current.copy(color = Ink, fontSize = 20.sp),
-            cursorBrush = SolidColor(Ink),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(
-                onSearch = {
-                    val exact = findUniqueExactAppMatch(controller.launcherApps, query)
-                    if (exact != null) {
-                        controller.closeDrawer()
-                        controller.launchApp(exact)
+        Box(
+            modifier = Modifier.fillMaxWidth().heightIn(min = StillTokens.MinimumTouchTarget),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            BasicTextField(
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                textStyle = LocalTextStyle.current.copy(color = Ink, fontSize = 20.sp),
+                cursorBrush = SolidColor(Ink),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(
+                    onSearch = {
+                        val exact = findUniqueExactAppMatch(controller.launcherApps, query)
+                        if (exact != null) {
+                            controller.closeDrawer()
+                            controller.launchApp(exact)
+                        }
+                    },
+                ),
+                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                decorationBox = { innerTextField ->
+                    Box {
+                        if (query.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.drawer_search_placeholder),
+                                color = Muted,
+                                fontSize = 20.sp,
+                            )
+                        }
+                        innerTextField()
                     }
                 },
-            ),
-            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
-            decorationBox = { innerTextField ->
-                Box {
-                    if (query.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.drawer_search_placeholder),
-                            color = Muted,
-                            fontSize = 20.sp,
-                        )
-                    }
-                    innerTextField()
-                }
-            },
-        )
-        Spacer(Modifier.height(14.dp))
+            )
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Hairline))
+        Spacer(Modifier.height(8.dp))
         CategoryChips(
             categories = availableCategories,
             selected = selectedCategory,
             onSelect = { selectedCategory = it },
         )
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(8.dp))
         if (apps.isEmpty()) {
             Text(
                 text = stringResource(R.string.no_apps),
@@ -149,8 +183,7 @@ fun DrawerScreen(controller: LauncherController) {
             )
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.fillMaxWidth().weight(1f),
             ) {
                 items(apps, key = { it.component }) { app ->
                     DrawerRow(
@@ -175,13 +208,17 @@ fun DrawerScreen(controller: LauncherController) {
             },
             onHide = {
                 actionApp = null
-                val label = app.label
-                controller.hideApp(app.component)
-                Toast.makeText(
-                    context,
-                    resources.getString(R.string.hide_outcome, label),
-                    Toast.LENGTH_SHORT,
-                ).show()
+                if (controller.hidePlacements(app.component).isEmpty()) {
+                    val label = app.label
+                    controller.hideApp(app.component)
+                    Toast.makeText(
+                        context,
+                        resources.getString(R.string.hide_outcome, label),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                } else {
+                    hideConfirmApp = app
+                }
             },
             onChangeCategory = {
                 categoryApp = app
@@ -239,6 +276,43 @@ fun DrawerScreen(controller: LauncherController) {
             onDismiss = { categoryApp = null },
         )
     }
+
+    hideConfirmApp?.let { app ->
+        val placements = controller.hidePlacements(app.component)
+        val placementNames = placements.map { placement ->
+            when (placement) {
+                HidePlacement.SWIPE_LEFT -> stringResource(R.string.swipe_left)
+                HidePlacement.SWIPE_RIGHT -> stringResource(R.string.swipe_right)
+                HidePlacement.HOME_APPS -> stringResource(R.string.home_apps)
+                HidePlacement.RIGHT_SHORTCUTS -> stringResource(R.string.shortcut_settings_title)
+            }
+        }
+        val body = stringResource(
+            R.string.hide_confirm_body_removes,
+            app.label,
+            joinNatural(placementNames),
+        ) + if (placements.any { it == HidePlacement.SWIPE_LEFT || it == HidePlacement.SWIPE_RIGHT }) {
+            "\n" + stringResource(R.string.hide_confirm_swipes_off)
+        } else {
+            ""
+        }
+        ConfirmDialog(
+            title = stringResource(R.string.hide_confirm_title, app.label),
+            body = body,
+            confirmLabel = stringResource(R.string.hide_app),
+            onConfirm = {
+                val label = app.label
+                hideConfirmApp = null
+                controller.hideApp(app.component)
+                Toast.makeText(
+                    context,
+                    resources.getString(R.string.hide_outcome, label),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            },
+            onDismiss = { hideConfirmApp = null },
+        )
+    }
 }
 
 @Composable
@@ -276,18 +350,47 @@ private fun CategoryChip(
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
-    Text(
-        text = label,
-        color = if (isSelected) Ink else Muted,
-        fontSize = 16.sp,
+    val interaction = remember { MutableInteractionSource() }
+    val background by animateColorAsState(
+        targetValue = if (isSelected) Ink else Color.Transparent,
+        animationSpec = StillMotion.fast(),
+        label = "chip-bg",
+    )
+    val textColor by animateColorAsState(
+        targetValue = if (isSelected) Void else Muted,
+        animationSpec = StillMotion.fast(),
+        label = "chip-text",
+    )
+    Box(
         modifier = Modifier
-            .quietClickable { onClick() }
+            .heightIn(min = StillTokens.MinimumTouchTarget)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                onClick = onClick,
+            )
             .semantics {
                 role = Role.Tab
                 selected = isSelected
-            }
-            .padding(vertical = 6.dp),
-    )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .heightIn(min = 36.dp)
+                .clip(RoundedCornerShape(50))
+                .background(background)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                color = textColor,
+                fontSize = 16.sp,
+                fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
+            )
+        }
+    }
 }
 
 @Composable
@@ -296,22 +399,10 @@ private fun DrawerRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
-    val interaction = remember { MutableInteractionSource() }
-    Text(
-        text = app.label,
-        color = Ink,
-        fontSize = 20.sp,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                interactionSource = interaction,
-                indication = null,
-                onClick = onClick,
-                onLongClick = onLongClick,
-            )
-            .semantics { role = Role.Button }
-            .padding(vertical = 18.dp),
+    AppListRow(
+        label = app.label,
+        onClick = onClick,
+        onLongClick = onLongClick,
+        modifier = Modifier.fillMaxWidth(),
     )
 }

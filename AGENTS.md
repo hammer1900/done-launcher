@@ -12,12 +12,12 @@ Licence: **GPL-3.0-or-later** (see `LICENSE`). App label: **Still**.
 - Prereqs: JDK 21, Android SDK platform 36 + build-tools 36, and
   `local.properties` with `sdk.dir`.
 - Green gate: `./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug`
-  (current: 26 JVM tests, lint 0 errors/8 existing warnings).
-- Persistence: Preferences DataStore only, schema version 2 (no Room/
+  (current: 42 JVM tests, lint 0 errors/8 existing warnings).
+- Persistence: Preferences DataStore only, schema version 3 (no Room/
   WorkManager/OkHttp/material-icons-extended). Contract and migration rules:
-  `docs/v2-persistence.md`; corruption fallback empties settings. Notes (v0.4)
-  must use a separate local file store with atomic writes and never silently
-  wipe.
+  `docs/v2-persistence.md`; corruption fallback empties settings. Notes use
+  separate app-private `filesDir/notes.json` with atomic writes and never
+  silently wipe.
 - Manifest: one exported `MainActivity` with HOME/DEFAULT and LAUNCHER filters
   (`singleTask`, `stateNotNeeded`, `excludeFromRecents`); `<queries>` for
   MAIN/LAUNCHER + dialer/settings/camera/smsto intents; permissions `INTERNET`,
@@ -39,19 +39,26 @@ Licence: **GPL-3.0-or-later** (see `LICENSE`). App label: **Still**.
   actions, package refresh/cleanup, permission checks, weather/screen-time
   loops, wallpaper/font/alignment/shortcut settings.
 - `ui/HomeScreen.kt` — Left/Center/Right Home; clock/date/battery, weather/
-  screen time, Home apps, Right shortcuts + Menu button, double-tap lock,
+  screen time, clock/date/weather taps to system apps, Home apps, Right
+  shortcuts (56dp slots aligned to app rows) + Menu button, double-tap lock,
   long-press Launcher settings, swipe-up drawer.
-- `ui/DrawerScreen.kt` — searchable app list, category chips, long-press
+- `ui/DrawerScreen.kt` — searchable app list with lone-match auto-launch
+  (Settings › Apps toggle), category chips, long-press
   actions; `DrawerDialogs.kt` action sheet/rename dialog; `CategoryUi.kt`.
-- `ui/SettingsHubScreen.kt`, `ShortcutSettingsScreen.kt`,
-  `LauncherSettingsScreen.kt`, `HomeAppsPicker.kt`, `HiddenAppsScreen.kt`,
-  `HomeAlignmentScreen.kt`, `WallpaperScreen.kt`, `FontLicenceScreen.kt`,
-  `SettingsCommon.kt`, `SetupScreen.kt` — settings/first-run surfaces.
-- `ui/StillApp.kt` — routing, font family/size scaling, status-bar visibility;
-  `LineIcons.kt` own Canvas line glyphs (no reference icons).
-- `data/` — `Models.kt` (app/category/font/alignment/shortcut models),
-  `SettingsStore.kt` (schema v2), `ShortcutCodec`, `AppPrefsCodec`,
-  `MiniJson`, `HomeFormatters`, `ScreenTimeCalculator`.
+- `ui/LauncherSettingsScreen.kt` (unified Settings + search),
+  `ShortcutSettingsScreen.kt`, `SwipePickerScreen.kt`, `HomeAppsPicker.kt`,
+  `HiddenAppsScreen.kt`, `HomeAlignmentScreen.kt`, `WallpaperScreen.kt`,
+  `FontLicenceScreen.kt`, `NotesScreen.kt`, `SettingsCommon.kt`,
+  `SetupScreen.kt` — settings/notes/first-run surfaces.
+- `ui/StillApp.kt` — routing, font family/size scaling, status-bar visibility
+  (hidden on all Still screens when the setting is on; other apps control
+  their own), saved settings search query;
+  `LineIcons.kt` own Canvas line glyphs (weather/search/back/pencil/bolt)
+  plus Phosphor Light shortcut icons (MIT, see `THIRD_PARTY_NOTICES.md`).
+- `data/` — `Models.kt` (app/category/font/alignment/shortcut/gesture models),
+  `SettingsStore.kt` (schema v3), `ShortcutCodec`, `GestureCodec`,
+  `AppPrefsCodec`, `NotesStore` (`notes.json` codec/atomic file store),
+  `SettingsSearch`, `MiniJson`, `HomeFormatters`, `ScreenTimeCalculator`.
 - `system/` — `ScreenLockService`, `UsageStatsReader`, `LocationProvider`,
   `WeatherRepository`, `PackageResolver`, `WallpaperHelper`, `WallpaperMath`.
 - `docs/strings.md` / `docs/strings-v2.md` — copy decks; every user-visible
@@ -75,6 +82,8 @@ Licence: **GPL-3.0-or-later** (see `LICENSE`). App label: **Still**.
   change. Never commit keystores, signing properties, APKs/AABs or secrets.
 - Never push, tag or publish a release without explicit maintainer consent; tag
   only after a signed release build is verified.
-- Current v2 state: v0.2 (settings/fonts/alignment/wallpaper/status bar) and
-  v0.3 (categories/rename/hide/category/uninstall/hidden restore) implemented;
-  v0.4 (swipe gestures + Notes) pending; settings UX simplification queued.
+- Current v2 state: v0.2 (settings/fonts/alignment/wallpaper/status bar), v0.3
+  (categories/rename/hide/category/uninstall/hidden restore), and v0.4
+  (swipe gestures + Notes + unified Settings/search + drawer status bar +
+  hide-warning gesture reset) implemented in source; physical/emulator
+  verification passes in `docs/state.md` remain pending before release.

@@ -7,6 +7,7 @@ import io.github.hammer1900.still.data.CategoryMapper
 import io.github.hammer1900.still.data.LauncherApp
 import io.github.hammer1900.still.data.appMatchesSearch
 import io.github.hammer1900.still.data.findUniqueExactAppMatch
+import io.github.hammer1900.still.data.findUniqueSearchMatch
 import io.github.hammer1900.still.data.isExactAppMatch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -117,6 +118,28 @@ class V3DataTest {
         assertEquals(phone, findUniqueExactAppMatch(apps, "phone"))
         assertNull(findUniqueExactAppMatch(apps, "phon"))
         assertNull(findUniqueExactAppMatch(apps, ""))
+    }
+
+    @Test
+    fun uniquePartialSearchMatchForAutoLaunch() {
+        val youtube = app("pkg/.Tube", label = "YouTube", original = "YouTube")
+        val you = app("pkg/.You", label = "You", original = "You")
+        val phone = app("pkg/.Phone", label = "Phone", original = "Phone")
+        val apps = listOf(youtube, you, phone)
+        // Multiple partial matches: no auto-launch until narrowed to one.
+        assertNull(findUniqueSearchMatch(apps, "you"))
+        assertEquals(youtube, findUniqueSearchMatch(apps, "youtu"))
+        assertEquals(youtube, findUniqueSearchMatch(apps, "tub"))
+        assertEquals(phone, findUniqueSearchMatch(apps, "phon"))
+        assertNull(findUniqueSearchMatch(apps, "zzz"))
+        assertNull(findUniqueSearchMatch(apps, ""))
+        assertNull(findUniqueSearchMatch(apps, "   "))
+        // Duplicate labels stay ambiguous for partial matches too.
+        val twin = app("pkg/.Tube2", label = "YouTube", original = "YouTube")
+        assertNull(findUniqueSearchMatch(listOf(youtube, twin), "youtu"))
+        // Original label counts when a custom label is set.
+        val renamed = app("pkg/.Code", label = "Ursula", original = "OpenCode")
+        assertEquals(renamed, findUniqueSearchMatch(listOf(renamed, phone), "openc"))
     }
 
     @Test

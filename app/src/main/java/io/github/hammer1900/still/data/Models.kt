@@ -106,3 +106,11 @@ enum class HomeAlignment(val storageValue: String) {
             entries.firstOrNull { it.storageValue == value } ?: DEFAULT
     }
 }
+
+sealed interface GestureTarget {
+    data object Off : GestureTarget
+    data object Notes : GestureTarget
+    data class App(val component: String) : GestureTarget
+}
+
+enum class HidePlacement { SWIPE_LEFT, SWIPE_RIGHT, HOME_APPS, RIGHT_SHORTCUTS }

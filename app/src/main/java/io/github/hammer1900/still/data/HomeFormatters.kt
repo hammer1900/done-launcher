@@ -39,6 +39,22 @@ fun formatDateBattery(nowMillis: Long, zone: TimeZone, batteryPercent: Int?): St
     return if (batteryPercent == null) base else "$base $batteryPercent%"
 }
 
+/** Safe battery percentage from sticky-broadcast level/scale extras; clamps 0..100. */
+fun batteryPercent(level: Int, scale: Int): Int? {
+    if (level < 0 || scale <= 0) return null
+    return Math.round(level * 100f / scale).coerceIn(0, 100)
+}
+
+/**
+ * Charging is shown only when a valid percent exists and the battery status is
+ * CHARGING or FULL. Unknown/null/not-charging states never show the bolt.
+ */
+fun isBatteryCharging(percent: Int?, status: Int, plugged: Int = 0): Boolean {
+    if (percent == null) return false
+    return status == android.os.BatteryManager.BATTERY_STATUS_CHARGING ||
+        status == android.os.BatteryManager.BATTERY_STATUS_FULL
+}
+
 fun formatScreenTime(totalMs: Long): String {
     val totalMinutes = if (totalMs <= 0L) 0L else totalMs / 60_000L
     val hours = totalMinutes / 60L
@@ -93,3 +109,8 @@ fun isExactAppMatch(app: LauncherApp, query: String): Boolean {
 
 fun findUniqueExactAppMatch(apps: List<LauncherApp>, query: String): LauncherApp? =
     apps.filter { isExactAppMatch(it, query) }.singleOrNull()
+
+fun findUniqueSearchMatch(apps: List<LauncherApp>, query: String): LauncherApp? {
+    if (normalizeSearch(query).trim().isEmpty()) return null
+    return apps.filter { appMatchesSearch(it, query) }.singleOrNull()
+}

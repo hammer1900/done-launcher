@@ -3,6 +3,7 @@ package io.github.hammer1900.still.data
 
 import android.content.Context
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -10,7 +11,10 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import io.github.hammer1900.still.system.PackageResolver
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 private val Context.stillDataStore by preferencesDataStore(
     name = "still_settings",
@@ -31,6 +35,9 @@ data class SettingsSnapshot(
     val customLabels: Map<String, String> = emptyMap(),
     val hiddenComponents: Set<String> = emptySet(),
     val categoryOverrides: Map<String, AppCategory> = emptyMap(),
+    val swipeLeft: GestureTarget = GestureTarget.Off,
+    val swipeRight: GestureTarget = GestureTarget.Off,
+    val drawerAutoLaunch: Boolean = true,
 )
 
 class SettingsStore(private val context: Context) {
@@ -55,6 +62,11 @@ class SettingsStore(private val context: Context) {
         val CUSTOM_LABELS = stringPreferencesKey("custom_labels")
         val HIDDEN_APPS = stringPreferencesKey("hidden_apps")
         val CATEGORY_OVERRIDES = stringPreferencesKey("category_overrides")
+
+        // Schema v3 additions (v0.4).
+        val SWIPE_LEFT = stringPreferencesKey("swipe_left")
+        val SWIPE_RIGHT = stringPreferencesKey("swipe_right")
+        val DRAWER_AUTO_LAUNCH = booleanPreferencesKey("drawer_auto_launch")
     }
 
     suspend fun load(): SettingsSnapshot {
@@ -86,6 +98,9 @@ class SettingsStore(private val context: Context) {
             customLabels = AppPrefsCodec.decodeLabels(prefs[Keys.CUSTOM_LABELS]),
             hiddenComponents = AppPrefsCodec.decodeHidden(prefs[Keys.HIDDEN_APPS]),
             categoryOverrides = AppPrefsCodec.decodeCategories(prefs[Keys.CATEGORY_OVERRIDES]),
+            swipeLeft = GestureCodec.decode(prefs[Keys.SWIPE_LEFT]),
+            swipeRight = GestureCodec.decode(prefs[Keys.SWIPE_RIGHT]),
+            drawerAutoLaunch = prefs[Keys.DRAWER_AUTO_LAUNCH] ?: true,
         )
     }
 
@@ -98,6 +113,7 @@ class SettingsStore(private val context: Context) {
             prefs.contains(Keys.LOCK_HINT_SHOWN)
         when {
             schema == null -> {
+                val rightDefault = resolveDefaultRightGesture(prefs)
                 context.stillDataStore.edit { updated ->
                     updated[Keys.SCHEMA] = SCHEMA_VERSION
                     if (hasLegacyData) {
@@ -105,18 +121,45 @@ class SettingsStore(private val context: Context) {
                         // new first-run wallpaper step (no upgrade prompt).
                         updated[Keys.WALLPAPER_FLOW_DONE] = true
                     }
+                    updated[Keys.SWIPE_LEFT] = GestureCodec.encode(GestureTarget.Notes)
+                    updated[Keys.SWIPE_RIGHT] = GestureCodec.encode(rightDefault)
                 }
             }
             schema < SCHEMA_VERSION -> {
+                val rightDefault = if (!prefs.contains(Keys.SWIPE_RIGHT)) {
+                    resolveDefaultRightGesture(prefs)
+                } else {
+                    GestureCodec.decode(prefs[Keys.SWIPE_RIGHT])
+                }
                 context.stillDataStore.edit { updated ->
                     updated[Keys.SCHEMA] = SCHEMA_VERSION
                     if (schema < 2 && !updated.contains(Keys.WALLPAPER_FLOW_DONE)) {
                         updated[Keys.WALLPAPER_FLOW_DONE] = true
                     }
+                    if (schema < 3) {
+                        if (!updated.contains(Keys.SWIPE_LEFT)) {
+                            updated[Keys.SWIPE_LEFT] = GestureCodec.encode(GestureTarget.Notes)
+                        }
+                        if (!updated.contains(Keys.SWIPE_RIGHT)) {
+                            updated[Keys.SWIPE_RIGHT] = GestureCodec.encode(rightDefault)
+                        }
+                    }
                 }
             }
             // Unknown newer schema: tolerate by reading known keys only.
         }
+    }
+
+    private suspend fun resolveDefaultRightGesture(prefs: Preferences): GestureTarget {
+        val hidden = AppPrefsCodec.decodeHidden(prefs[Keys.HIDDEN_APPS])
+        val (camera, components) = withContext(Dispatchers.IO) {
+            val apps = PackageResolver.loadLauncherApps(context)
+            val camera = PackageResolver.resolveDefaultShortcuts(context)
+                .firstOrNull { it.kind == ShortcutKind.CAMERA }
+                ?.component
+            camera to apps.map { it.component }.toSet()
+        }
+        return GestureCodec.resolveDefaultRight(camera, components, hidden)
     }
 
     suspend fun setHomeApps(components: List<String>) {
@@ -217,8 +260,83 @@ class SettingsStore(private val context: Context) {
         }
     }
 
+    suspend fun setSwipeLeft(target: GestureTarget) {
+        context.stillDataStore.edit { prefs ->
+            prefs[Keys.SCHEMA] = SCHEMA_VERSION
+            prefs[Keys.SWIPE_LEFT] = GestureCodec.encode(target)
+        }
+    }
+
+    suspend fun setDrawerAutoLaunch(enabled: Boolean) {
+        context.stillDataStore.edit { prefs ->
+            prefs[Keys.SCHEMA] = SCHEMA_VERSION
+            prefs[Keys.DRAWER_AUTO_LAUNCH] = enabled
+        }
+    }
+
+    suspend fun setSwipeRight(target: GestureTarget) {
+        context.stillDataStore.edit { prefs ->
+            prefs[Keys.SCHEMA] = SCHEMA_VERSION
+            prefs[Keys.SWIPE_RIGHT] = GestureCodec.encode(target)
+        }
+    }
+
+    /** Persist hide + removal from Home apps/Right shortcuts + gesture resets in one edit. */
+    suspend fun applyHide(
+        hidden: Set<String>,
+        swipeLeft: GestureTarget,
+        swipeRight: GestureTarget,
+        homeApps: List<String>,
+        shortcuts: List<StoredShortcut>?,
+    ) {
+        context.stillDataStore.edit { prefs ->
+            prefs[Keys.SCHEMA] = SCHEMA_VERSION
+            if (hidden.isEmpty()) {
+                prefs.remove(Keys.HIDDEN_APPS)
+            } else {
+                prefs[Keys.HIDDEN_APPS] = AppPrefsCodec.encodeHidden(hidden)
+            }
+            prefs[Keys.SWIPE_LEFT] = GestureCodec.encode(swipeLeft)
+            prefs[Keys.SWIPE_RIGHT] = GestureCodec.encode(swipeRight)
+            prefs[Keys.HOME_APPS] = encodeList(homeApps)
+            if (shortcuts != null) {
+                prefs[Keys.SHORTCUTS] = ShortcutCodec.encode(shortcuts)
+            }
+        }
+    }
+
+    /** Persist package-refresh cleanup in one edit. */
+    suspend fun applyPackageCleanup(
+        labels: Map<String, String>,
+        hidden: Set<String>,
+        overrides: Map<String, AppCategory>,
+        swipeLeft: GestureTarget,
+        swipeRight: GestureTarget,
+    ) {
+        context.stillDataStore.edit { prefs ->
+            prefs[Keys.SCHEMA] = SCHEMA_VERSION
+            if (labels.isEmpty()) {
+                prefs.remove(Keys.CUSTOM_LABELS)
+            } else {
+                prefs[Keys.CUSTOM_LABELS] = AppPrefsCodec.encodeLabels(labels)
+            }
+            if (hidden.isEmpty()) {
+                prefs.remove(Keys.HIDDEN_APPS)
+            } else {
+                prefs[Keys.HIDDEN_APPS] = AppPrefsCodec.encodeHidden(hidden)
+            }
+            if (overrides.isEmpty()) {
+                prefs.remove(Keys.CATEGORY_OVERRIDES)
+            } else {
+                prefs[Keys.CATEGORY_OVERRIDES] = AppPrefsCodec.encodeCategories(overrides)
+            }
+            prefs[Keys.SWIPE_LEFT] = GestureCodec.encode(swipeLeft)
+            prefs[Keys.SWIPE_RIGHT] = GestureCodec.encode(swipeRight)
+        }
+    }
+
     companion object {
-        const val SCHEMA_VERSION = 2
+        const val SCHEMA_VERSION = 3
         private const val SEPARATOR = "\n"
 
         fun encodeList(values: List<String>): String = values.joinToString(SEPARATOR)

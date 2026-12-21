@@ -10,7 +10,10 @@
     <string name="screen_time_placeholder">–</string>
     <string name="screen_time_content_description">Screen time</string>
     <string name="open_menu">Open menu</string>
+    <string name="open_clock">Open clock app</string>
+    <string name="open_calendar">Open calendar app</string>
     <string name="back">Back</string>
+    <string name="charging">Charging</string>
     <string name="lock_unavailable_hint">Enable Still lock service in Accessibility settings to double-tap lock.</string>
     <string name="role_lost_hint">Still is not your home app. Set it as default to use Home.</string>
     <string name="dismiss">Dismiss</string>
@@ -41,7 +44,15 @@
     <string name="home_apps_selected">%1$d selected</string>
     <string name="home_apps_none">None selected</string>
     <string name="privacy_text">Only weather leaves the device: rounded approximate coordinates are sent to Open-Meteo to fetch the forecast; nothing else is transmitted or collected.</string>
+    <string name="privacy_links_notice">Links open in external apps, which have their own privacy policies.</string>
     <string name="weather_attribution">Weather data by Open-Meteo (CC-BY 4.0)</string>
+    <string name="star_repo">Star the repo on GitHub</string>
+    <string name="send_feedback">Send feedback</string>
+    <string name="say_thanks">Say thanks</string>
+    <string name="feedback_subject">Still feedback</string>
+    <string name="thanks_subject">Still thanks</string>
+    <string name="link_open_failed">No app found to open this link.</string>
+    <string name="no_email_app">No email app found.</string>
     <string name="usage_access_manual_fallback">Open Settings &gt; Apps &gt; Special app access &gt; Usage access and allow Still.</string>
     <string name="location_services_off">Turn on Location in system settings, or leave weather off.</string>
     <string name="lock_service_explanation">Turns off the screen when you double-tap empty Home. Reads nothing, collects nothing.</string>
@@ -58,10 +69,12 @@
     <string name="shortcut_settings">Settings</string>
     <string name="shortcut_phone">Phone</string>
 
-    <!-- V2: settings hub and v0.2 personalization -->
-    <string name="hub_title">Settings</string>
-    <string name="shortcut_settings_title">Shortcut settings</string>
-    <string name="launcher_settings">Launcher settings</string>
+    <!-- V2: unified Settings and v0.2 personalization -->
+    <string name="shortcut_settings_title">Right shortcuts</string>
+    <string name="launcher_settings">Settings</string>
+    <string name="search_settings">Search settings</string>
+    <string name="clear_search">Clear search</string>
+    <string name="no_settings_found">No settings found</string>
     <string name="shortcut_settings_helper">Choose up to 3 shortcuts.</string>
     <string name="shortcut_settings_empty">No shortcuts yet.</string>
     <string name="shortcut_settings_empty_hint">Add up to 3 apps to the right side of Home.</string>
@@ -105,10 +118,15 @@
     <string name="wallpaper_partial">Home screen wallpaper changed. The lock screen wallpaper couldn\'t be changed on this device.</string>
 
     <string name="status_bar">Status bar</string>
-    <string name="status_bar_hidden">Hidden on Home</string>
-    <string name="status_bar_shown">Shown on Home</string>
-    <string name="status_bar_explanation">Only affects Home. Other Still screens keep the status bar visible.</string>
-    <string name="status_bar_switch_desc">Show status bar on Home</string>
+    <string name="status_bar_hidden">Hidden</string>
+    <string name="status_bar_shown">Shown</string>
+    <string name="status_bar_explanation">Applies on every Still screen. Other apps keep their own status bar.</string>
+    <string name="status_bar_switch_desc">Show status bar in Still</string>
+    <string name="drawer_auto_launch">Auto-launch single match</string>
+    <string name="drawer_auto_launch_on">On</string>
+    <string name="drawer_auto_launch_off">Off</string>
+    <string name="drawer_auto_launch_explanation">In the app drawer, when search matches one app it opens by itself. Turn off to choose the app yourself.</string>
+    <string name="drawer_auto_launch_switch_desc">Auto-launch the only matching app in the drawer</string>
 
     <string name="font_notice">Poppins font: Copyright 2020 The Poppins Project Authors, licensed under the SIL Open Font License 1.1.</string>
     <string name="read_font_licence">Read font licence</string>
@@ -130,7 +148,10 @@
     <string name="uninstall">Uninstall</string>
     <string name="uninstall_unavailable">This app can\'t be uninstalled.</string>
     <string name="uninstall_open_failed">Couldn\'t open the uninstall screen for this app.</string>
-    <string name="hide_outcome">%1$s is hidden. Restore it in Launcher settings &gt; Apps &gt; Hidden apps.</string>
+    <string name="hide_outcome">%1$s is hidden. Restore it in Settings &gt; Apps &gt; Hidden apps.</string>
+    <string name="hide_confirm_title">Hide %1$s?</string>
+    <string name="hide_confirm_body_removes">Hiding %1$s removes it from %2$s.</string>
+    <string name="hide_confirm_swipes_off">Affected swipes will be set to Off.</string>
 
     <string name="rename_app">Rename app</string>
     <string name="rename_app_name">App name</string>
@@ -153,4 +174,63 @@
     <string name="hidden_apps_empty">No hidden apps</string>
     <string name="show_app">Show app</string>
     <string name="show_app_desc">Show %1$s</string>
+
+    <!-- V2: v0.4 gestures + Notes -->
+    <string name="swipe_left">Swipe left</string>
+    <string name="swipe_right">Swipe right</string>
+    <string name="swipe_left_desc">Swipe left: %1$s</string>
+    <string name="swipe_right_desc">Swipe right: %1$s</string>
+    <string name="gesture_off">Off</string>
+    <string name="notes_title">Notes</string>
+    <string name="swipe_gestures_helper">Swipes work on empty Home only.</string>
+    <string name="notes_gesture_helper">Set a swipe to Notes to open your notes.</string>
+
+    <string name="notes_write_placeholder">Write a note</string>
+    <string name="notes_add">Add</string>
+    <string name="notes_add_desc">Add note</string>
+    <string name="notes_empty_heading">Nothing written yet</string>
+    <string name="notes_empty_line1">Tap a note to edit, copy, or delete it.</string>
+    <string name="notes_empty_line2">Double-tap a note to mark it done.</string>
+    <string name="notes_empty_line3">Press and hold to select notes.</string>
+    <string name="notes_done_desc">Done</string>
+    <string name="notes_not_done_desc">Not done</string>
+    <string name="more_options">More options</string>
+    <string name="notes_select_all">Select all notes</string>
+    <string name="notes_copy_all">Copy all text</string>
+    <string name="notes_delete_done">Delete done notes</string>
+    <string name="notes_delete_all">Delete all notes</string>
+    <string name="notes_sheet_title">Note</string>
+    <string name="notes_edit">Edit note</string>
+    <string name="notes_copy">Copy note</string>
+    <string name="notes_delete">Delete note</string>
+    <string name="notes_edit_title">Edit note</string>
+    <string name="notes_field_label">Note</string>
+    <plurals name="notes_selected_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="notes_copy_action">Copy</string>
+    <string name="notes_delete_action">Delete</string>
+    <string name="notes_delete_all_action">Delete all</string>
+    <string name="notes_clear_selection">Clear selection</string>
+    <string name="notes_select_note_desc">Select note</string>
+    <string name="copied_to_clipboard">Copied to clipboard.</string>
+    <string name="copy_failed">Couldn\'t copy. Try again.</string>
+    <string name="delete_note_title">Delete note?</string>
+    <string name="delete_note_body">This note will be permanently deleted.</string>
+    <string name="delete_selected_title">Delete selected notes?</string>
+    <plurals name="delete_selected_body">
+        <item quantity="one">1 note will be permanently deleted.</item>
+        <item quantity="other">%1$d notes will be permanently deleted.</item>
+    </plurals>
+    <string name="delete_done_title">Delete done notes?</string>
+    <string name="delete_done_body">All notes marked done will be permanently deleted.</string>
+    <string name="delete_all_title">Delete all notes?</string>
+    <string name="delete_all_body">Every note will be permanently deleted. This can\'t be undone.</string>
+    <string name="notes_count_cap">You can have up to 500 notes.</string>
+    <string name="notes_length_cap">A note can be up to 2,000 characters long.</string>
+    <string name="notes_load_error_heading">Notes couldn\'t be loaded</string>
+    <string name="notes_load_error_body">Your note file was kept and nothing was deleted.</string>
+    <string name="notes_try_again">Try again</string>
+    <string name="notes_save_error">Couldn\'t save your note. Try again.</string>
 </resources>

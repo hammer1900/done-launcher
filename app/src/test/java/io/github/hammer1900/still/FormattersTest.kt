@@ -2,16 +2,21 @@
 package io.github.hammer1900.still
 
 import io.github.hammer1900.still.data.WeatherFamily
+import io.github.hammer1900.still.data.batteryPercent
 import io.github.hammer1900.still.data.formatClock
 import io.github.hammer1900.still.data.formatDateBattery
 import io.github.hammer1900.still.data.formatScreenTime
+import io.github.hammer1900.still.data.isBatteryCharging
 import io.github.hammer1900.still.data.isExactSearchMatch
 import io.github.hammer1900.still.data.matchesSearch
 import io.github.hammer1900.still.data.normalizeSearch
 import io.github.hammer1900.still.data.roundCoordinate
 import io.github.hammer1900.still.data.weatherFamily
+import io.github.hammer1900.still.ui.isHttpsLink
+import io.github.hammer1900.still.ui.feedbackMailtoUri
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Calendar
@@ -36,6 +41,47 @@ class FormattersTest {
     fun dateLineWithAndWithoutBattery() {
         assertEquals("Sun. 20 Dec. 38%", formatDateBattery(sampleMillis, utc, 38))
         assertEquals("Sun. 20 Dec.", formatDateBattery(sampleMillis, utc, null))
+        assertFalse(formatDateBattery(sampleMillis, utc, 38).endsWith(" "))
+    }
+
+    @Test
+    fun batteryPercentHandlesInvalidAndClamps() {
+        assertNull(batteryPercent(-1, 100))
+        assertNull(batteryPercent(50, 0))
+        assertNull(batteryPercent(50, -1))
+        assertEquals(60, batteryPercent(60, 100))
+        assertEquals(50, batteryPercent(1, 2))
+        assertEquals(0, batteryPercent(0, 100))
+        assertEquals(100, batteryPercent(101, 100))
+        assertEquals(100, batteryPercent(120, 100))
+    }
+
+    @Test
+    fun chargingOnlyForChargingOrFullWithValidPercent() {
+        // Android BatteryManager status constants: 1 UNKNOWN, 2 CHARGING, 3 DISCHARGING, 4 NOT_CHARGING, 5 FULL.
+        assertTrue(isBatteryCharging(60, 2))
+        assertTrue(isBatteryCharging(60, 5))
+        assertFalse(isBatteryCharging(60, 1))
+        assertFalse(isBatteryCharging(60, 3))
+        assertFalse(isBatteryCharging(60, 4))
+        assertFalse(isBatteryCharging(null, 2))
+        assertFalse(isBatteryCharging(null, 5))
+    }
+
+    @Test
+    fun onlyHttpsLinksAreAccepted() {
+        assertTrue(isHttpsLink("https://github.com/hammer1900/still"))
+        assertFalse(isHttpsLink("http://example.com"))
+        assertFalse(isHttpsLink("mailto:someone@example.com"))
+        assertFalse(isHttpsLink("https://"))
+        assertFalse(isHttpsLink("javascript:alert(1)"))
+    }
+
+    @Test
+    fun feedbackMailtoEncodesSubjectAndHidesAddressFromUi() {
+        val uri = feedbackMailtoUri("Still feedback")
+        assertEquals("mailto:ali84908@gmail.com?subject=Still%20feedback", uri)
+        assertEquals("mailto:ali84908@gmail.com?subject=Still%20thanks", feedbackMailtoUri("Still thanks"))
     }
 
     @Test
