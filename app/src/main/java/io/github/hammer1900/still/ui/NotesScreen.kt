@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -36,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -375,6 +377,7 @@ fun NotesScreen(controller: LauncherController) {
                 menuOpen = false
                 deleteRequest = DeleteRequest.All
             },
+            hideStatusBar = controller.hideStatusBar,
             onDismiss = { menuOpen = false },
         )
     }
@@ -393,6 +396,7 @@ fun NotesScreen(controller: LauncherController) {
                 noteSheetFor = null
                 deleteRequest = DeleteRequest.One(note)
             },
+            hideStatusBar = controller.hideStatusBar,
             onDismiss = { noteSheetFor = null },
         )
     }
@@ -413,6 +417,7 @@ fun NotesScreen(controller: LauncherController) {
                     }
                 }
             },
+            hideStatusBar = controller.hideStatusBar,
             onDismiss = { editFor = null },
         )
     }
@@ -468,6 +473,7 @@ fun NotesScreen(controller: LauncherController) {
                     }
                 }
             },
+            hideStatusBar = controller.hideStatusBar,
             onDismiss = { deleteRequest = null },
         )
     }
@@ -506,18 +512,12 @@ private fun NoteRow(
     Row(modifier = rowModifier, verticalAlignment = Alignment.Top) {
         if (selectionMode) {
             Box(
-                modifier = Modifier
-                    .size(18.dp)
-                    .border(1.dp, Ink)
-                    .semantics {
-                        contentDescription = selectDescription
-                        this.selected = selected
-                    },
-                contentAlignment = Alignment.Center,
+                modifier = Modifier.semantics {
+                    contentDescription = selectDescription
+                    this.selected = selected
+                },
             ) {
-                if (selected) {
-                    Text(text = "✓", color = Ink, fontSize = 12.sp, lineHeight = 12.sp)
-                }
+                StillCheckbox(checked = selected)
             }
             Spacer(Modifier.width(12.dp))
         }
@@ -536,51 +536,30 @@ private fun NoteRow(
 
 @Composable
 private fun NoteOptionsDialog(
+    hideStatusBar: Boolean,
     onEdit: () -> Unit,
     onCopy: () -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.72f))
-                .padding(horizontal = 24.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Void)
-                    .border(1.dp, Hairline)
-                    .padding(20.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.notes_sheet_title),
-                    color = Ink,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-                Spacer(Modifier.height(8.dp))
-                DialogActionRow(stringResource(R.string.notes_edit), onEdit)
-                DialogActionRow(stringResource(R.string.notes_copy), onCopy)
-                DialogActionRow(stringResource(R.string.notes_delete), onDelete)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.cancel),
-                    color = Muted,
-                    fontSize = 16.sp,
-                    modifier = Modifier
-                        .quietClickable { onDismiss() }
-                        .semantics { role = Role.Button }
-                        .padding(vertical = 8.dp),
-                )
-            }
-        }
+    FloatingCardDialog(onDismiss = onDismiss, hideStatusBar = hideStatusBar) { dismiss, _ ->
+        Text(
+            text = stringResource(R.string.notes_sheet_title),
+            color = Ink,
+            fontSize = 20.sp,
+            lineHeight = 26.sp,
+            fontWeight = FontWeight.Medium,
+        )
+        Spacer(Modifier.height(8.dp))
+        FloatingCardActionRow(stringResource(R.string.notes_edit), onEdit)
+        FloatingCardActionRow(stringResource(R.string.notes_copy), onCopy)
+        FloatingCardActionRow(stringResource(R.string.notes_delete), onDelete)
+        Spacer(Modifier.height(8.dp))
+        FloatingCardActionRow(
+            label = stringResource(R.string.cancel),
+            onClick = dismiss,
+            muted = true,
+        )
     }
 }
 
@@ -590,143 +569,100 @@ private fun NotesOverflowDialog(
     canCopyAll: Boolean,
     canDeleteDone: Boolean,
     canDeleteAll: Boolean,
+    hideStatusBar: Boolean,
     onSelectAll: () -> Unit,
     onCopyAll: () -> Unit,
     onDeleteDone: () -> Unit,
     onDeleteAll: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.72f))
-                .padding(horizontal = 24.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Void)
-                    .border(1.dp, Hairline)
-                    .padding(20.dp),
-            ) {
-                DialogActionRow(stringResource(R.string.notes_select_all), onSelectAll, canSelectAll)
-                DialogActionRow(stringResource(R.string.notes_copy_all), onCopyAll, canCopyAll)
-                DialogActionRow(stringResource(R.string.notes_delete_done), onDeleteDone, canDeleteDone)
-                DialogActionRow(stringResource(R.string.notes_delete_all), onDeleteAll, canDeleteAll)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.cancel),
-                    color = Muted,
-                    fontSize = 16.sp,
-                    modifier = Modifier
-                        .quietClickable { onDismiss() }
-                        .semantics { role = Role.Button }
-                        .padding(vertical = 8.dp),
-                )
-            }
-        }
+    FloatingCardDialog(onDismiss = onDismiss, hideStatusBar = hideStatusBar) { dismiss, _ ->
+        FloatingCardActionRow(
+            label = stringResource(R.string.notes_select_all),
+            onClick = onSelectAll,
+            enabled = canSelectAll,
+        )
+        FloatingCardActionRow(
+            label = stringResource(R.string.notes_copy_all),
+            onClick = onCopyAll,
+            enabled = canCopyAll,
+        )
+        FloatingCardActionRow(
+            label = stringResource(R.string.notes_delete_done),
+            onClick = onDeleteDone,
+            enabled = canDeleteDone,
+        )
+        FloatingCardActionRow(
+            label = stringResource(R.string.notes_delete_all),
+            onClick = onDeleteAll,
+            enabled = canDeleteAll,
+        )
+        Spacer(Modifier.height(8.dp))
+        FloatingCardActionRow(
+            label = stringResource(R.string.cancel),
+            onClick = dismiss,
+            muted = true,
+        )
     }
-}
-
-@Composable
-private fun DialogActionRow(
-    label: String,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-) {
-    Text(
-        text = label,
-        color = if (enabled) Ink else Muted.copy(alpha = 0.4f),
-        fontSize = 17.sp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .quietClickable(enabled = enabled) { onClick() }
-            .semantics { role = Role.Button }
-            .padding(vertical = 12.dp),
-    )
 }
 
 @Composable
 private fun EditNoteDialog(
     note: NoteItem,
+    hideStatusBar: Boolean,
     onSave: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var text by remember(note.id) { mutableStateOf(note.text) }
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Box(
+    FloatingCardDialog(
+        onDismiss = onDismiss,
+        hideStatusBar = hideStatusBar,
+        imeAware = true,
+    ) { dismiss, _ ->
+        Text(
+            text = stringResource(R.string.notes_edit_title),
+            color = Ink,
+            fontSize = 20.sp,
+            lineHeight = 26.sp,
+            fontWeight = FontWeight.Medium,
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = stringResource(R.string.notes_field_label),
+            color = Muted,
+            fontSize = 13.sp,
+        )
+        Spacer(Modifier.height(4.dp))
+        BasicTextField(
+            value = text,
+            onValueChange = { text = it },
+            textStyle = LocalTextStyle.current.copy(color = Ink, fontSize = 17.sp, lineHeight = 23.sp),
+            cursorBrush = SolidColor(Ink),
             modifier = Modifier
-                .fillMaxSize()
-                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.72f))
-                .padding(horizontal = 24.dp),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .heightIn(min = 80.dp, max = 220.dp)
+                .clip(RoundedCornerShape(StillShapes.Field))
+                .background(LiftedRow)
+                .border(1.dp, FieldOutline, RoundedCornerShape(StillShapes.Field))
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+        )
+        Spacer(Modifier.height(14.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End,
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Void)
-                    .border(1.dp, Hairline)
-                    .padding(20.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.notes_edit_title),
-                    color = Ink,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = stringResource(R.string.notes_field_label),
-                    color = Muted,
-                    fontSize = 13.sp,
-                )
-                Spacer(Modifier.height(4.dp))
-                BasicTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    textStyle = LocalTextStyle.current.copy(color = Ink, fontSize = 17.sp, lineHeight = 23.sp),
-                    cursorBrush = SolidColor(Ink),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 80.dp, max = 220.dp)
-                        .border(1.dp, Hairline)
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
-                )
-                Spacer(Modifier.height(14.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    Text(
-                        text = stringResource(R.string.cancel),
-                        color = Muted,
-                        fontSize = 15.sp,
-                        modifier = Modifier
-                            .quietClickable { onDismiss() }
-                            .semantics { role = Role.Button }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                    )
-                    val canSave = text.isNotBlank()
-                    Text(
-                        text = stringResource(R.string.save),
-                        color = if (canSave) Ink else Muted.copy(alpha = 0.45f),
-                        fontSize = 15.sp,
-                        modifier = Modifier
-                            .quietClickable(enabled = canSave) { if (canSave) onSave(text) }
-                            .semantics { role = Role.Button }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                    )
-                }
-            }
+            FloatingCardTextAction(
+                label = stringResource(R.string.cancel),
+                color = Muted,
+                onClick = dismiss,
+            )
+            Spacer(Modifier.width(8.dp))
+            FloatingCardPrimaryPill(
+                label = stringResource(R.string.save),
+                enabled = text.isNotBlank(),
+                onClick = { onSave(text) },
+            )
         }
     }
 }

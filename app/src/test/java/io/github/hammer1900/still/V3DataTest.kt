@@ -83,15 +83,15 @@ class V3DataTest {
     @Test
     fun categoryOverridesCodecRoundTripsAndIgnoresInvalid() {
         val overrides = mapOf(
-            "pkg/.A" to AppCategory.SOCIAL,
-            "pkg/.B" to AppCategory.PRODUCTIVITY,
+            "pkg/.A" to AppCategory.SOCIAL.storageValue,
+            "pkg/.B" to "custom-id",
         )
         assertEquals(overrides, AppPrefsCodec.decodeCategories(AppPrefsCodec.encodeCategories(overrides)))
-        assertEquals(emptyMap<String, AppCategory>(), AppPrefsCodec.decodeCategories(null))
-        assertEquals(emptyMap<String, AppCategory>(), AppPrefsCodec.decodeCategories("bad"))
+        assertEquals(emptyMap<String, String>(), AppPrefsCodec.decodeCategories(null))
+        assertEquals(emptyMap<String, String>(), AppPrefsCodec.decodeCategories("bad"))
         assertEquals(
-            mapOf("pkg/.A" to AppCategory.GAMES),
-            AppPrefsCodec.decodeCategories("{\"pkg/.A\":\"games\",\"pkg/.B\":\"bogus\",\"x\":3}"),
+            mapOf("pkg/.A" to AppCategory.GAMES.storageValue),
+            AppPrefsCodec.decodeCategories("{\"pkg/.A\":\"games\",\"pkg/.B\":3,\"x\":3,\"\":\"other\"}"),
         )
     }
 

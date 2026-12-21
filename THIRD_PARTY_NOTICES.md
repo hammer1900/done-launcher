@@ -20,8 +20,15 @@ uses the following runtime libraries, each under its own licence:
 ## Bundled icons
 
 - **Phosphor Icons** (Light weight: `camera`, `gear-six`, `phone`,
-  `squares-four`; converted from SVG to Android vector drawables in
-  `app/src/main/res/drawable/ic_shortcut_*.xml`) — Copyright 2023 Phosphor
+  `squares-four` for shortcut glyphs; `arrow-counter-clockwise` and the 16
+  picker glyphs `camera`, `phone`, `chats-circle`, `globe`, `music-note`,
+  `image`, `video-camera`, `game-controller`, `calendar-blank`, `clock`,
+  `cloud-sun`, `map-pin`, `envelope`, `note`, `folder`, `gear-six`; converted
+  from SVG to Android vector drawables in
+  `app/src/main/res/drawable/ic_shortcut_*.xml` and
+  `app/src/main/res/drawable/ic_icon_*.xml`, source
+  https://github.com/phosphor-icons/core commit
+  `2b75f3ad12b420c9504ef05df8d2564a28f8500e`) — Copyright 2023 Phosphor
   Icons (https://phosphoricons.com), licensed under the MIT License. The full
   licence text ships in the app at
   `app/src/main/assets/licenses/Phosphor-MIT.txt`.

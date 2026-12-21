@@ -114,6 +114,7 @@ object PackageResolver {
                 component = item.component,
                 action = item.action,
                 label = label,
+                icon = item.icon,
             )
         }
     }

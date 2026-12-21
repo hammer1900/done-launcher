@@ -79,9 +79,9 @@ class FormattersTest {
 
     @Test
     fun feedbackMailtoEncodesSubjectAndHidesAddressFromUi() {
-        val uri = feedbackMailtoUri("Still feedback")
-        assertEquals("mailto:ali84908@gmail.com?subject=Still%20feedback", uri)
-        assertEquals("mailto:ali84908@gmail.com?subject=Still%20thanks", feedbackMailtoUri("Still thanks"))
+        val uri = feedbackMailtoUri("Done feedback")
+        assertEquals("mailto:ali84908@gmail.com?subject=Done%20feedback", uri)
+        assertEquals("mailto:ali84908@gmail.com?subject=Done%20thanks", feedbackMailtoUri("Done thanks"))
     }
 
     @Test

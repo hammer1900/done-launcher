@@ -1,8 +1,12 @@
-# Still — developer notes
+# Done — developer notes
 
-Still is an independent, text-first Android home screen (pure black, white
-type, thin line icons). Package/namespace: `io.github.hammer1900.still`.
-Licence: **GPL-3.0-or-later** (see `LICENSE`). App label: **Still**.
+Done (formerly Still) is an independent, text-first Android home screen (pure
+black, white type, thin line icons). Package/namespace:
+`io.github.hammer1900.still` (kept for release continuity; see the 2026-12-21
+naming decision in `docs/state.md`). Licence: **GPL-3.0-or-later** (see
+`LICENSE`). Product display name / listing name: **Done** / **Done Launcher**
+(user-facing strings renamed Still → Done 2026-12-21; internal identifiers keep
+`still`; logo redesign pending).
 
 ## Stack & build
 
@@ -12,8 +16,8 @@ Licence: **GPL-3.0-or-later** (see `LICENSE`). App label: **Still**.
 - Prereqs: JDK 21, Android SDK platform 36 + build-tools 36, and
   `local.properties` with `sdk.dir`.
 - Green gate: `./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug`
-  (current: 42 JVM tests, lint 0 errors/8 existing warnings).
-- Persistence: Preferences DataStore only, schema version 3 (no Room/
+  (current: 62 JVM tests, lint 0 errors/8 existing warnings).
+- Persistence: Preferences DataStore only, schema version 5 (no Room/
   WorkManager/OkHttp/material-icons-extended). Contract and migration rules:
   `docs/v2-persistence.md`; corruption fallback empties settings. Notes use
   separate app-private `filesDir/notes.json` with atomic writes and never
@@ -41,22 +45,34 @@ Licence: **GPL-3.0-or-later** (see `LICENSE`). App label: **Still**.
 - `ui/HomeScreen.kt` — Left/Center/Right Home; clock/date/battery, weather/
   screen time, clock/date/weather taps to system apps, Home apps, Right
   shortcuts (56dp slots aligned to app rows) + Menu button, double-tap lock,
-  long-press Launcher settings, swipe-up drawer.
+  long-press Launcher settings, swipe-up drawer; long-press Home app/shortcut
+  cards (`HomeActionDialogs.kt`), Replace picker (`ReplacePickerScreen.kt`).
 - `ui/DrawerScreen.kt` — searchable app list with lone-match auto-launch
-  (Settings › Apps toggle), category chips, long-press
-  actions; `DrawerDialogs.kt` action sheet/rename dialog; `CategoryUi.kt`.
+  (Settings › Apps toggle), restored Chips/None category view (List
+  hidden/legacy), drawer ⋮ settings card, long-press app action card;
+  `DrawerDialogs.kt` floating app card / inline rename / drawer settings card;
+  `FloatingCard.kt` shared card/field/checkbox primitives; `Reorder.kt`
+  shared drag-grip reorder with accessibility Move up/Move down actions;
+  `CategoriesScreen.kt` drag-reorder categories editor, members-first category
+  apps, per-category manual order and inline category rename/delete.
 - `ui/LauncherSettingsScreen.kt` (unified Settings + search),
-  `ShortcutSettingsScreen.kt`, `SwipePickerScreen.kt`, `HomeAppsPicker.kt`,
+  `ShortcutSettingsScreen.kt` (grip reorder), `SwipePickerScreen.kt`,
+  `HomeAppsPicker.kt` (local drag reorder + shared checkbox),
+  `ShortcutIconPickerScreen.kt` (searchable `Choose icon` grid/list, shared
+  token→drawable/label table in `ShortcutIcons.kt`),
   `HiddenAppsScreen.kt`, `HomeAlignmentScreen.kt`, `WallpaperScreen.kt`,
-  `FontLicenceScreen.kt`, `NotesScreen.kt`, `SettingsCommon.kt`,
-  `SetupScreen.kt` — settings/notes/first-run surfaces.
+  `FontLicenceScreen.kt`, `NotesScreen.kt`, `SettingsCommon.kt`
+  (floating Choice/Confirm), `SetupScreen.kt` — settings/notes/first-run
+  surfaces.
 - `ui/StillApp.kt` — routing, font family/size scaling, status-bar visibility
   (hidden on all Still screens when the setting is on; other apps control
   their own), saved settings search query;
   `LineIcons.kt` own Canvas line glyphs (weather/search/back/pencil/bolt)
   plus Phosphor Light shortcut icons (MIT, see `THIRD_PARTY_NOTICES.md`).
 - `data/` — `Models.kt` (app/category/font/alignment/shortcut/gesture models),
-  `SettingsStore.kt` (schema v3), `ShortcutCodec`, `GestureCodec`,
+  `SettingsStore.kt` (schema v5), `CategoryCodec`, `CategoryLogic`,
+  `CategoryOrderCodec` (`category_app_orders`),
+  `ShortcutCodec`, `GestureCodec`,
   `AppPrefsCodec`, `NotesStore` (`notes.json` codec/atomic file store),
   `SettingsSearch`, `MiniJson`, `HomeFormatters`, `ScreenTimeCalculator`.
 - `system/` — `ScreenLockService`, `UsageStatsReader`, `LocationProvider`,
@@ -83,7 +99,19 @@ Licence: **GPL-3.0-or-later** (see `LICENSE`). App label: **Still**.
 - Never push, tag or publish a release without explicit maintainer consent; tag
   only after a signed release build is verified.
 - Current v2 state: v0.2 (settings/fonts/alignment/wallpaper/status bar), v0.3
-  (categories/rename/hide/category/uninstall/hidden restore), and v0.4
+  (categories/rename/hide/category/uninstall/hidden restore), v0.4
   (swipe gestures + Notes + unified Settings/search + drawer status bar +
-  hide-warning gesture reset) implemented in source; physical/emulator
-  verification passes in `docs/state.md` remain pending before release.
+  hide-warning gesture reset), and the 2026-12-21 floating-card workflow
+  (app action card + inline rename, drawer ⋮ settings card, Category view
+  None/List, Auto keyboard, custom categories + schema v4, Categories/Category
+  apps screens), and the 2026-12-21 schema v5 round (chips restored, List
+  hidden/legacy, Home/shortcut action cards + Replace picker, global drag
+  reorder with a11y actions, category editor reorder, manual per-category app
+  order, members-first Category apps, auto-keyboard IME fix, shared floating
+  card/field/checkbox/alignment-tile consistency pass), and the 2026-12-21
+  shortcut icon picker round (searchable `Choose icon` picker for Right
+  shortcuts, optional per-slot icon token, 16-glyph Phosphor Light set, cap
+  4) implemented in source;
+  physical/emulator verification passes in `docs/state.md` remain pending
+  before release (the 2026-12-21 320dp/200% floating-card check and API 35
+  schema v5 checks are recorded there).

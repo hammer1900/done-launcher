@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -146,9 +147,15 @@ private fun AlignmentOption(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(210.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .border(1.dp, if (selected) Ink else Hairline, RoundedCornerShape(18.dp))
-                .background(Void)
+                .clip(RoundedCornerShape(StillShapes.Group))
+                .background(OrionContainer)
+                .then(
+                    if (selected) {
+                        Modifier.background(Color.White.copy(alpha = 0.06f))
+                    } else {
+                        Modifier
+                    },
+                )
                 .semantics { contentDescription = previewDescription }
                 .padding(12.dp),
         ) {
@@ -279,7 +286,7 @@ private fun PreviewCenter(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             shortcuts.forEach { shortcut ->
-                ShortcutGlyph(kind = shortcut.kind, iconSize = 14.dp)
+                ShortcutGlyph(shortcut = shortcut, iconSize = 14.dp)
             }
             DrawerDotGlyph(iconSize = 14.dp)
         }
@@ -318,7 +325,7 @@ private fun PreviewRail(shortcuts: List<ResolvedShortcut>) {
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         shortcuts.forEach { shortcut ->
-            ShortcutGlyph(kind = shortcut.kind, iconSize = 14.dp)
+            ShortcutGlyph(shortcut = shortcut, iconSize = 14.dp)
         }
         DrawerDotGlyph(iconSize = 14.dp)
     }

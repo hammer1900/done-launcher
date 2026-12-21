@@ -61,13 +61,14 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.hammer1900.still.R
+import io.github.hammer1900.still.data.CategoryView
 import io.github.hammer1900.still.data.FontFamilyOption
 import io.github.hammer1900.still.data.FontSizeOption
 import io.github.hammer1900.still.data.HomeAlignment
 import io.github.hammer1900.still.data.SettingsSearchItem
 import io.github.hammer1900.still.data.filterSettingsItems
 
-private enum class SettingsDialog { FONT_FAMILY, FONT_SIZE }
+private enum class SettingsDialog { FONT_FAMILY, FONT_SIZE, CATEGORY_VIEW }
 
 @Composable
 fun LauncherSettingsScreen(
@@ -177,6 +178,24 @@ fun LauncherSettingsScreen(
     val doubleTapLockLabel = stringResource(R.string.double_tap_lock)
     val homeAppsLabel = stringResource(R.string.home_apps)
     val hiddenAppsLabel = stringResource(R.string.hidden_apps)
+    val categoryViewLabel = stringResource(R.string.category_view)
+    val categoryViewValue = if (controller.drawerCategoryView == CategoryView.NONE) {
+        stringResource(R.string.category_view_none)
+    } else {
+        stringResource(R.string.category_view_chips)
+    }
+    val editCategoriesLabel = stringResource(R.string.edit_categories)
+    val editCategoriesValue = pluralStringResource(
+        R.plurals.categories_count,
+        controller.categories.size,
+        controller.categories.size,
+    )
+    val autoKeyboardLabel = stringResource(R.string.auto_keyboard)
+    val autoKeyboardValue = if (controller.drawerAutoKeyboard) {
+        stringResource(R.string.drawer_auto_launch_on)
+    } else {
+        stringResource(R.string.drawer_auto_launch_off)
+    }
     val drawerAutoLaunchLabel = stringResource(R.string.drawer_auto_launch)
     val drawerAutoLaunchValue = if (controller.drawerAutoLaunch) {
         stringResource(R.string.drawer_auto_launch_on)
@@ -267,6 +286,27 @@ fun LauncherSettingsScreen(
             keywords = listOf("hidden", "hide", "restore", "show app", "apps"),
         ),
         SettingsSearchItem(
+            id = "category_view",
+            group = groupApps,
+            label = categoryViewLabel,
+            value = categoryViewValue,
+            keywords = listOf("drawer", "category", "categories", "view", "none", "chips", "chips row", "filter"),
+        ),
+        SettingsSearchItem(
+            id = "edit_categories",
+            group = groupApps,
+            label = editCategoriesLabel,
+            value = editCategoriesValue,
+            keywords = listOf("drawer", "category", "categories", "edit", "custom", "rename", "delete", "apps"),
+        ),
+        SettingsSearchItem(
+            id = "drawer_auto_keyboard",
+            group = groupApps,
+            label = autoKeyboardLabel,
+            value = autoKeyboardValue,
+            keywords = listOf("drawer", "keyboard", "search", "focus", "auto", "open"),
+        ),
+        SettingsSearchItem(
             id = "drawer_auto_launch",
             group = groupApps,
             label = drawerAutoLaunchLabel,
@@ -310,7 +350,14 @@ fun LauncherSettingsScreen(
         showGroup("right_shortcuts", "home_alignment"),
         showGroup("font_family", "font_size", "wallpaper", "status_bar"),
         showGroup("swipe_left", "swipe_right", "double_tap_lock"),
-        showGroup("home_apps", "hidden_apps", "drawer_auto_launch"),
+        showGroup(
+            "home_apps",
+            "hidden_apps",
+            "category_view",
+            "edit_categories",
+            "drawer_auto_keyboard",
+            "drawer_auto_launch",
+        ),
         showGroup("default_launcher", "usage_access", "weather_location"),
         show("read_font_licence"),
     )
@@ -458,6 +505,23 @@ fun LauncherSettingsScreen(
                         onClick = { controller.openHiddenApps() },
                     )
                 }
+                if (show("category_view")) {
+                    AtlasRow(
+                        title = categoryViewLabel,
+                        value = categoryViewValue,
+                        onClick = { activeDialog = SettingsDialog.CATEGORY_VIEW },
+                    )
+                }
+                if (show("edit_categories")) {
+                    AtlasRow(
+                        title = editCategoriesLabel,
+                        value = editCategoriesValue,
+                        onClick = { controller.openCategories(fromSettings = true) },
+                    )
+                }
+                if (show("drawer_auto_keyboard")) {
+                    AtlasDrawerAutoKeyboardRow(controller)
+                }
                 if (show("drawer_auto_launch")) {
                     AtlasDrawerAutoLaunchRow(controller)
                 }
@@ -604,6 +668,7 @@ fun LauncherSettingsScreen(
                     selected = controller.fontFamily == option,
                 )
             },
+            hideStatusBar = controller.hideStatusBar,
             onSelect = { key ->
                 controller.updateFontFamily(FontFamilyOption.valueOf(key))
                 activeDialog = null
@@ -619,8 +684,30 @@ fun LauncherSettingsScreen(
                     selected = controller.fontSize == option,
                 )
             },
+            hideStatusBar = controller.hideStatusBar,
             onSelect = { key ->
                 controller.updateFontSize(FontSizeOption.valueOf(key))
+                activeDialog = null
+            },
+            onDismiss = { activeDialog = null },
+        )
+        SettingsDialog.CATEGORY_VIEW -> ChoiceDialog(
+            title = stringResource(R.string.category_view),
+            options = listOf(
+                ChoiceOption(
+                    key = CategoryView.CHIPS.name,
+                    label = stringResource(R.string.category_view_chips),
+                    selected = controller.drawerCategoryView != CategoryView.NONE,
+                ),
+                ChoiceOption(
+                    key = CategoryView.NONE.name,
+                    label = stringResource(R.string.category_view_none),
+                    selected = controller.drawerCategoryView == CategoryView.NONE,
+                ),
+            ),
+            hideStatusBar = controller.hideStatusBar,
+            onSelect = { key ->
+                controller.updateDrawerCategoryView(CategoryView.valueOf(key))
                 activeDialog = null
             },
             onDismiss = { activeDialog = null },
@@ -875,6 +962,18 @@ private fun AtlasStatusBarRow(controller: LauncherController) {
         explanation = stringResource(R.string.status_bar_explanation),
         switchContentDescription = stringResource(R.string.status_bar_switch_desc),
         animationLabel = "status-switch",
+    )
+}
+
+@Composable
+private fun AtlasDrawerAutoKeyboardRow(controller: LauncherController) {
+    AtlasSwitchRow(
+        title = stringResource(R.string.auto_keyboard),
+        checked = controller.drawerAutoKeyboard,
+        onCheckedChange = { controller.updateDrawerAutoKeyboard(it) },
+        explanation = stringResource(R.string.auto_keyboard_explanation),
+        switchContentDescription = stringResource(R.string.auto_keyboard),
+        animationLabel = "drawer-auto-keyboard-switch",
     )
 }
 

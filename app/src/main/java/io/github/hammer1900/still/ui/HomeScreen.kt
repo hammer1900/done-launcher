@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import io.github.hammer1900.still.R
 import io.github.hammer1900.still.data.HomeAlignment
 import io.github.hammer1900.still.data.LauncherApp
+import io.github.hammer1900.still.data.ResolvedShortcut
 import io.github.hammer1900.still.data.WeatherFamily
 import io.github.hammer1900.still.data.WeatherReading
 import io.github.hammer1900.still.data.formatClock
@@ -78,6 +79,8 @@ fun HomeScreen(controller: LauncherController) {
     val drawerThreshold = with(density) { 56.dp.toPx() }
     var tearing by remember { mutableStateOf(false) }
     var pullFraction by remember { mutableFloatStateOf(0f) }
+    var actionHomeApp by remember { mutableStateOf<LauncherApp?>(null) }
+    var actionShortcut by remember { mutableStateOf<ResolvedShortcut?>(null) }
     val settle by animateFloatAsState(
         targetValue = if (tearing) pullFraction else 0f,
         animationSpec = StillMotion.fast(),
@@ -269,6 +272,7 @@ fun HomeScreen(controller: LauncherController) {
                                 HomeAppsColumn(
                                     controller = controller,
                                     apps = controller.homeApps,
+                                    onLongPress = { actionHomeApp = it },
                                     horizontalAlignment = Alignment.Start,
                                     modifier = Modifier
                                         .weight(1f)
@@ -281,7 +285,7 @@ fun HomeScreen(controller: LauncherController) {
                                         ),
                                 )
                                 Spacer(Modifier.width(16.dp))
-                                ShortcutRailColumn(controller)
+                                ShortcutRailColumn(controller, onLongPress = { actionShortcut = it })
                             }
                         }
                         HomeAlignment.RIGHT -> {
@@ -289,11 +293,12 @@ fun HomeScreen(controller: LauncherController) {
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.Bottom,
                             ) {
-                                ShortcutRailColumn(controller)
+                                ShortcutRailColumn(controller, onLongPress = { actionShortcut = it })
                                 Spacer(Modifier.width(16.dp))
                                 HomeAppsColumn(
                                     controller = controller,
                                     apps = controller.homeApps,
+                                    onLongPress = { actionHomeApp = it },
                                     horizontalAlignment = Alignment.End,
                                     modifier = Modifier
                                         .weight(1f)
@@ -317,11 +322,12 @@ fun HomeScreen(controller: LauncherController) {
                                 HomeAppsColumn(
                                     controller = controller,
                                     apps = controller.homeApps,
+                                    onLongPress = { actionHomeApp = it },
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                                 if (controller.homeApps.isNotEmpty()) Spacer(Modifier.height(24.dp))
-                                ShortcutRailRow(controller)
+                                ShortcutRailRow(controller, onLongPress = { actionShortcut = it })
                             }
                         }
                     }
@@ -329,6 +335,49 @@ fun HomeScreen(controller: LauncherController) {
             }
         }
     }
+    actionHomeApp?.let { app ->
+        HomeAppActionCardDialog(
+            app = app,
+            apps = controller.homeApps,
+            hideStatusBar = controller.hideStatusBar,
+            onRemove = {
+                controller.removeHomeApp(app.component)
+                actionHomeApp = null
+            },
+            onReplace = {
+                val index = controller.homeApps.indexOfFirst { it.component == app.component }
+                actionHomeApp = null
+                controller.openReplacePickerForHomeApp(index, app.label)
+            },
+            onReorder = { controller.reorderHomeApps(it) },
+            onDismiss = { actionHomeApp = null },
+        )
+    }
+    actionShortcut?.let { shortcut ->
+        val label = shortcutDisplayLabel(shortcut)
+        ShortcutActionCardDialog(
+            shortcut = shortcut,
+            title = label,
+            shortcuts = controller.shortcuts,
+            hideStatusBar = controller.hideStatusBar,
+            onRemove = {
+                controller.removeShortcut(shortcut.component)
+                actionShortcut = null
+            },
+            onReplace = {
+                val index = controller.shortcuts.indexOfFirst { it.component == shortcut.component }
+                actionShortcut = null
+                controller.openReplacePickerForShortcut(index, label)
+            },
+            onChooseIcon = {
+                actionShortcut = null
+                controller.openShortcutIconPicker(shortcut.component)
+            },
+            onReorder = { controller.reorderShortcuts(it) },
+            onDismiss = { actionShortcut = null },
+        )
+    }
+
 }
 
 @Composable
@@ -614,6 +663,7 @@ private fun RoleHint(controller: LauncherController) {
 private fun HomeAppsColumn(
     controller: LauncherController,
     apps: List<LauncherApp>,
+    onLongPress: (LauncherApp) -> Unit,
     horizontalAlignment: Alignment.Horizontal,
     modifier: Modifier = Modifier,
 ) {
@@ -630,6 +680,7 @@ private fun HomeAppsColumn(
             AppListRow(
                 label = app.label,
                 onClick = { controller.launchHomeApp(app.component) },
+                onLongClick = { onLongPress(app) },
                 textAlign = textAlign,
             )
         }
@@ -637,36 +688,49 @@ private fun HomeAppsColumn(
 }
 
 @Composable
-private fun ShortcutRailColumn(controller: LauncherController) {
+private fun ShortcutRailColumn(
+    controller: LauncherController,
+    onLongPress: (ResolvedShortcut) -> Unit,
+) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         controller.shortcuts.forEach { shortcut ->
-            ShortcutButton(controller, shortcut)
+            ShortcutButton(controller, shortcut, onLongClick = { onLongPress(shortcut) })
         }
         MenuButton(controller)
     }
 }
 
 @Composable
-private fun ShortcutRailRow(controller: LauncherController) {
+private fun ShortcutRailRow(
+    controller: LauncherController,
+    onLongPress: (ResolvedShortcut) -> Unit,
+) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(22.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         controller.shortcuts.forEach { shortcut ->
-            ShortcutButton(controller, shortcut)
+            ShortcutButton(controller, shortcut, onLongClick = { onLongPress(shortcut) })
         }
         MenuButton(controller)
     }
 }
 
 @Composable
-private fun ShortcutButton(controller: LauncherController, shortcut: io.github.hammer1900.still.data.ResolvedShortcut) {
+private fun ShortcutButton(
+    controller: LauncherController,
+    shortcut: ResolvedShortcut,
+    onLongClick: () -> Unit,
+) {
     val label = shortcutDisplayLabel(shortcut)
     Box(
         modifier = Modifier
-            .quietClickable { controller.launchShortcut(shortcut) }
+            .quietCombinedClickable(
+                onClick = { controller.launchShortcut(shortcut) },
+                onLongClick = onLongClick,
+            )
             .semantics {
                 role = Role.Button
                 contentDescription = label
@@ -675,7 +739,7 @@ private fun ShortcutButton(controller: LauncherController, shortcut: io.github.h
             .padding(4.dp),
         contentAlignment = Alignment.Center,
     ) {
-        ShortcutGlyph(kind = shortcut.kind, iconSize = 24.dp)
+        ShortcutGlyph(shortcut = shortcut, iconSize = 24.dp)
     }
 }
 
@@ -684,7 +748,10 @@ private fun MenuButton(controller: LauncherController) {
     val drawerDescription = stringResource(R.string.open_menu)
     Box(
         modifier = Modifier
-            .quietClickable { controller.openSettings() }
+            .quietCombinedClickable(
+                onClick = { controller.openSettings() },
+                onLongClick = { },
+            )
             .semantics {
                 role = Role.Button
                 contentDescription = drawerDescription

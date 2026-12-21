@@ -34,10 +34,14 @@ data class SettingsSnapshot(
     val wallpaperFlowDone: Boolean = false,
     val customLabels: Map<String, String> = emptyMap(),
     val hiddenComponents: Set<String> = emptySet(),
-    val categoryOverrides: Map<String, AppCategory> = emptyMap(),
+    val categoryOverrides: Map<String, String> = emptyMap(),
     val swipeLeft: GestureTarget = GestureTarget.Off,
     val swipeRight: GestureTarget = GestureTarget.Off,
     val drawerAutoLaunch: Boolean = true,
+    val categories: List<AppCategoryDef>? = null,
+    val categoryAppOrders: Map<String, List<String>> = emptyMap(),
+    val drawerCategoryView: CategoryView = CategoryView.DEFAULT,
+    val drawerAutoKeyboard: Boolean = true,
 )
 
 class SettingsStore(private val context: Context) {
@@ -67,6 +71,12 @@ class SettingsStore(private val context: Context) {
         val SWIPE_LEFT = stringPreferencesKey("swipe_left")
         val SWIPE_RIGHT = stringPreferencesKey("swipe_right")
         val DRAWER_AUTO_LAUNCH = booleanPreferencesKey("drawer_auto_launch")
+
+        // Schema v4 additions (custom categories, drawer view settings).
+        val CATEGORIES = stringPreferencesKey("categories")
+        val CATEGORY_APP_ORDERS = stringPreferencesKey("category_app_orders")
+        val DRAWER_CATEGORY_VIEW = stringPreferencesKey("drawer_category_view")
+        val DRAWER_AUTO_KEYBOARD = booleanPreferencesKey("drawer_auto_keyboard")
     }
 
     suspend fun load(): SettingsSnapshot {
@@ -101,6 +111,10 @@ class SettingsStore(private val context: Context) {
             swipeLeft = GestureCodec.decode(prefs[Keys.SWIPE_LEFT]),
             swipeRight = GestureCodec.decode(prefs[Keys.SWIPE_RIGHT]),
             drawerAutoLaunch = prefs[Keys.DRAWER_AUTO_LAUNCH] ?: true,
+            categories = CategoryCodec.decode(prefs[Keys.CATEGORIES]),
+            categoryAppOrders = CategoryOrderCodec.decode(prefs[Keys.CATEGORY_APP_ORDERS]),
+            drawerCategoryView = CategoryView.fromStorage(prefs[Keys.DRAWER_CATEGORY_VIEW]),
+            drawerAutoKeyboard = prefs[Keys.DRAWER_AUTO_KEYBOARD] ?: true,
         )
     }
 
@@ -123,6 +137,7 @@ class SettingsStore(private val context: Context) {
                     }
                     updated[Keys.SWIPE_LEFT] = GestureCodec.encode(GestureTarget.Notes)
                     updated[Keys.SWIPE_RIGHT] = GestureCodec.encode(rightDefault)
+                    updated[Keys.DRAWER_CATEGORY_VIEW] = CategoryView.CHIPS.storageValue
                 }
             }
             schema < SCHEMA_VERSION -> {
@@ -130,6 +145,13 @@ class SettingsStore(private val context: Context) {
                     resolveDefaultRightGesture(prefs)
                 } else {
                     GestureCodec.decode(prefs[Keys.SWIPE_RIGHT])
+                }
+                val migratedOverrides = if (schema < 4) {
+                    AppPrefsCodec.migrateV3CategoryOverrides(
+                        prefs[Keys.CATEGORY_OVERRIDES],
+                    )
+                } else {
+                    null
                 }
                 context.stillDataStore.edit { updated ->
                     updated[Keys.SCHEMA] = SCHEMA_VERSION
@@ -143,6 +165,19 @@ class SettingsStore(private val context: Context) {
                         if (!updated.contains(Keys.SWIPE_RIGHT)) {
                             updated[Keys.SWIPE_RIGHT] = GestureCodec.encode(rightDefault)
                         }
+                    }
+                    if (schema < 4 && prefs.contains(Keys.CATEGORY_OVERRIDES)) {
+                        val mapped = migratedOverrides.orEmpty()
+                        if (mapped.isEmpty()) {
+                            updated.remove(Keys.CATEGORY_OVERRIDES)
+                        } else {
+                            updated[Keys.CATEGORY_OVERRIDES] = AppPrefsCodec.encodeCategories(mapped)
+                        }
+                    }
+                    if (schema < 5) {
+                        updated[Keys.DRAWER_CATEGORY_VIEW] = CategoryView.migratedStorageValue(
+                            prefs[Keys.DRAWER_CATEGORY_VIEW],
+                        )
                     }
                 }
             }
@@ -249,7 +284,7 @@ class SettingsStore(private val context: Context) {
         }
     }
 
-    suspend fun setCategoryOverrides(overrides: Map<String, AppCategory>) {
+    suspend fun setCategoryOverrides(overrides: Map<String, String>) {
         context.stillDataStore.edit { prefs ->
             prefs[Keys.SCHEMA] = SCHEMA_VERSION
             if (overrides.isEmpty()) {
@@ -257,6 +292,78 @@ class SettingsStore(private val context: Context) {
             } else {
                 prefs[Keys.CATEGORY_OVERRIDES] = AppPrefsCodec.encodeCategories(overrides)
             }
+        }
+    }
+
+    suspend fun setCategories(categories: List<AppCategoryDef>) {
+        context.stillDataStore.edit { prefs ->
+            prefs[Keys.SCHEMA] = SCHEMA_VERSION
+            prefs[Keys.CATEGORIES] = CategoryCodec.encode(categories)
+        }
+    }
+
+    suspend fun setCategoryAppOrders(orders: Map<String, List<String>>) {
+        context.stillDataStore.edit { prefs ->
+            prefs[Keys.SCHEMA] = SCHEMA_VERSION
+            if (orders.isEmpty()) {
+                prefs.remove(Keys.CATEGORY_APP_ORDERS)
+            } else {
+                prefs[Keys.CATEGORY_APP_ORDERS] = CategoryOrderCodec.encode(orders)
+            }
+        }
+    }
+
+    suspend fun applyCategoryMembership(
+        overrides: Map<String, String>,
+        orders: Map<String, List<String>>,
+    ) {
+        context.stillDataStore.edit { prefs ->
+            prefs[Keys.SCHEMA] = SCHEMA_VERSION
+            if (overrides.isEmpty()) {
+                prefs.remove(Keys.CATEGORY_OVERRIDES)
+            } else {
+                prefs[Keys.CATEGORY_OVERRIDES] = AppPrefsCodec.encodeCategories(overrides)
+            }
+            if (orders.isEmpty()) {
+                prefs.remove(Keys.CATEGORY_APP_ORDERS)
+            } else {
+                prefs[Keys.CATEGORY_APP_ORDERS] = CategoryOrderCodec.encode(orders)
+            }
+        }
+    }
+
+    suspend fun applyCategoryDelete(
+        categories: List<AppCategoryDef>,
+        overrides: Map<String, String>,
+        orders: Map<String, List<String>>,
+    ) {
+        context.stillDataStore.edit { prefs ->
+            prefs[Keys.SCHEMA] = SCHEMA_VERSION
+            prefs[Keys.CATEGORIES] = CategoryCodec.encode(categories)
+            if (overrides.isEmpty()) {
+                prefs.remove(Keys.CATEGORY_OVERRIDES)
+            } else {
+                prefs[Keys.CATEGORY_OVERRIDES] = AppPrefsCodec.encodeCategories(overrides)
+            }
+            if (orders.isEmpty()) {
+                prefs.remove(Keys.CATEGORY_APP_ORDERS)
+            } else {
+                prefs[Keys.CATEGORY_APP_ORDERS] = CategoryOrderCodec.encode(orders)
+            }
+        }
+    }
+
+    suspend fun setDrawerCategoryView(view: CategoryView) {
+        context.stillDataStore.edit { prefs ->
+            prefs[Keys.SCHEMA] = SCHEMA_VERSION
+            prefs[Keys.DRAWER_CATEGORY_VIEW] = view.storageValue
+        }
+    }
+
+    suspend fun setDrawerAutoKeyboard(enabled: Boolean) {
+        context.stillDataStore.edit { prefs ->
+            prefs[Keys.SCHEMA] = SCHEMA_VERSION
+            prefs[Keys.DRAWER_AUTO_KEYBOARD] = enabled
         }
     }
 
@@ -309,7 +416,8 @@ class SettingsStore(private val context: Context) {
     suspend fun applyPackageCleanup(
         labels: Map<String, String>,
         hidden: Set<String>,
-        overrides: Map<String, AppCategory>,
+        overrides: Map<String, String>,
+        orders: Map<String, List<String>>,
         swipeLeft: GestureTarget,
         swipeRight: GestureTarget,
     ) {
@@ -330,13 +438,18 @@ class SettingsStore(private val context: Context) {
             } else {
                 prefs[Keys.CATEGORY_OVERRIDES] = AppPrefsCodec.encodeCategories(overrides)
             }
+            if (orders.isEmpty()) {
+                prefs.remove(Keys.CATEGORY_APP_ORDERS)
+            } else {
+                prefs[Keys.CATEGORY_APP_ORDERS] = CategoryOrderCodec.encode(orders)
+            }
             prefs[Keys.SWIPE_LEFT] = GestureCodec.encode(swipeLeft)
             prefs[Keys.SWIPE_RIGHT] = GestureCodec.encode(swipeRight)
         }
     }
 
     companion object {
-        const val SCHEMA_VERSION = 3
+        const val SCHEMA_VERSION = 5
         private const val SEPARATOR = "\n"
 
         fun encodeList(values: List<String>): String = values.joinToString(SEPARATOR)

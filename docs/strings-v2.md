@@ -1,11 +1,22 @@
-# Still — v2 user-facing copy deck
+# Done — v2 user-facing copy deck
+
+> Naming note (2026-12-21): product name is **Done** (formerly Still). Copy in
+> this deck and `strings.xml` has been renamed Still → Done (user-facing
+> strings only; resource keys and code identifiers keep `still`). Listing and
+> README must plainly state the app is under active development with frequent
+> updates and no feature bloat.
 
 Status: **approved copy deck (2026-12-20), implemented for v0.2/v0.3,
-v0.4 and the 2026-12-21 polish/Atlas pass (copy and strings.xml updated
-2026-12-21; see `docs/state.md`).** English-only. Unchanged v1 strings remain in
+v0.4, the 2026-12-21 polish/Atlas pass, the 2026-12-21 floating-card
+workflow (app action card, inline rename, drawer settings card, Category view
+None/List, custom categories, Auto keyboard) and the 2026-12-21 schema v5
+round (chips restored / List hidden, Home & shortcut action cards, Replace
+picker, global drag reorder with retained Move up/Move down a11y actions,
+members-first Category apps, consistency pass) — all copy below now exists in
+`strings.xml` (see `docs/state.md` for verification).** English-only. Unchanged v1 strings remain in
 `docs/strings.md`; every new or changed string/state must live in
 `strings.xml`, not hard-coded in composables. All wording below is original
-Still copy.
+Done copy.
 
 Implementation note: v0.2/v0.3 strings are in `strings.xml`. v0.4 copy below
 lands with that stage. The deferred `Source code` action is replaced by the
@@ -36,9 +47,9 @@ a generic category label, not a brand word.
 | Drawer opening | Swipe up on empty Home only; Settings has no drawer entry |
 | Setup first-run behavior | Setup auto-opens once while setup unseen; `Done` marks seen; Wallpaper appears as the last, skippable first-run step (see Wallpaper) |
 | Double-tap lock row | Stays always-on status/enable (`Ready` / `Not enabled`, action `Open accessibility settings`); no Off toggle |
-| Right shortcuts rail | Up to 3 app shortcuts + fixed Menu button (`Open menu`); defaults Camera/Settings/Phone until changed in Settings > Layout > Right shortcuts |
+| Right shortcuts rail | Up to 4 app shortcuts + fixed Menu button (`Open menu`); defaults Camera/Settings/Phone until changed in Settings > Layout > Right shortcuts |
 | Drawer long-press | Opens app action sheet (no longer a no-op) |
-| All Still screens status bar | Hidden by default on every Still screen (incl. Setup, first-run wallpaper and Notes), controlled in Settings › Appearance; other apps keep their own status bar |
+| All Done screens status bar | Hidden by default on every Done screen (incl. Setup, first-run wallpaper and Notes), controlled in Settings › Appearance; other apps keep their own status bar |
 
 ## Settings
 
@@ -81,6 +92,9 @@ values (all lowercase, matched as normalized substrings).
 | Usage access | `usage, screen time, permission, access` |
 | Weather location | `weather, location, forecast, permission` |
 | Read font licence | `font, licence, license, poppins, sil, ofl` |
+| Category view | `drawer, category, categories, view, none, chips, chips row, filter` |
+| Edit categories | `drawer, category, categories, edit, custom, rename, delete, apps` |
+| Auto keyboard | `drawer, keyboard, search, focus, auto, open` |
 
 ## Right shortcuts
 
@@ -90,17 +104,17 @@ Layout (design decision: not inlined). Screen title and row label are both
 
 | Context | Copy |
 | --- | --- |
-| Root row | `Right shortcuts` — value `%1$d selected` (1–3) or `None selected`; sits in `Layout` immediately after `Home alignment`; opens this screen |
+| Root row | `Right shortcuts` — value `%1$d selected` (1–4) or `None selected`; sits in `Layout` immediately after `Home alignment`; opens this screen |
 | Screen title | `Right shortcuts` |
-| Helper text | `Choose up to 3 shortcuts.` |
+| Helper text | `Hold the grip to reorder. Choose up to 4 shortcuts.` |
 | Empty state | `No shortcuts yet.` |
-| Empty-state hint | `Add up to 3 apps to the right side of Home.` |
+| Empty-state hint | `Add up to 4 apps to the right side of Home.` |
 | Add action | `Add shortcut` |
 | Picker title | `Add shortcut` |
 | Picker search placeholder | `Search apps` |
 | Picker zero results | `No apps` |
-| Limit message (at 3) | `You can choose up to 3 shortcuts.` |
-| Row controls content descriptions | `Move up`, `Move down`, `Remove shortcut` |
+| Limit message (at 4) | `You can choose up to 4 shortcuts.` |
+| Row controls content descriptions | `Reorder %1$s` grip with accessibility actions `Move up`, `Move down`; `Remove shortcut` for ×; no visible arrows |
 | Unavailable app | Automatically removed; no extra toast |
 | Rail terminator | Menu button `Open menu` (not editable/removable) |
 | Reset to defaults | Not offered in v2 |
@@ -121,7 +135,7 @@ Layout (design decision: not inlined). Screen title and row label are both
 | Selector option labels | `Left`, `Center`, `Right` |
 | Selector option content descriptions | `Left layout`, `Center layout`, `Right layout` |
 | Preview content description | `Home alignment preview` |
-| Preview rule | Renders Still's actual regions, caps (max 5 Home apps, max 3 shortcuts + Menu button) and available glyphs; omit empty regions; no placeholder App rows |
+| Preview rule | Renders Done's actual regions, caps (max 5 Home apps, max 4 shortcuts + Menu button) and available glyphs; omit empty regions; no placeholder App rows |
 
 ### Appearance
 
@@ -131,8 +145,8 @@ Layout (design decision: not inlined). Screen title and row label are both
 | Row | `Font size` — values `0.8x`, `0.9x`, `1.0x`, `1.1x`, `1.2x`, `1.3x`, `1.4x` (default `1.0x`) |
 | Row | `Wallpaper` — opens Wallpaper screen |
 | Row | `Status bar` — value `Hidden` (default) or `Shown` |
-| Status bar explanation | `Applies on every Still screen. Other apps keep their own status bar.` |
-| Status bar switch content description | `Show status bar in Still` (state read as `Hidden` / `Shown`) |
+| Status bar explanation | `Applies on every Done screen. Other apps keep their own status bar.` |
+| Status bar switch content description | `Show status bar in Done` (state read as `Hidden` / `Shown`) |
 
 ### Gestures
 
@@ -153,16 +167,19 @@ Layout (design decision: not inlined). Screen title and row label are both
 
 | Context | Copy |
 | --- | --- |
-| Row | `Home apps` — existing v1 summary (`%1$d selected` / `None selected`), action `Choose apps`, picker strings unchanged |
+| Row | `Home apps` — existing v1 summary (`%1$d selected` / `None selected`), action `Choose apps`; picker hint `Choose up to 5 apps. Hold the grip to reorder.`; selected rows reorder via ≡ grip (a11y Move up/Move down), tap name removes, Done saves, Back discards |
 | Row | `Hidden apps` — summary `%1$d hidden` or `None hidden` |
 | Hidden apps screen title | `Hidden apps` |
-| Hidden apps explanation | `Hidden apps don't appear in Still. They still count in screen time.` |
+| Hidden apps explanation | `Hidden apps don't appear in Done. They still count in screen time.` |
 | Hidden apps empty state | `No hidden apps` |
 | Restore action | `Show app` |
 | Restore control content description | `Show %1$s` (display label) |
 | Auto-launch row | `Auto-launch single match` with value `On` / `Off` (Settings › Apps; default on) |
 | Auto-launch explanation | `In the app drawer, when search matches one app it opens by itself. Turn off to choose the app yourself.` |
 | Auto-launch switch content description | `Auto-launch the only matching app in the drawer` |
+| Category view row (schema v5, 2026-12-21 round) | `Category view` — value `Chips` (default) or `None`; opens the Chips/None selector; mirrors the drawer settings card pills (same state); legacy List is hidden |
+| Edit categories row (locked 2026-12-21) | `Edit categories` — value `%1$d categories` (pluralised); opens the Categories screen; mirrors the drawer settings card row |
+| Auto keyboard row (locked 2026-12-21) | `Auto keyboard` switch (default on) with explanation `Keyboard opens with the drawer.`; switch content description `Auto keyboard`; mirrors the drawer settings card switch (same state) |
 
 ### Permissions & setup
 
@@ -182,15 +199,15 @@ location-services-off guidance.
 | Existing attribution (unchanged) | `Weather data by Open-Meteo (CC-BY 4.0)` |
 | Font notice | `Poppins font: Copyright 2020 The Poppins Project Authors, licensed under the SIL Open Font License 1.1.` |
 | Font licence action | `Read font licence` (opens bundled OFL text) |
-| Still licence notice | `Still is free software under GPL-3.0-or-later.` |
+| Done licence notice | `Done is free software under GPL-3.0-or-later.` |
 | Source/star action | `Star the repo on GitHub` — opens `https://github.com/hammer1900/still` in an external https handler; excluded from settings search; replaces deferred `Source code` row |
-| Feedback action | `Send feedback` — hands `mailto:` to the phone mail app with subject `Still feedback`; address lives only in code, never in UI text; excluded from settings search |
-| Thanks action | `Say thanks` — hands `mailto:` to the phone mail app with subject `Still thanks`; excluded from settings search |
-| Mail subjects | `Still feedback`, `Still thanks` |
+| Feedback action | `Send feedback` — hands `mailto:` to the phone mail app with subject `Done feedback`; address lives only in code, never in UI text; excluded from settings search |
+| Thanks action | `Say thanks` — hands `mailto:` to the phone mail app with subject `Done thanks`; excluded from settings search |
+| Mail subjects | `Done feedback`, `Done thanks` |
 | External link failure | `No app found to open this link.` (toast; no package preflight queries/new permissions) |
 | Mail app missing | `No email app found.` (toast) |
 | Pending owner-supplied links | Discord invite: no invite URL exists in the project app repos yet; not shipped until supplied |
-| Version line | `Still %1$s` (versionName) |
+| Version line | `Done %1$s` (versionName) |
 
 ## Home alignment selector
 
@@ -208,7 +225,7 @@ immediately and persists; Back returns to Settings. No separate apply button.
 | Choice 2 | `Choose wallpaper` |
 | Defer (first-run step) | `Not now` (leaves the current wallpaper untouched; closes first-run flow to Home) |
 | Confirmation title | `Replace your wallpaper?` |
-| Confirmation body | `Still will set both your Home screen and lock screen wallpaper. Your current wallpaper, including a live wallpaper, will be replaced and can't be restored from Still.` |
+| Confirmation body | `Done will set both your Home screen and lock screen wallpaper. Your current wallpaper, including a live wallpaper, will be replaced and can't be restored from Done.` |
 | Confirm action | `Replace wallpaper` |
 | Cancel action | `Cancel` |
 | Success toast | `Wallpaper updated.` |
@@ -218,45 +235,59 @@ immediately and persists; Back returns to Settings. No separate apply button.
 | Picker cancel | No message; nothing changed |
 | No crop UI copy | None — automatic center-crop to the main display |
 
-## App categories (App drawer)
+## App categories (App drawer) — schema v5 chips restored
+
+Category chips row restored under the drawer search hairline (2026-12-21
+schema v5 round); List view is hidden/legacy only and decodes as Chips.
 
 | Context | Copy |
 | --- | --- |
-| Category chips (in order) | `All apps`, `Games`, `Social`, `Productivity`, `Media`, `Other` |
+| Category view pills | `Chips` (default), `None`; selected = white pill/black text; pill tap applies immediately and closes the card |
 | Chip bar content description | `App categories` |
-| Chip content description | Live label (`All apps`, `Games`, etc.) with selected state |
-| Empty categories | Hidden |
-| Search scope | Always all apps regardless of active chip; existing `Search apps` / `No apps` strings |
+| First chip | `All apps` (fixed first; not reorderable) |
+| Following chips | Non-empty categories in Categories editor order (custom names as entered) |
+| Chip content description | Live label with selected/tab state; content chips max 132dp single-line ellipsized, 8dp gaps, row starts 20dp in and clips at right screen edge |
+| Chip selection | Session-only; resets to All apps on open; tapping a chip clears the search query; empty/deleted selected category falls back to All apps |
+| None view | Flat A–Z list by display label; no chips row |
+| Chips view | Selected chip filters list to that category (manual app order); All apps is A–Z |
+| Search scope | Always all apps regardless of active chip; existing `Search apps` / `No apps` strings; non-empty query shows global results and ignores selected chip |
+| Auto-launch | Card/chip opens cancel pending timer; dismissal never re-arms until query changes |
 
-## Drawer app action sheet
+## Drawer app action card (locked 2026-12-21)
+
+Floating tonal card replacing the former centred hairline dialog (and the
+explored bottom sheet). Long-press opens it; pencil swaps it in place to
+inline rename (below). No drag handle.
 
 | Context | Copy |
 | --- | --- |
-| Sheet title | App's displayed name, with a pencil icon button at the far right whose content description is `Rename` (opens Rename dialog) |
+| Card title | App's displayed name, with a circular pencil icon button at the far right whose content description is `Rename` (swaps the card to inline rename; no Rename action row, no separate dialog) |
 | Action 1 | `Hide app` |
 | Action 2 | `Change category` |
 | Action 3 | `Uninstall` |
 | Cancel | `Cancel` |
-| Uninstall unavailable (Still/system/uninstallable) | `This app can't be uninstalled.` |
+| Uninstall unavailable (Done/system/uninstallable) | `This app can't be uninstalled.` |
 | Uninstall screen could not open | `Couldn't open the uninstall screen for this app.` |
 | Uninstall cancel | No message; nothing changed |
 | Hide outcome toast | `%1$s is hidden. Restore it in Settings > Apps > Hidden apps.` |
 | Hide confirmation when app is used by placements | Title `Hide %1$s?`; body `Hiding %1$s removes it from %2$s.` where %2$s joins affected placements from `Swipe left`, `Swipe right`, `Home apps`, `Right shortcuts`; if any swipe is affected append `Affected swipes will be set to Off.`; actions `Hide app` / `Cancel`; cancel changes nothing; no confirmation when no placements are affected |
-| Row long-press content description | None extra; long-press opens the action sheet |
+| Row long-press content description | None extra; long-press opens the app action card |
 
-## Rename dialog
+## Inline rename — app (locked 2026-12-21)
+
+Replaces the former Rename dialog. Tapping the pencil swaps the card to
+this state in place; the card centres above the IME while editing.
 
 | Context | Copy |
 | --- | --- |
-| Title | `Rename app` |
-| Field label / placeholder | `App name` |
-| Helper text | `Shown everywhere in Still. Search still finds the original name.` |
+| Field label | `App name` (set small-caps in the card) |
+| Helper text | `Shown everywhere in Done. Search still finds the original name.` |
 | Original-name hint | `Original name: %1$s` |
-| Save action | `Save` |
-| Cancel action | `Cancel` |
+| Save action | `Save` (white pill) |
+| Cancel action | `Cancel` (discards; stays in the card) |
 | Reset action | `Reset name` (shown only when a custom name exists) |
 | Blank / whitespace behavior | Trimmed; saving blank resets to the original name (no error copy) |
-| Length error | `Use 40 characters or fewer.` |
+| Length error | `Use 40 characters or fewer.` (inline; card stays open) |
 | Search behavior | Matches displayed name and original installed name; results display the custom name |
 | Sorting | Uses displayed custom label |
 | Exact IME/Enter match | Launches only when exactly one app matches exactly across custom and original names; otherwise no launch |
@@ -266,10 +297,82 @@ immediately and persists; Back returns to Settings. No separate apply button.
 | Context | Copy |
 | --- | --- |
 | Title | `Change category` |
-| Options | `Automatic`, `Games`, `Social`, `Productivity`, `Media`, `Other` |
+| Options | `Automatic`, then every category in editor order: `Games`, `Social`, `Productivity`, `Media`, custom names in creation order, `Other` |
 | Helper | `Automatic uses the app's own category.` |
 | Cancel action | `Cancel` |
-| Current state | Current option marked selected; choosing `Automatic` clears the override |
+| Current state | Current option marked selected; choosing `Automatic` clears the override; list scrolls when categories overflow |
+
+## Drawer settings card & Category view (locked 2026-12-21)
+
+The ⋮ button at the right of the drawer search row (content description
+`Drawer settings`, 48dp) opens this floating card — same container as the
+app action card. Category chips are restored (schema v5) and the List view is
+hidden/legacy-only.
+
+| Context | Copy |
+| --- | --- |
+| Card title | `Drawer` |
+| Category view label | `Category view` |
+| Category view pills | `Chips` (default), `None`; selected = white pill/black text; pill tap applies immediately and closes the card; List hidden |
+| Edit categories row | `Edit categories` — value `%1$d categories` (pluralised); pushes the Categories screen |
+| Auto keyboard label | `Auto keyboard` |
+| Auto keyboard explanation | `Keyboard opens with the drawer.` |
+| Auto keyboard switch content description | `Auto keyboard` (state On/Off); default on; toggling applies immediately in place |
+| Cancel | `Cancel` |
+| None view | Flat A–Z list by display label; no headings, no chips |
+| Chips view | Chips row above filtered/flat list; legacy stored List renders as Chips and is not selectable |
+| Search scope | Always all apps regardless of Category view/chip |
+| Card/IME behavior | Opening the card clears search focus and hides IME; card uses non-IME insets so it does not recenter while keyboard dismisses; query preserved; dismissal never refocuses or re-shows keyboard; Back closes card only |
+
+## Edit categories screen (locked 2026-12-21)
+
+Pushed screen; also reached from Settings › Apps › Edit categories.
+
+| Context | Copy |
+| --- | --- |
+| Screen title | `Categories` |
+| Helper text | `Tap a category to edit its apps. Hold the grip to reorder.` |
+| New-category button content description | `New category` (`+` circular button, top right) |
+| New-category row | `+ New category` (same action; creates a category and opens its apps screen in rename mode) |
+| Row | Category name + count (`%1$d apps` pluralised, or `No apps`); content taps open category apps; trailing ≡ grip (a11y Move up/Move down) drag-reorders categories immediately; no visible arrows; no per-row pencil (chevron replaced by grip) |
+| Reorder rules | Categories editor order is user-defined (built-ins/customs may interleave); `Other` stays fixed last with no grip; new category still inserts before Other |
+| Other row count line | `%1$d apps · default` |
+| Row content description | None extra; the row is a button to the category apps screen |
+
+## Category apps screen (schema v5, 2026-12-21 round)
+
+| Context | Copy |
+| --- | --- |
+| Screen title | The category's name (`Other` shows no pencil: it cannot be renamed) |
+| Pencil content description | `Rename category` (absent for `Other`) |
+| Count line | Non-Other: `%1$d apps · tap to add or remove` (pluralised; updates live as apps toggle). Other: `%1$s · default` (`57 apps · default`) |
+| Removal helper | `Removed apps return to Automatic — or to Other if they land here automatically.` |
+| Other helper | `Other is the automatic fallback — apps without another category stay here. Hold the grip to reorder.` |
+| View pills | `In %1$s (%2$d)` (default for non-empty category; count = total non-hidden members) and `All apps (%1$d)`; selected = white pill/black text; disabled In pill when 0 members; pills max 2 lines ellipsized; removing the last member auto-switches to All apps |
+| Search field placeholder | `Search apps` (existing drawer string); filters within the active view; pill count is never search-filtered |
+| Member rows | Shared 18dp/5dp-radius checkbox (`✓` = member) + display label; tapping row toggles membership immediately; trailing ≡ grip (a11y Move up/Move down) drag-reorders members when search is empty and not renaming; order saves on drop |
+| Other member rows | Informational only (no checkbox/toggle; cannot be removed); label + ≡ grip drag reorder allowed |
+| All apps rows | Shared checkbox + display label + muted current-category word for non-members; alphabetical; tap toggles immediately; no grip |
+| Zero search results | `No apps` (existing string) |
+| Toggle semantics | Manual override → Automatic when that leaves the category, otherwise → `Other`; automatic member → `Other`; non-member → override this category |
+| Order storage | `category_app_orders` per category: stored order for visible members then remaining A–Z; hidden members keep slots and return on restore; no Done (order saves on drop) |
+
+## Category rename & delete (locked 2026-12-21)
+
+Pencil in the category apps header turns the title into the field in
+place; the app list pauses while editing. Back/Cancel discards.
+
+| Context | Copy |
+| --- | --- |
+| Field label | `App name` is **not** used here; the field holds the category name with no separate label |
+| Save action | `Save` (white pill) |
+| Cancel action | `Cancel` |
+| Delete action | `Delete` (shown only while renaming; absent for `Other` and for a just-created unsaved category) |
+| Blank-name error | `Give the category a name.` (inline; stays in edit mode) |
+| Duplicate-name error | `A category with that name already exists.` (inline; case/diacritic-insensitive against other categories) |
+| Length error | `Use 24 characters or fewer.` (inline) |
+| Delete confirmation (non-empty only) | Title `Delete %1$s?`; body `Apps in %1$s will move to Other or back to Automatic.`; actions `Delete` / `Cancel`; confirmed delete returns to the Categories list |
+| Delete empty category | No confirmation; deletes immediately and returns to the Categories list |
 
 ## Hidden apps screen
 
@@ -277,7 +380,7 @@ See Apps table above. `Show app` restores the app; no confirmation needed.
 
 ## Notes (built-in, opened by swipe target)
 
-All copy below is original Still wording.
+All copy below is original Done wording.
 
 | Context | Copy |
 | --- | --- |
@@ -335,21 +438,82 @@ All copy below is original Still wording.
 
 | Context | Copy |
 | --- | --- |
-| All Still screens status bar hidden by default | No text on any Still screen; setting row in Appearance above |
+| All Done screens status bar hidden by default | No text on any Done screen; setting row in Appearance above |
 | Other apps | Status bar visible (each app controls its own); no new copy |
 | Swipe gesture no-fire states | Drawer/Settings/Notes/pickers/IME open: no gesture handling; no copy |
 | Unavailable gesture target | No `Not available` copy; hidden/uninstalled/disabled target resets assigned swipe(s) to `Off` |
 | Hidden/uninstalled gesture target | No action fires; picker excludes hidden/uninstalled apps; no `Not available` row |
+
+## Home app & Right shortcut action cards (schema v5, 2026-12-21 round)
+
+| Context | Copy |
+| --- | --- |
+| Home app card actions | `Remove from Home`, `Replace app`, `Change order` (hidden when <2 apps), muted `Cancel` |
+| Shortcut card actions | `Remove shortcut`, `Replace shortcut`, `Choose icon`, `Change order` (hidden when <2 shortcuts), muted `Cancel` |
+| Card behavior | Remove is placement-only (no hide confirmation); Replace opens shared picker; Change order swaps same card to drag-grip reorder list (top = first on Home) with helper `Drag to reorder. Top is first.` and white `Done` pill; order saves on drop; Done/Back/scrim close without revert; mid-drag cancel cancels pending drop |
+| Replace picker title | `Replace app` / `Replace shortcut` |
+| Replace picker helper | `Pick an app to replace %1$s. It keeps its place on Home.` |
+| Replace picker empty state | `No apps` (existing string) |
+| Replace picker behavior | Single-tap replaces same index immediately and returns Home (no confirm); excludes hidden and current/already-used entries; revalidated at commit; Back returns Home unchanged; shortcut replacement becomes an App shortcut |
+
+## Reorder & accessibility copy (schema v5, 2026-12-21 round)
+
+| Context | Copy |
+| --- | --- |
+| Reorder grips | Visible ≡ grip (48dp target) on reorderable rows; content description `Reorder %1$s` |
+| Accessibility actions | `Move up`, `Move down` retained as custom accessibility actions on every grip (no visible arrows) |
+| Screens with drag reorder | Right shortcuts (helper `Hold the grip to reorder. Choose up to 4 shortcuts.`), Home apps picker (hint `Choose up to 5 apps. Hold the grip to reorder.`), Categories editor (helper `Tap a category to edit its apps. Hold the grip to reorder.`), Category apps members, Home/shortcut Change-order cards |
+| Reorder timing | Right shortcuts, Change-order cards, Categories editor, Category apps members: save on drop immediately. Home apps picker: local until Done, Back discards |
+
+## Choose icon — Right shortcut icon picker (2026-12-21 round)
+
+| Context | Copy |
+| --- | --- |
+| Card action / screen title | `Choose icon` |
+| Settings row glyph tap content description | `Choose icon for %1$s` |
+| Shortcut context line | resolved app label (or stored label/component fallback) |
+| Helper | `The icon doesn't change the app this shortcut opens.` |
+| Search placeholder / content description | `Search icons` |
+| Empty search state | `No icons found` |
+| Default item label | `Default` |
+| Glyph labels (closed set) | `Camera`, `Phone`, `Messages`, `Browser`, `Music`, `Image`, `Video`, `Games`, `Calendar`, `Clock`, `Weather`, `Maps`, `Mail`, `Notes`, `Files`, `Settings` |
+| Item content description | `%1$s icon for %2$s` (glyph/Default label, shortcut app label) |
+| Selected state | white 48dp circle + black glyph + Ink Medium label (not colour-only); content semantics `selected`; list fallback at font scale >= 1.5 or width < 340dp |
+| Behaviour | Tap applies immediately and returns to previous screen; duplicate taps ignored; Back writes nothing; slot removed while open closes without saving; Default omits stored `icon`; Replace clears override; built-ins overridable; picker contents stay out of Settings search (its own search matches the closed glyph labels only) |
+
+## Consistency copy/behavior notes (schema v5, 2026-12-21 round)
+
+| Context | Copy / behavior |
+| --- | --- |
+| Floating cards | ChoiceDialog, ConfirmDialog, Notes options/overflow, Edit note and all action/settings cards share `FloatingCardDialog`: `#111111`, 28dp radius, no border, 72% scrim, fade+scale, `Cancel` muted, primary action white pill; status bar hidden window-side when setting hidden |
+| Fields | 16dp radius, `#1E1E1E` fill, 1dp `#FFFFFF2E` outline (inline app rename, category rename, Notes edit) |
+| Checkboxes | Shared 18dp box, 5dp radius, 1.5dp Ink stroke with `✓` (Home apps picker, Category apps, Notes selection) |
+| Alignment previews | 24dp `#111111` grouped tiles; selected uses subtle white tint, no hairline outline |
 
 ## Sign-off
 
 - [x] Copy deck reviewed and approved (2026-12-20)
 - [x] Forbidden brand-word check run on `strings.xml` (v0.2/v0.3): standalone
       competitor brand words case-insensitive — clean
-- [x] No third-party app copy used; all wording original Still
+- [x] No third-party app copy used; all wording original Done
 - [x] Feedback mailto target confirmed from sibling app config (`ali84908@gmail.com`, never shown in UI)
 - [ ] Discord invite URL not present in project repos; pending before that row ships
 - [x] Repo/star link target confirmed (`github.com/hammer1900/still`)
 - [x] `strings.xml` updated from this deck for v0.2 and v0.3
 - [x] v0.4 copy decided and added to `strings.xml` 2026-12-21 (implemented
       in source; not yet shipped/released; device verification pending)
+- [x] Floating-card workflow locked 2026-12-21 (app action card, inline
+      rename, drawer settings card, Category view None/List, custom
+      categories, Auto keyboard): copy recorded above; superseded in part by
+      the schema v5 round below (Chips default, List hidden)
+- [x] Floating-card workflow copy added to `strings.xml` and implemented in
+      source 2026-12-21 (see `docs/state.md` for green gate + 320dp/200%
+      emulator visual check; phone passes remain baseline debt)
+- [x] Schema v5 / chips restored / global reorder / Home action cards /
+      consistency copy decided and added to `strings.xml` 2026-12-21 (List
+      strings removed; move_up/move_down retained for accessibility; see
+      `docs/state.md` decision and verification)
+- [x] Right shortcut icon picker + search and 4-shortcut cap copy added to
+      `strings.xml` 2026-12-21 (Choose icon helper, Default, 16 glyph labels,
+      search placeholder/empty state, item/data descriptions, 3→4 cap copy;
+      see `docs/state.md` decision and verification)

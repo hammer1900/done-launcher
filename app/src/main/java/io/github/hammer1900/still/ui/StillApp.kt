@@ -136,6 +136,7 @@ fun StillApp(homeIntentEvents: kotlinx.coroutines.flow.StateFlow<Int>) {
                             StillScreen.SETUP -> SetupScreen(controller)
                             StillScreen.SHORTCUT_SETTINGS -> ShortcutSettingsScreen(controller)
                             StillScreen.SHORTCUT_PICKER -> ShortcutPickerScreen(controller)
+                            StillScreen.SHORTCUT_ICON_PICKER -> ShortcutIconPickerScreen(controller)
                             StillScreen.LAUNCHER_SETTINGS -> LauncherSettingsScreen(
                                 controller = controller,
                                 query = settingsQuery,
@@ -148,6 +149,9 @@ fun StillApp(homeIntentEvents: kotlinx.coroutines.flow.StateFlow<Int>) {
                             StillScreen.FONT_LICENCE -> FontLicenceScreen(controller)
                             StillScreen.HIDDEN_APPS -> HiddenAppsScreen(controller)
                             StillScreen.NOTES -> NotesScreen(controller)
+                            StillScreen.CATEGORIES -> CategoriesScreen(controller)
+                            StillScreen.CATEGORY_APPS -> CategoryAppsScreen(controller)
+                            StillScreen.REPLACE_PICKER -> ReplacePickerScreen(controller)
                             StillScreen.HOME -> HomeScreen(controller)
                         }
                     }
@@ -161,6 +165,7 @@ private fun screenDepth(screen: StillScreen): Int = when (screen) {
     StillScreen.HOME, StillScreen.SETUP, StillScreen.WALLPAPER_FIRST_RUN, StillScreen.NOTES -> 0
     StillScreen.DRAWER -> 1
     StillScreen.LAUNCHER_SETTINGS -> 1
+    StillScreen.REPLACE_PICKER -> 1
     StillScreen.SHORTCUT_SETTINGS,
     StillScreen.SWIPE_PICKER,
     StillScreen.HOME_ALIGNMENT,
@@ -168,8 +173,12 @@ private fun screenDepth(screen: StillScreen): Int = when (screen) {
     StillScreen.FONT_LICENCE,
     StillScreen.HIDDEN_APPS,
     StillScreen.HOME_APPS_PICKER,
+    StillScreen.CATEGORIES,
     -> 2
-    StillScreen.SHORTCUT_PICKER -> 3
+    StillScreen.SHORTCUT_PICKER,
+    StillScreen.SHORTCUT_ICON_PICKER,
+    StillScreen.CATEGORY_APPS,
+    -> 3
 }
 
 @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class)

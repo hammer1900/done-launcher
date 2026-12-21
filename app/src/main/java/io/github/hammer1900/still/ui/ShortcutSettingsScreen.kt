@@ -8,23 +8,32 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -40,9 +49,8 @@ import io.github.hammer1900.still.data.appMatchesSearch
 fun ShortcutSettingsScreen(controller: LauncherController) {
     BackHandler { controller.closeShortcutSettings() }
     val shortcuts = controller.shortcuts
-    val upDescription = stringResource(R.string.move_up)
-    val downDescription = stringResource(R.string.move_down)
     val removeDescription = stringResource(R.string.remove_shortcut)
+    val reorderState = rememberReorderState()
 
     Column(
         modifier = Modifier
@@ -83,56 +91,85 @@ fun ShortcutSettingsScreen(controller: LauncherController) {
             Spacer(Modifier.height(18.dp))
         } else {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .reorderViewport(reorderState)
+                    .padding(bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 shortcuts.forEachIndexed { index, shortcut ->
-                    val label = shortcutDisplayLabel(shortcut)
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        ShortcutGlyph(kind = shortcut.kind, iconSize = 20.dp)
-                        Spacer(Modifier.padding(horizontal = 6.dp))
-                        Text(
-                            text = label,
-                            color = Ink,
-                            fontSize = 18.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f).padding(start = 6.dp),
-                        )
-                        Text(
-                            text = "↑",
-                            color = if (index > 0) Ink else Hairline,
-                            fontSize = 19.sp,
+                    key(shortcut.component) {
+                        val label = shortcutDisplayLabel(shortcut)
+                        val chooseIconForDescription = stringResource(R.string.choose_icon_for, label)
+                        var rowHeightPx by remember { mutableIntStateOf(0) }
+                        val dragging = reorderState.isDragging(shortcut.component)
+                        Row(
                             modifier = Modifier
-                                .quietClickable(enabled = index > 0) {
-                                    controller.moveShortcut(index, -1)
-                                }
-                                .semantics { contentDescription = upDescription }
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
-                        )
-                        Text(
-                            text = "↓",
-                            color = if (index < shortcuts.lastIndex) Ink else Hairline,
-                            fontSize = 19.sp,
-                            modifier = Modifier
-                                .quietClickable(enabled = index < shortcuts.lastIndex) {
-                                    controller.moveShortcut(index, 1)
-                                }
-                                .semantics { contentDescription = downDescription }
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
-                        )
-                        Text(
-                            text = "×",
-                            color = Ink,
-                            fontSize = 19.sp,
-                            modifier = Modifier
-                                .quietClickable { controller.removeShortcut(shortcut.component) }
-                                .semantics { contentDescription = removeDescription }
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
-                        )
+                                .fillMaxWidth()
+                                .heightIn(min = 56.dp)
+                                .onSizeChanged { rowHeightPx = it.height }
+                                .then(
+                                    if (dragging) {
+                                        Modifier
+                                            .clip(RoundedCornerShape(StillShapes.Field))
+                                            .background(LiftedRow)
+                                            .padding(horizontal = 8.dp)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(StillTokens.MinimumTouchTarget)
+                                    .quietClickable { controller.openShortcutIconPicker(shortcut.component) }
+                                    .semantics {
+                                        role = Role.Button
+                                        contentDescription = chooseIconForDescription
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                ShortcutGlyph(shortcut = shortcut, iconSize = 20.dp)
+                            }
+                            Text(
+                                text = label,
+                                color = Ink,
+                                fontSize = 18.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f).padding(start = 6.dp),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(StillTokens.MinimumTouchTarget)
+                                    .quietClickable { controller.removeShortcut(shortcut.component) }
+                                    .semantics {
+                                        role = Role.Button
+                                        contentDescription = removeDescription
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(text = "×", color = Muted, fontSize = 20.sp)
+                            }
+                            ReorderGrip(
+                                state = reorderState,
+                                itemKey = shortcut.component,
+                                label = label,
+                                index = index,
+                                itemCount = shortcuts.size,
+                                itemHeightPx = rowHeightPx,
+                                onMove = { from, to ->
+                                    val updated = shortcuts.toMutableList()
+                                    if (from in updated.indices && to in updated.indices) {
+                                        val moved = updated.removeAt(from)
+                                        updated.add(to, moved)
+                                        controller.reorderShortcuts(updated.map { it.component })
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -159,10 +196,8 @@ fun ShortcutPickerScreen(controller: LauncherController) {
     BackHandler { controller.closeShortcutPicker() }
     var query by remember { mutableStateOf("") }
     val existing = controller.shortcuts.map { it.component }.toSet()
-    val filtered = remember(query, controller.launcherApps, existing) {
-        controller.launcherApps.filter { app ->
-            app.component !in existing && appMatchesSearch(app, query)
-        }
+    val filtered = controller.launcherApps.filter { app ->
+        app.component !in existing && appMatchesSearch(app, query)
     }
 
     Column(
@@ -188,7 +223,7 @@ fun ShortcutPickerScreen(controller: LauncherController) {
                 modifier = Modifier.padding(vertical = 20.dp),
             )
         } else {
-            androidx.compose.foundation.lazy.LazyColumn(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
                 items(filtered.size, key = { filtered[it].component }) { index ->
                     val app = filtered[index]
                     Text(
@@ -214,7 +249,7 @@ private fun BasicSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
 ) {
-    androidx.compose.foundation.text.BasicTextField(
+    BasicTextField(
         value = query,
         onValueChange = onQueryChange,
         singleLine = true,

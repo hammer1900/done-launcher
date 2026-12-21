@@ -3,37 +3,40 @@ package io.github.hammer1900.still.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.Text
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -48,13 +51,10 @@ fun HomeAppsPicker(controller: LauncherController) {
     BackHandler { controller.closePicker() }
     var selection by remember { mutableStateOf(controller.selectedHomeComponents) }
     var query by remember { mutableStateOf("") }
-    val byComponent = remember(controller.launcherApps) {
-        controller.launcherApps.associateBy { it.component }
-    }
-    val filtered = remember(query, controller.launcherApps) {
-        controller.launcherApps.filter { appMatchesSearch(it, query) }
-    }
+    val byComponent = controller.launcherApps.associateBy { it.component }
+    val filtered = controller.launcherApps.filter { appMatchesSearch(it, query) }
     val noApps = stringResource(R.string.no_apps)
+    val reorderState = rememberReorderState()
 
     LazyColumn(
         modifier = Modifier
@@ -97,58 +97,64 @@ fun HomeAppsPicker(controller: LauncherController) {
         if (selection.isNotEmpty()) {
             item {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .reorderViewport(reorderState)
+                        .padding(bottom = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     selection.forEachIndexed { index, component ->
                         val app = byComponent[component] ?: return@forEachIndexed
-                        val upDescription = stringResource(R.string.move_up)
-                        val downDescription = stringResource(R.string.move_down)
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = app.label,
-                                color = Ink,
-                                fontSize = 17.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                        key(component) {
+                            var rowHeightPx by remember { mutableIntStateOf(0) }
+                            val dragging = reorderState.isDragging(component)
+                            Row(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .quietClickable {
-                                        selection = selection.filterNot { it == component }
-                                    }
-                                    .padding(vertical = 6.dp),
-                            )
-                            Text(
-                                text = "↑",
-                                color = if (index > 0) Ink else Hairline,
-                                fontSize = 19.sp,
-                                modifier = Modifier
-                                    .quietClickable(enabled = index > 0) {
-                                        val mutable = selection.toMutableList()
-                                        val item = mutable.removeAt(index)
-                                        mutable.add(index - 1, item)
-                                        selection = mutable
-                                    }
-                                    .semantics { contentDescription = upDescription }
-                                    .padding(horizontal = 10.dp, vertical = 4.dp),
-                            )
-                            Text(
-                                text = "↓",
-                                color = if (index < selection.lastIndex) Ink else Hairline,
-                                fontSize = 19.sp,
-                                modifier = Modifier
-                                    .quietClickable(enabled = index < selection.lastIndex) {
-                                        val mutable = selection.toMutableList()
-                                        val item = mutable.removeAt(index)
-                                        mutable.add(index + 1, item)
-                                        selection = mutable
-                                    }
-                                    .semantics { contentDescription = downDescription }
-                                    .padding(horizontal = 10.dp, vertical = 4.dp),
-                            )
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .onSizeChanged { rowHeightPx = it.height }
+                                    .then(
+                                        if (dragging) {
+                                            Modifier
+                                                .clip(RoundedCornerShape(StillShapes.Field))
+                                                .background(LiftedRow)
+                                                .padding(horizontal = 8.dp)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = app.label,
+                                    color = Ink,
+                                    fontSize = 17.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .quietClickable {
+                                            selection = selection.filterNot { it == component }
+                                        }
+                                        .padding(vertical = 6.dp),
+                                )
+                                ReorderGrip(
+                                    state = reorderState,
+                                    itemKey = component,
+                                    label = app.label,
+                                    index = index,
+                                    itemCount = selection.size,
+                                    itemHeightPx = rowHeightPx,
+                                    onMove = { from, to ->
+                                        val updated = selection.toMutableList()
+                                        if (from in updated.indices && to in updated.indices) {
+                                            val moved = updated.removeAt(from)
+                                            updated.add(to, moved)
+                                            selection = updated
+                                        }
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -208,16 +214,7 @@ fun HomeAppsPicker(controller: LauncherController) {
                         .padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(18.dp)
-                            .border(1.dp, Ink),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (selected) {
-                            Text(text = "✓", color = Ink, fontSize = 12.sp, lineHeight = 12.sp)
-                        }
-                    }
+                    StillCheckbox(checked = selected)
                     Spacer(Modifier.width(12.dp))
                     Text(
                         text = app.label,

@@ -159,6 +159,7 @@ fun WallpaperScreen(
             title = stringResource(R.string.replace_wallpaper_title),
             body = stringResource(R.string.replace_wallpaper_body),
             confirmLabel = stringResource(R.string.replace_wallpaper),
+            hideStatusBar = controller.hideStatusBar,
             onConfirm = {
                 pendingChoice = null
                 if (choice == WallpaperChoice.BLACK) {

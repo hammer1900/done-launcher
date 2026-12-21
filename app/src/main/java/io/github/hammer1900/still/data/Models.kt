@@ -9,6 +9,69 @@ data class LauncherApp(
     val autoCategory: AppCategory = AppCategory.OTHER,
 )
 
+data class AppCategoryDef(
+    val id: String,
+    val name: String,
+)
+
+object CategoryIds {
+    const val GAMES = "games"
+    const val SOCIAL = "social"
+    const val PRODUCTIVITY = "productivity"
+    const val MEDIA = "media"
+    const val OTHER = "other"
+
+    val builtIns = listOf(GAMES, SOCIAL, PRODUCTIVITY, MEDIA, OTHER)
+    val builtInSet: Set<String> = builtIns.toSet()
+    const val CUSTOM_PREFIX = "custom-"
+
+    fun isBuiltIn(id: String): Boolean = id in builtInSet
+
+    fun newCustomId(): String =
+        CUSTOM_PREFIX + java.util.UUID.randomUUID().toString()
+}
+
+enum class CategoryView(val storageValue: String) {
+    NONE("none"),
+    CHIPS("chips"),
+
+    /** Hidden legacy value kept for stored-data tolerance; decodes as CHIPS. */
+    LIST("list");
+
+    companion object {
+        val DEFAULT = CHIPS
+
+        fun fromStorage(value: String?): CategoryView = when (value) {
+            NONE.storageValue -> NONE
+            CHIPS.storageValue, LIST.storageValue -> CHIPS
+            else -> DEFAULT
+        }
+
+        /** Schema v5 migration rule: keep only explicit none; everything else becomes chips. */
+        fun migratedStorageValue(value: String?): String =
+            if (value == NONE.storageValue) NONE.storageValue else CHIPS.storageValue
+    }
+}
+
+enum class CategoryNameError { BLANK, TOO_LONG, DUPLICATE }
+
+const val MAX_CATEGORY_NAME_LENGTH = 24
+
+fun validateCategoryName(
+    raw: String,
+    existing: List<AppCategoryDef>,
+    ignoreId: String? = null,
+): CategoryNameError? {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return CategoryNameError.BLANK
+    if (trimmed.length > MAX_CATEGORY_NAME_LENGTH) return CategoryNameError.TOO_LONG
+    val normalized = normalizeSearch(trimmed).trim()
+    if (existing.any { it.id != ignoreId && normalizeSearch(it.name).trim() == normalized }) {
+        return CategoryNameError.DUPLICATE
+    }
+    return null
+}
+
 enum class AppCategory(val storageValue: String) {
     GAMES("games"),
     SOCIAL("social"),
@@ -46,10 +109,37 @@ object CategoryMapper {
 
 enum class ShortcutKind { CAMERA, SETTINGS, PHONE, APP }
 
+/** Stable tokens for the closed shortcut icon picker set; order is display order. */
+enum class ShortcutIcon(val token: String) {
+    CAMERA("camera"),
+    PHONE("phone"),
+    MESSAGES("messages"),
+    BROWSER("browser"),
+    MUSIC("music"),
+    IMAGE("image"),
+    VIDEO("video"),
+    GAMES("games"),
+    CALENDAR("calendar"),
+    CLOCK("clock"),
+    WEATHER("weather"),
+    MAPS("maps"),
+    MAIL("mail"),
+    NOTES("notes"),
+    FILES("files"),
+    SETTINGS("settings");
+
+    companion object {
+        fun fromToken(token: String?): ShortcutIcon? =
+            if (token == null) null else entries.firstOrNull { it.token == token }
+    }
+}
+
 data class StoredShortcut(
     val component: String,
     val action: String? = null,
     val kind: ShortcutKind = ShortcutKind.APP,
+    /** Raw stored token; unknown/blank values are preserved and resolve to Default at render. */
+    val icon: String? = null,
 )
 
 data class ResolvedShortcut(
@@ -57,6 +147,8 @@ data class ResolvedShortcut(
     val component: String,
     val action: String?,
     val label: String? = null,
+    /** Raw stored token; may be unknown/blank (renders as the kind's default glyph). */
+    val icon: String? = null,
 )
 
 data class WeatherReading(

@@ -10,11 +10,17 @@ import android.os.BatteryManager
 import androidx.core.net.toUri
 import android.widget.Toast
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.hammer1900.still.R
 import io.github.hammer1900.still.data.AppCategory
+import io.github.hammer1900.still.data.AppCategoryDef
+import io.github.hammer1900.still.data.CategoryIds
+import io.github.hammer1900.still.data.CategoryLogic
+import io.github.hammer1900.still.data.CategoryNameError
+import io.github.hammer1900.still.data.CategoryView
 import io.github.hammer1900.still.data.FontFamilyOption
 import io.github.hammer1900.still.data.FontSizeOption
 import io.github.hammer1900.still.data.GestureTarget
@@ -26,11 +32,16 @@ import io.github.hammer1900.still.data.NotesLoadResult
 import io.github.hammer1900.still.data.NotesStore
 import io.github.hammer1900.still.data.ResolvedShortcut
 import io.github.hammer1900.still.data.SettingsStore
+import io.github.hammer1900.still.data.ShortcutIcon
 import io.github.hammer1900.still.data.ShortcutKind
 import io.github.hammer1900.still.data.StoredShortcut
 import io.github.hammer1900.still.data.WeatherReading
 import io.github.hammer1900.still.data.batteryPercent
 import io.github.hammer1900.still.data.isBatteryCharging
+import io.github.hammer1900.still.data.MAX_APP_LABEL_LENGTH
+import io.github.hammer1900.still.data.appLabelOverride
+import io.github.hammer1900.still.data.normalizedAppLabelInput
+import io.github.hammer1900.still.data.validateCategoryName
 import io.github.hammer1900.still.system.LocationProvider
 import io.github.hammer1900.still.system.PackageResolver
 import io.github.hammer1900.still.system.ScreenLockService
@@ -54,6 +65,7 @@ enum class StillScreen {
     HOME_APPS_PICKER,
     SHORTCUT_SETTINGS,
     SHORTCUT_PICKER,
+    SHORTCUT_ICON_PICKER,
     LAUNCHER_SETTINGS,
     SWIPE_PICKER,
     HOME_ALIGNMENT,
@@ -62,6 +74,17 @@ enum class StillScreen {
     FONT_LICENCE,
     HIDDEN_APPS,
     NOTES,
+    CATEGORIES,
+    CATEGORY_APPS,
+    REPLACE_PICKER,
+}
+
+sealed interface ReplaceTarget {
+    val index: Int
+    val label: String
+
+    data class HomeApp(override val index: Int, override val label: String) : ReplaceTarget
+    data class Shortcut(override val index: Int, override val label: String) : ReplaceTarget
 }
 
 class LauncherController(
@@ -80,6 +103,8 @@ class LauncherController(
     var selectedHomeComponents by mutableStateOf<List<String>>(emptyList())
         private set
     var shortcuts by mutableStateOf<List<ResolvedShortcut>>(emptyList())
+        private set
+    var iconPickerComponent by mutableStateOf<String?>(null)
         private set
     var weather by mutableStateOf<WeatherReading?>(null)
         private set
@@ -125,6 +150,24 @@ class LauncherController(
         private set
     var drawerAutoLaunch by mutableStateOf(true)
         private set
+    var drawerCategoryView by mutableStateOf(CategoryView.DEFAULT)
+        private set
+    var drawerAutoKeyboard by mutableStateOf(true)
+        private set
+    var categories by mutableStateOf<List<AppCategoryDef>>(emptyList())
+        private set
+    var categoryAppOrders by mutableStateOf<Map<String, List<String>>>(emptyMap())
+        private set
+    var drawerSession by mutableIntStateOf(0)
+        private set
+    var replaceTarget by mutableStateOf<ReplaceTarget?>(null)
+        private set
+    var categoriesParent by mutableStateOf(StillScreen.LAUNCHER_SETTINGS)
+        private set
+    var editedCategoryId by mutableStateOf<String?>(null)
+        private set
+    var editedCategoryPending by mutableStateOf(false)
+        private set
     var swipePickerLeft by mutableStateOf(true)
         private set
     var notes by mutableStateOf<List<NoteItem>>(emptyList())
@@ -135,13 +178,14 @@ class LauncherController(
     private var rawLauncherApps: List<LauncherApp> = emptyList()
     private var customLabels by mutableStateOf<Map<String, String>>(emptyMap())
     private var hiddenComponents by mutableStateOf<Set<String>>(emptySet())
-    private var categoryOverrides by mutableStateOf<Map<String, AppCategory>>(emptyMap())
+    private var categoryOverrides by mutableStateOf<Map<String, String>>(emptyMap())
 
     private var setupSeen = false
     private var lockHintShown = false
     private var shortcutsCustom: List<StoredShortcut>? = null
     private var wallpaperFlowDone = false
     private var pickerParent = StillScreen.SETUP
+    private var iconPickerParent = StillScreen.HOME
     private var notesLoaded = false
 
     val homeApps: List<LauncherApp>
@@ -171,10 +215,24 @@ class LauncherController(
         wallpaperFlowDone = snapshot.wallpaperFlowDone
         customLabels = snapshot.customLabels
         hiddenComponents = snapshot.hiddenComponents
-        categoryOverrides = snapshot.categoryOverrides
+        val loadedCategories = snapshot.categories ?: defaultCategoriesFromResources()
+        categories = loadedCategories.filterNot { it.id == CategoryIds.OTHER } +
+            loadedCategories.filter { it.id == CategoryIds.OTHER }
+        if (snapshot.categories != null && categories != snapshot.categories) {
+            scope.launch { settingsStore.setCategories(categories) }
+        }
+        categoryAppOrders = snapshot.categoryAppOrders
+        val validCategoryIds = categories.map { it.id }.toSet()
+        val filteredOverrides = snapshot.categoryOverrides.filterValues { it in validCategoryIds }
+        categoryOverrides = filteredOverrides
+        if (filteredOverrides != snapshot.categoryOverrides) {
+            scope.launch { settingsStore.setCategoryOverrides(filteredOverrides) }
+        }
         swipeLeft = snapshot.swipeLeft
         swipeRight = snapshot.swipeRight
         drawerAutoLaunch = snapshot.drawerAutoLaunch
+        drawerCategoryView = snapshot.drawerCategoryView
+        drawerAutoKeyboard = snapshot.drawerAutoKeyboard
 
         refreshPermissions()
         refreshBattery()
@@ -253,24 +311,36 @@ class LauncherController(
         val rawComponents = loaded.map { it.component }.toSet()
         val prunedLabels = customLabels.filterKeys { it in rawComponents }
         val prunedHidden = hiddenComponents.filter { it in rawComponents }.toSet()
-        val prunedOverrides = categoryOverrides.filterKeys { it in rawComponents }
+        val validCategoryIds = categories.map { it.id }.toSet()
+        val prunedOverrides = categoryOverrides
+            .filterKeys { it in rawComponents }
+            .filterValues { it in validCategoryIds }
+        val prunedOrders = CategoryLogic.pruneOrders(
+            orders = categoryAppOrders,
+            categories = categories,
+            apps = loaded,
+            overrides = prunedOverrides,
+        )
         val prunedLeft = pruneGestureTarget(swipeLeft, rawComponents, prunedHidden)
         val prunedRight = pruneGestureTarget(swipeRight, rawComponents, prunedHidden)
         if (prunedLabels != customLabels ||
             prunedHidden != hiddenComponents ||
             prunedOverrides != categoryOverrides ||
+            prunedOrders != categoryAppOrders ||
             prunedLeft != swipeLeft ||
             prunedRight != swipeRight
         ) {
             customLabels = prunedLabels
             hiddenComponents = prunedHidden
             categoryOverrides = prunedOverrides
+            categoryAppOrders = prunedOrders
             swipeLeft = prunedLeft
             swipeRight = prunedRight
             settingsStore.applyPackageCleanup(
                 labels = prunedLabels,
                 hidden = prunedHidden,
                 overrides = prunedOverrides,
+                orders = prunedOrders,
                 swipeLeft = prunedLeft,
                 swipeRight = prunedRight,
             )
@@ -431,6 +501,41 @@ class LauncherController(
         screen = StillScreen.SHORTCUT_SETTINGS
     }
 
+    fun openShortcutIconPicker(component: String) {
+        if (shortcuts.none { it.component == component }) return
+        iconPickerComponent = component
+        iconPickerParent = if (screen == StillScreen.SHORTCUT_SETTINGS) {
+            StillScreen.SHORTCUT_SETTINGS
+        } else {
+            StillScreen.HOME
+        }
+        screen = StillScreen.SHORTCUT_ICON_PICKER
+    }
+
+    fun closeShortcutIconPicker() {
+        iconPickerComponent = null
+        screen = iconPickerParent
+    }
+
+    /** Applies a validated icon token (or null for Default) to the open picker slot, then pops. */
+    fun applyShortcutIcon(token: String?) {
+        if (screen != StillScreen.SHORTCUT_ICON_PICKER) return
+        val target = iconPickerComponent ?: return
+        val validated = token?.let { ShortcutIcon.fromToken(it)?.token }
+        if (token != null && validated == null) return
+        val current = shortcutsAsStored()
+        val index = current.indexOfFirst { it.component == target }
+        if (index < 0) {
+            closeShortcutIconPicker()
+            return
+        }
+        val updated = current.toMutableList()
+        updated[index] = updated[index].copy(icon = validated)
+        if (updated != current) saveShortcuts(updated)
+        iconPickerComponent = null
+        screen = iconPickerParent
+    }
+
     fun openSwipePicker(left: Boolean) {
         swipePickerLeft = left
         screen = StillScreen.SWIPE_PICKER
@@ -484,11 +589,39 @@ class LauncherController(
     }
 
     fun openDrawer() {
+        drawerSession += 1
         screen = StillScreen.DRAWER
     }
 
     fun closeDrawer() {
         screen = StillScreen.HOME
+    }
+
+    fun openCategories(fromSettings: Boolean) {
+        categoriesParent = if (fromSettings) StillScreen.LAUNCHER_SETTINGS else StillScreen.DRAWER
+        screen = StillScreen.CATEGORIES
+    }
+
+    fun closeCategories() {
+        screen = categoriesParent
+    }
+
+    fun openCategoryApps(categoryId: String, pending: Boolean = false) {
+        editedCategoryId = categoryId
+        editedCategoryPending = pending
+        screen = StillScreen.CATEGORY_APPS
+    }
+
+    fun openNewCategoryDraft() {
+        editedCategoryId = CategoryIds.newCustomId()
+        editedCategoryPending = true
+        screen = StillScreen.CATEGORY_APPS
+    }
+
+    fun closeCategoryApps() {
+        editedCategoryId = null
+        editedCategoryPending = false
+        screen = StillScreen.CATEGORIES
     }
 
     fun openPicker() {
@@ -498,6 +631,49 @@ class LauncherController(
 
     fun closePicker() {
         screen = pickerParent
+    }
+
+    fun openReplacePickerForHomeApp(index: Int, label: String) {
+        if (index !in selectedHomeComponents.indices) return
+        replaceTarget = ReplaceTarget.HomeApp(index, label)
+        screen = StillScreen.REPLACE_PICKER
+    }
+
+    fun openReplacePickerForShortcut(index: Int, label: String) {
+        if (index !in shortcuts.indices) return
+        replaceTarget = ReplaceTarget.Shortcut(index, label)
+        screen = StillScreen.REPLACE_PICKER
+    }
+
+    fun closeReplacePicker() {
+        replaceTarget = null
+        screen = StillScreen.HOME
+    }
+
+    val replaceCandidates: List<LauncherApp>
+        get() = when (val target = replaceTarget) {
+            is ReplaceTarget.HomeApp -> {
+                val excluded = selectedHomeComponents.toSet()
+                launcherApps.filter { it.component !in excluded }
+            }
+            is ReplaceTarget.Shortcut -> {
+                val excluded = shortcuts.map { it.component }.toSet()
+                launcherApps.filter { it.component !in excluded }
+            }
+            null -> emptyList()
+        }
+
+    fun replaceWith(component: String): Boolean {
+        val target = replaceTarget ?: return false
+        val replaced = when (target) {
+            is ReplaceTarget.HomeApp -> replaceHomeApp(target.index, component)
+            is ReplaceTarget.Shortcut -> replaceShortcut(target.index, component)
+        }
+        if (replaced) {
+            replaceTarget = null
+            screen = StillScreen.HOME
+        }
+        return replaced
     }
 
     fun finishSetup(showWallpaperStep: Boolean = true) {
@@ -547,6 +723,25 @@ class LauncherController(
         scope.launch { settingsStore.setDrawerAutoLaunch(enabled) }
     }
 
+    fun updateDrawerCategoryView(view: CategoryView) {
+        val effective = if (view == CategoryView.NONE) CategoryView.NONE else CategoryView.CHIPS
+        drawerCategoryView = effective
+        scope.launch { settingsStore.setDrawerCategoryView(effective) }
+    }
+
+    fun updateDrawerAutoKeyboard(enabled: Boolean) {
+        drawerAutoKeyboard = enabled
+        scope.launch { settingsStore.setDrawerAutoKeyboard(enabled) }
+    }
+
+    private fun defaultCategoriesFromResources(): List<AppCategoryDef> = listOf(
+        AppCategoryDef(CategoryIds.GAMES, appContext.getString(R.string.category_games)),
+        AppCategoryDef(CategoryIds.SOCIAL, appContext.getString(R.string.category_social)),
+        AppCategoryDef(CategoryIds.PRODUCTIVITY, appContext.getString(R.string.category_productivity)),
+        AppCategoryDef(CategoryIds.MEDIA, appContext.getString(R.string.category_media)),
+        AppCategoryDef(CategoryIds.OTHER, appContext.getString(R.string.category_other)),
+    )
+
     fun saveShortcuts(entries: List<StoredShortcut>) {
         val cleaned = entries
             .distinctBy { it.component }
@@ -557,7 +752,7 @@ class LauncherController(
     }
 
     fun shortcutsAsStored(): List<StoredShortcut> =
-        shortcuts.map { StoredShortcut(component = it.component, action = it.action, kind = it.kind) }
+        shortcuts.map { StoredShortcut(component = it.component, action = it.action, kind = it.kind, icon = it.icon) }
 
     fun addShortcut(app: LauncherApp) {
         val current = shortcutsAsStored()
@@ -575,6 +770,35 @@ class LauncherController(
         saveShortcuts(current)
     }
 
+    fun reorderShortcuts(orderedComponents: List<String>) {
+        val current = shortcutsAsStored()
+        if (current.size < 2) return
+        val byComponent = current.associateBy { it.component }
+        val ids = orderedComponents.distinct().filter { it in byComponent } +
+            current.map { it.component }.filterNot { it in orderedComponents }
+        val updated = ids.mapNotNull { byComponent[it] }
+        if (updated == current) return
+        saveShortcuts(updated)
+    }
+
+    fun replaceShortcut(index: Int, component: String): Boolean {
+        val current = shortcutsAsStored()
+        if (index !in current.indices) return false
+        if (launcherApps.none { it.component == component }) return false
+        if (current.withIndex().any { it.index != index && it.value.component == component }) return false
+        val replacement = StoredShortcut(
+            component = component,
+            action = null,
+            kind = ShortcutKind.APP,
+            icon = null,
+        )
+        if (current[index] == replacement) return true
+        val updated = current.toMutableList()
+        updated[index] = replacement
+        saveShortcuts(updated)
+        return true
+    }
+
     fun removeShortcut(component: String) {
         saveShortcuts(shortcutsAsStored().filterNot { it.component == component })
     }
@@ -584,39 +808,176 @@ class LauncherController(
     fun originalLabelFor(component: String): String? =
         rawLauncherApps.firstOrNull { it.component == component }?.label
 
-    fun categoryOverrideFor(component: String): AppCategory? = categoryOverrides[component]
+    fun categoryById(id: String): AppCategoryDef? = categories.firstOrNull { it.id == id }
 
-    fun categoryFor(component: String): AppCategory =
-        categoryOverrides[component]
-            ?: rawLauncherApps.firstOrNull { it.component == component }?.autoCategory
+    fun categoryNameFor(id: String): String =
+        categories.firstOrNull { it.id == id }?.name
+            ?: categories.firstOrNull { it.id == CategoryIds.OTHER }?.name
+            ?: appContext.getString(R.string.category_other)
+
+    fun categoryOverrideIdFor(component: String): String? =
+        categoryOverrides[component]?.takeIf { id -> categories.any { it.id == id } }
+
+    fun categoryIdFor(component: String): String {
+        val overrideId = categoryOverrideIdFor(component)
+        val auto = rawLauncherApps.firstOrNull { it.component == component }?.autoCategory
             ?: AppCategory.OTHER
+        return CategoryLogic.effectiveCategoryId(overrideId, auto, categories)
+    }
+
+    fun categoryAppCount(categoryId: String): Int =
+        launcherApps.count { categoryIdFor(it.component) == categoryId }
+
+    private fun autoCategoryFor(component: String): AppCategory =
+        rawLauncherApps.firstOrNull { it.component == component }?.autoCategory ?: AppCategory.OTHER
+
+    private fun autoCategoryIdFor(component: String): String =
+        CategoryLogic.effectiveCategoryId(null, autoCategoryFor(component), categories)
+
+    fun orderedCategoryApps(
+        categoryId: String,
+        apps: List<LauncherApp> = launcherApps,
+    ): List<LauncherApp> {
+        val members = apps.filter { categoryIdFor(it.component) == categoryId }
+        val byComponent = members.associateBy { it.component }
+        val ordered = CategoryLogic.orderedComponents(
+            storedOrder = categoryAppOrders[categoryId],
+            allMemberComponents = members.map { it.component },
+        )
+        return ordered.mapNotNull { byComponent[it] }
+    }
+
+    fun reorderCategoryApps(categoryId: String, visibleOrderedComponents: List<String>) {
+        if (categories.none { it.id == categoryId }) return
+        val visibleMembers = launcherApps
+            .filter { categoryIdFor(it.component) == categoryId }
+            .map { it.component }
+        val visibleSet = visibleMembers.toSet()
+        val requested = visibleOrderedComponents.distinct().filter { it in visibleSet }
+        val normalizedVisible = requested + visibleMembers.filterNot { it in requested }
+        val allMembers = buildDisplayApps(rawLauncherApps, customLabels, emptySet())
+            .filter { categoryIdFor(it.component) == categoryId }
+            .map { it.component }
+        val newOrder = CategoryLogic.reorderMembers(
+            storedOrder = categoryAppOrders[categoryId],
+            allMemberComponents = allMembers,
+            visibleOrderedComponents = normalizedVisible,
+        )
+        val updated = categoryAppOrders.toMutableMap()
+        if (newOrder.isEmpty()) updated.remove(categoryId) else updated[categoryId] = newOrder
+        if (updated == categoryAppOrders) return
+        categoryAppOrders = updated
+        scope.launch { settingsStore.setCategoryAppOrders(updated) }
+    }
+
+    fun setCategoryOverride(component: String, categoryId: String?) {
+        if (categoryId != null && categories.none { it.id == categoryId }) return
+        val oldEffective = categoryIdFor(component)
+        val updated = categoryOverrides.toMutableMap()
+        if (categoryId == null) {
+            updated.remove(component)
+        } else {
+            updated[component] = categoryId
+        }
+        if (updated == categoryOverrides) return
+        val newEffective = CategoryLogic.effectiveCategoryId(
+            categoryId,
+            autoCategoryFor(component),
+            categories,
+        )
+        val updatedOrders = CategoryLogic.updateOrdersForOverrideChange(
+            orders = categoryAppOrders,
+            component = component,
+            oldCategoryId = oldEffective,
+            newCategoryId = newEffective,
+        )
+        categoryOverrides = updated
+        categoryAppOrders = updatedOrders
+        scope.launch { settingsStore.applyCategoryMembership(updated, updatedOrders) }
+    }
+
+    fun toggleCategoryMembership(component: String, categoryId: String) {
+        if (categories.none { it.id == categoryId }) return
+        val override = categoryOverrideIdFor(component)
+        val effective = categoryIdFor(component)
+        val autoId = autoCategoryIdFor(component)
+        val target = CategoryLogic.toggleMembershipOverride(override, effective, autoId, categoryId)
+        if (target == override) return
+        val newEffective = CategoryLogic.effectiveCategoryId(target, autoCategoryFor(component), categories)
+        if (newEffective == effective) return
+        setCategoryOverride(component, target)
+    }
+
+    fun reorderCategories(orderedIds: List<String>) {
+        val byId = categories.associateBy { it.id }
+        val ids = orderedIds.distinct().filter { it in byId } +
+            categories.map { it.id }.filterNot { it in orderedIds }
+        val nonOther = ids.filterNot { it == CategoryIds.OTHER }
+        val updated = nonOther.mapNotNull { byId[it] } + listOfNotNull(byId[CategoryIds.OTHER])
+        if (updated == categories) return
+        categories = updated
+        scope.launch { settingsStore.setCategories(updated) }
+    }
+
+    fun addCategory(id: String, rawName: String): CategoryNameError? {
+        val error = validateCategoryName(rawName, categories, ignoreId = null)
+        if (error != null) return error
+        if (categories.any { it.id == id }) return null
+        val trimmed = rawName.trim()
+        val updated = categories.toMutableList()
+        val otherIndex = updated.indexOfFirst { it.id == CategoryIds.OTHER }
+        val entry = AppCategoryDef(id, trimmed)
+        if (otherIndex >= 0) updated.add(otherIndex, entry) else updated.add(entry)
+        categories = updated
+        editedCategoryPending = false
+        scope.launch { settingsStore.setCategories(updated) }
+        return null
+    }
+
+    fun renameCategory(id: String, rawName: String): CategoryNameError? {
+        if (id == CategoryIds.OTHER) return null
+        val error = validateCategoryName(rawName, categories, ignoreId = id)
+        if (error != null) return error
+        val trimmed = rawName.trim()
+        val updated = categories.map { category ->
+            if (category.id == id) category.copy(name = trimmed) else category
+        }
+        if (updated == categories) return null
+        categories = updated
+        scope.launch { settingsStore.setCategories(updated) }
+        return null
+    }
+
+    fun deleteCategory(id: String) {
+        val result = CategoryLogic.deleteCategory(categories, categoryOverrides, id) ?: return
+        val updatedOrders = categoryAppOrders - id
+        categories = result.categories
+        categoryOverrides = result.overrides
+        categoryAppOrders = updatedOrders
+        if (editedCategoryId == id) {
+            editedCategoryId = null
+            editedCategoryPending = false
+        }
+        scope.launch {
+            settingsStore.applyCategoryDelete(result.categories, result.overrides, updatedOrders)
+        }
+    }
 
     fun setCustomLabel(component: String, rawLabel: String?) {
         val original = rawLauncherApps.firstOrNull { it.component == component }?.label ?: return
-        val trimmed = rawLabel?.trim().orEmpty()
-        if (trimmed.length > MAX_LABEL_LENGTH) return
+        val trimmed = normalizedAppLabelInput(rawLabel.orEmpty())
+        if (trimmed.length > MAX_APP_LABEL_LENGTH) return
         val updated = customLabels.toMutableMap()
-        if (trimmed.isEmpty() || trimmed == original) {
+        val override = appLabelOverride(rawLabel, original)
+        if (override == null) {
             updated.remove(component)
         } else {
-            updated[component] = trimmed
+            updated[component] = override
         }
         if (updated == customLabels) return
         customLabels = updated
         applyDerived()
         scope.launch { settingsStore.setCustomLabels(updated) }
-    }
-
-    fun setCategoryOverride(component: String, category: AppCategory?) {
-        val updated = categoryOverrides.toMutableMap()
-        if (category == null) {
-            updated.remove(component)
-        } else {
-            updated[component] = category
-        }
-        if (updated == categoryOverrides) return
-        categoryOverrides = updated
-        scope.launch { settingsStore.setCategoryOverrides(updated) }
     }
 
     fun hidePlacements(component: String): List<HidePlacement> {
@@ -690,13 +1051,42 @@ class LauncherController(
     suspend fun applyWallpaperFromUri(uri: Uri): WallpaperApplyResult =
         WallpaperHelper.setFromUri(appContext, uri)
 
-    fun saveHomeApps(components: List<String>) {
+    private fun persistHomeApps(components: List<String>) {
         val cleaned = components.distinct().filter { component ->
             launcherApps.any { it.component == component }
         }.take(MAX_HOME_APPS)
+        if (cleaned == selectedHomeComponents) return
         selectedHomeComponents = cleaned
-        screen = pickerParent
         scope.launch { settingsStore.setHomeApps(cleaned) }
+    }
+
+    fun saveHomeApps(components: List<String>) {
+        persistHomeApps(components)
+        screen = pickerParent
+    }
+
+    fun removeHomeApp(component: String) {
+        persistHomeApps(selectedHomeComponents.filterNot { it == component })
+    }
+
+    fun replaceHomeApp(index: Int, component: String): Boolean {
+        if (index !in selectedHomeComponents.indices) return false
+        if (launcherApps.none { it.component == component }) return false
+        if (selectedHomeComponents.withIndex().any { it.index != index && it.value == component }) return false
+        if (selectedHomeComponents[index] == component) return true
+        val updated = selectedHomeComponents.toMutableList()
+        updated[index] = component
+        persistHomeApps(updated)
+        return true
+    }
+
+    fun reorderHomeApps(orderedComponents: List<String>) {
+        val current = selectedHomeComponents
+        if (current.size < 2) return
+        val requested = orderedComponents.distinct().filter { it in current }
+        val updated = requested + current.filterNot { it in requested }
+        if (updated == current) return
+        persistHomeApps(updated)
     }
 
     fun openLockSettings() {
@@ -852,8 +1242,8 @@ class LauncherController(
 
     companion object {
         const val MAX_HOME_APPS = 5
-        const val MAX_SHORTCUTS = 3
-        const val MAX_LABEL_LENGTH = 40
+        const val MAX_SHORTCUTS = 4
+        const val MAX_LABEL_LENGTH = MAX_APP_LABEL_LENGTH
         const val MAX_NOTES = 500
         const val MAX_NOTE_LENGTH = 2_000
     }

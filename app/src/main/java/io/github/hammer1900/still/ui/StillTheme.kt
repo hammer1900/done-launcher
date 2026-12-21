@@ -15,6 +15,11 @@ val Hairline = Color.White.copy(alpha = 0.18f)
 val OrionContainer = Color(0xFF111111)
 val OrionSearch = Color(0xFF141414)
 
+/** Shared shape-token surfaces (2026-12-21 consistency pass). */
+val LiftedRow = Color(0xFF1E1E1E)
+val TonalButton = Color(0x1AFFFFFF)
+val FieldOutline = Color(0x2EFFFFFF)
+
 @Composable
 fun StillTheme(content: @Composable () -> Unit) {
     MaterialTheme(

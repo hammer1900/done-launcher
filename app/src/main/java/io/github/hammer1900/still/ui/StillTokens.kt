@@ -24,3 +24,11 @@ object StillTokens {
     val DialogActionMinHeight = 56.dp
     val MinimumTouchTarget = 48.dp
 }
+
+object StillShapes {
+    val Card = 28.dp
+    val Group = 24.dp
+    val Field = 16.dp
+    val Checkbox = 5.dp
+    const val PillPercent = 50
+}

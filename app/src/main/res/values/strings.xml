@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Still</string>
-    <string name="lock_service_label">Still lock service</string>
+    <string name="app_name">Done</string>
+    <string name="lock_service_label">Done lock service</string>
     <string name="lock_service_description">Turns off the screen when you double-tap empty Home. Reads nothing, collects nothing.</string>
 
     <string name="weather_placeholder">–°</string>
@@ -14,8 +14,8 @@
     <string name="open_calendar">Open calendar app</string>
     <string name="back">Back</string>
     <string name="charging">Charging</string>
-    <string name="lock_unavailable_hint">Enable Still lock service in Accessibility settings to double-tap lock.</string>
-    <string name="role_lost_hint">Still is not your home app. Set it as default to use Home.</string>
+    <string name="lock_unavailable_hint">Enable Done lock service in Accessibility settings to double-tap lock.</string>
+    <string name="role_lost_hint">Done is not your home app. Set it as default to use Home.</string>
     <string name="dismiss">Dismiss</string>
 
     <string name="drawer_search_placeholder">Search apps</string>
@@ -49,19 +49,19 @@
     <string name="star_repo">Star the repo on GitHub</string>
     <string name="send_feedback">Send feedback</string>
     <string name="say_thanks">Say thanks</string>
-    <string name="feedback_subject">Still feedback</string>
-    <string name="thanks_subject">Still thanks</string>
+    <string name="feedback_subject">Done feedback</string>
+    <string name="thanks_subject">Done thanks</string>
     <string name="link_open_failed">No app found to open this link.</string>
     <string name="no_email_app">No email app found.</string>
-    <string name="usage_access_manual_fallback">Open Settings &gt; Apps &gt; Special app access &gt; Usage access and allow Still.</string>
+    <string name="usage_access_manual_fallback">Open Settings &gt; Apps &gt; Special app access &gt; Usage access and allow Done.</string>
     <string name="location_services_off">Turn on Location in system settings, or leave weather off.</string>
     <string name="lock_service_explanation">Turns off the screen when you double-tap empty Home. Reads nothing, collects nothing.</string>
     <string name="usage_access_explanation">Reads your app usage on this device only to show today\'s screen time.</string>
     <string name="weather_location_explanation">Uses approximate location, rounded before sending, only to fetch the forecast.</string>
-    <string name="location_rationale">Allow approximate location so Still can show local weather. Rounded coordinates are sent to Open-Meteo; nothing else leaves your device.</string>
+    <string name="location_rationale">Allow approximate location so Done can show local weather. Rounded coordinates are sent to Open-Meteo; nothing else leaves your device.</string>
 
     <string name="home_apps_title">Home apps</string>
-    <string name="home_apps_selection_hint">Choose up to 5 apps</string>
+    <string name="home_apps_selection_hint">Choose up to 5 apps. Hold the grip to reorder.</string>
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
 
@@ -75,12 +75,42 @@
     <string name="search_settings">Search settings</string>
     <string name="clear_search">Clear search</string>
     <string name="no_settings_found">No settings found</string>
-    <string name="shortcut_settings_helper">Choose up to 3 shortcuts.</string>
+    <string name="shortcut_settings_helper">Hold the grip to reorder. Choose up to 4 shortcuts.</string>
     <string name="shortcut_settings_empty">No shortcuts yet.</string>
-    <string name="shortcut_settings_empty_hint">Add up to 3 apps to the right side of Home.</string>
+    <string name="shortcut_settings_empty_hint">Add up to 4 apps to the right side of Home.</string>
     <string name="add_shortcut">Add shortcut</string>
-    <string name="shortcut_limit">You can choose up to 3 shortcuts.</string>
+    <string name="shortcut_limit">You can choose up to 4 shortcuts.</string>
     <string name="remove_shortcut">Remove shortcut</string>
+    <string name="replace_shortcut">Replace shortcut</string>
+    <string name="choose_icon">Choose icon</string>
+    <string name="choose_icon_for">Choose icon for %1$s</string>
+    <string name="choose_icon_helper">The icon doesn\'t change the app this shortcut opens.</string>
+    <string name="search_icons">Search icons</string>
+    <string name="no_icons_found">No icons found</string>
+    <string name="icon_default">Default</string>
+    <string name="icon_item_description">%1$s icon for %2$s</string>
+    <string name="icon_camera">Camera</string>
+    <string name="icon_phone">Phone</string>
+    <string name="icon_messages">Messages</string>
+    <string name="icon_browser">Browser</string>
+    <string name="icon_music">Music</string>
+    <string name="icon_image">Image</string>
+    <string name="icon_video">Video</string>
+    <string name="icon_games">Games</string>
+    <string name="icon_calendar">Calendar</string>
+    <string name="icon_clock">Clock</string>
+    <string name="icon_weather">Weather</string>
+    <string name="icon_maps">Maps</string>
+    <string name="icon_mail">Mail</string>
+    <string name="icon_notes">Notes</string>
+    <string name="icon_files">Files</string>
+    <string name="icon_settings">Settings</string>
+    <string name="replace_app">Replace app</string>
+    <string name="remove_from_home">Remove from Home</string>
+    <string name="change_order">Change order</string>
+    <string name="change_order_helper">Drag to reorder. Top is first.</string>
+    <string name="replace_picker_helper">Pick an app to replace %1$s. It keeps its place on Home.</string>
+    <string name="reorder_item">Reorder %1$s</string>
 
     <string name="group_layout">Layout</string>
     <string name="group_appearance">Appearance</string>
@@ -109,7 +139,7 @@
     <string name="choose_wallpaper">Choose wallpaper</string>
     <string name="not_now">Not now</string>
     <string name="replace_wallpaper_title">Replace your wallpaper?</string>
-    <string name="replace_wallpaper_body">Still will set both your Home screen and lock screen wallpaper. Your current wallpaper, including a live wallpaper, will be replaced and can\'t be restored from Still.</string>
+    <string name="replace_wallpaper_body">Done will set both your Home screen and lock screen wallpaper. Your current wallpaper, including a live wallpaper, will be replaced and can\'t be restored from Done.</string>
     <string name="replace_wallpaper">Replace wallpaper</string>
     <string name="cancel">Cancel</string>
     <string name="wallpaper_updated">Wallpaper updated.</string>
@@ -120,8 +150,8 @@
     <string name="status_bar">Status bar</string>
     <string name="status_bar_hidden">Hidden</string>
     <string name="status_bar_shown">Shown</string>
-    <string name="status_bar_explanation">Applies on every Still screen. Other apps keep their own status bar.</string>
-    <string name="status_bar_switch_desc">Show status bar in Still</string>
+    <string name="status_bar_explanation">Applies on every Done screen. Other apps keep their own status bar.</string>
+    <string name="status_bar_switch_desc">Show status bar in Done</string>
     <string name="drawer_auto_launch">Auto-launch single match</string>
     <string name="drawer_auto_launch_on">On</string>
     <string name="drawer_auto_launch_off">Off</string>
@@ -130,17 +160,15 @@
 
     <string name="font_notice">Poppins font: Copyright 2020 The Poppins Project Authors, licensed under the SIL Open Font License 1.1.</string>
     <string name="read_font_licence">Read font licence</string>
-    <string name="still_licence">Still is free software under GPL-3.0-or-later.</string>
-    <string name="still_version">Still %1$s</string>
+    <string name="still_licence">Done is free software under GPL-3.0-or-later.</string>
+    <string name="still_version">Done %1$s</string>
 
-    <!-- V2: v0.3 drawer categories, app actions, hidden apps -->
-    <string name="category_all_apps">All apps</string>
+    <!-- V2: v0.3 app categories, app actions, hidden apps -->
     <string name="category_games">Games</string>
     <string name="category_social">Social</string>
     <string name="category_productivity">Productivity</string>
     <string name="category_media">Media</string>
     <string name="category_other">Other</string>
-    <string name="app_categories">App categories</string>
 
     <string name="rename">Rename</string>
     <string name="hide_app">Hide app</string>
@@ -153,9 +181,8 @@
     <string name="hide_confirm_body_removes">Hiding %1$s removes it from %2$s.</string>
     <string name="hide_confirm_swipes_off">Affected swipes will be set to Off.</string>
 
-    <string name="rename_app">Rename app</string>
     <string name="rename_app_name">App name</string>
-    <string name="rename_helper">Shown everywhere in Still. Search still finds the original name.</string>
+    <string name="rename_helper">Shown everywhere in Done. Search still finds the original name.</string>
     <string name="original_name_hint">Original name: %1$s</string>
     <string name="save">Save</string>
     <string name="reset_name">Reset name</string>
@@ -170,7 +197,7 @@
         <item quantity="other">%1$d hidden</item>
     </plurals>
     <string name="hidden_apps_none">None hidden</string>
-    <string name="hidden_apps_explanation">Hidden apps don\'t appear in Still. They still count in screen time.</string>
+    <string name="hidden_apps_explanation">Hidden apps don\'t appear in Done. They still count in screen time.</string>
     <string name="hidden_apps_empty">No hidden apps</string>
     <string name="show_app">Show app</string>
     <string name="show_app_desc">Show %1$s</string>
@@ -233,4 +260,44 @@
     <string name="notes_load_error_body">Your note file was kept and nothing was deleted.</string>
     <string name="notes_try_again">Try again</string>
     <string name="notes_save_error">Couldn\'t save your note. Try again.</string>
+
+    <!-- V2: floating cards, drawer settings, custom categories (schema v4) -->
+    <string name="drawer_settings">Drawer settings</string>
+    <string name="drawer">Drawer</string>
+    <string name="category_view">Category view</string>
+    <string name="category_view_none">None</string>
+    <string name="category_view_chips">Chips</string>
+    <string name="app_categories">App categories</string>
+    <string name="category_all_apps">All apps</string>
+    <string name="edit_categories">Edit categories</string>
+    <plurals name="categories_count">
+        <item quantity="one">%1$d category</item>
+        <item quantity="other">%1$d categories</item>
+    </plurals>
+    <string name="auto_keyboard">Auto keyboard</string>
+    <string name="auto_keyboard_explanation">Keyboard opens with the drawer.</string>
+    <string name="categories_title">Categories</string>
+    <string name="categories_helper">Tap a category to edit its apps. Hold the grip to reorder.</string>
+    <string name="new_category">New category</string>
+    <string name="new_category_row">+ New category</string>
+    <string name="rename_category">Rename category</string>
+    <plurals name="category_apps_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <string name="category_other_count">%1$s · default</string>
+    <plurals name="category_apps_count_tap">
+        <item quantity="one">%1$d app · tap to add or remove</item>
+        <item quantity="other">%1$d apps · tap to add or remove</item>
+    </plurals>
+    <string name="category_removal_helper">Removed apps return to Automatic — or to Other if they land here automatically.</string>
+    <string name="category_other_helper">Other is the automatic fallback — apps without another category stay here. Hold the grip to reorder.</string>
+    <string name="category_apps_tab_in">In %1$s (%2$d)</string>
+    <string name="category_apps_tab_all">All apps (%1$d)</string>
+    <string name="category_name_blank_error">Give the category a name.</string>
+    <string name="category_name_duplicate_error">A category with that name already exists.</string>
+    <string name="category_name_length_error">Use 24 characters or fewer.</string>
+    <string name="delete_category_title">Delete %1$s?</string>
+    <string name="delete_category_body">Apps in %1$s will move to Other or back to Automatic.</string>
+    <string name="delete">Delete</string>
 </resources>

@@ -1,4 +1,4 @@
-# Still — v1 user-facing copy deck
+# Done — v1 user-facing copy deck
 
 Status: **approved copy deck (2026-12-20).** English-only. Forbidden in
 user-facing copy: unrelated competitor brand names (checked case-insensitively
@@ -10,8 +10,8 @@ than hard-coded in composables. V2 additions/changes are in
 
 | Key / context | Copy |
 | --- | --- |
-| App / launcher label | `Still` |
-| Accessibility service label | `Still lock service` |
+| App / launcher label | `Done` |
+| Accessibility service label | `Done lock service` |
 | Accessibility service description | `Turns off the screen when you double-tap empty Home. Reads nothing, collects nothing.` |
 
 ## Home
@@ -29,8 +29,8 @@ than hard-coded in composables. V2 additions/changes are in
 | Home apps labels | Live launcher labels from selected installed apps (max 5, single-line ellipsized), no hard-coded copy |
 | Right shortcuts content descriptions | `Camera`, `Settings`, `Phone` for the default resolved apps; generic apps use their live label |
 | Drawer button content description | `Open app drawer` |
-| Lock unavailable one-time hint | `Enable Still lock service in Accessibility settings to double-tap lock.` |
-| Role lost dismissible hint | `Still is not your home app. Set it as default to use Home.` |
+| Lock unavailable one-time hint | `Enable Done lock service in Accessibility settings to double-tap lock.` |
+| Role lost dismissible hint | `Done is not your home app. Set it as default to use Home.` |
 
 No other Home copy in v1 (empty Home has no placeholder; long-press opens Setup).
 
@@ -58,13 +58,13 @@ use `Not set` / `Set`, `Not granted` / `Granted`, `Unavailable` consistently.
 | Privacy & credits (heading) | `Privacy & credits` |
 | Privacy text | `Only weather leaves the device: rounded approximate coordinates are sent to Open-Meteo to fetch the forecast; nothing else is transmitted or collected.` |
 | Weather attribution/link | `Weather data by Open-Meteo (CC-BY 4.0)` |
-| Usage-access manual fallback (when settings intent unavailable) | `Open Settings > Apps > Special app access > Usage access and allow Still.` |
+| Usage-access manual fallback (when settings intent unavailable) | `Open Settings > Apps > Special app access > Usage access and allow Done.` |
 | Location-services-off guidance | `Turn on Location in system settings, or leave weather off.` |
 | Lock service explanation (row secondary) | `Turns off the screen when you double-tap empty Home. Reads nothing, collects nothing.` |
 | Usage access explanation (row secondary) | `Reads your app usage on this device only to show today's screen time.` |
 | Weather location explanation (row secondary) | `Uses approximate location, rounded before sending, only to fetch the forecast.` |
 
-First-run behavior: Setup opens once on first launch when Still is not default;
+First-run behavior: Setup opens once on first launch when Done is not default;
 `Done` dismisses it and it never auto-opens again. Optional grants are never
 required to close Setup. Closing Setup returns to Home. Right shortcuts picker
 has no row in v1.
@@ -85,7 +85,7 @@ has no row in v1.
 | Context | Copy / behavior |
 | --- | --- |
 | Usage access settings intent unavailable | Open Setup with the manual fallback text above. |
-| Location permission rationale (before OS prompt) | `Allow approximate location so Still can show local weather. Rounded coordinates are sent to Open-Meteo; nothing else leaves your device.` |
+| Location permission rationale (before OS prompt) | `Allow approximate location so Done can show local weather. Rounded coordinates are sent to Open-Meteo; nothing else leaves your device.` |
 | Notification/status text | None in v1 (no foreground services, no notifications). |
 | Error toasts | None required in v1; placeholders/states cover failure. |
 

@@ -45,22 +45,32 @@ object AppPrefsCodec {
         }
     }
 
-    fun encodeCategories(overrides: Map<String, AppCategory>): String =
-        overrides.entries.joinToString(separator = ",", prefix = "{", postfix = "}") { (component, category) ->
-            "${MiniJson.quote(component)}:${MiniJson.quote(category.storageValue)}"
+    fun encodeCategories(overrides: Map<String, String>): String =
+        overrides.entries.joinToString(separator = ",", prefix = "{", postfix = "}") { (component, categoryId) ->
+            "${MiniJson.quote(component)}:${MiniJson.quote(categoryId)}"
         }
 
-    fun decodeCategories(raw: String?): Map<String, AppCategory> {
+    fun decodeCategories(raw: String?): Map<String, String> {
         if (raw.isNullOrBlank()) return emptyMap()
         return try {
             val obj = MiniJson.parse(raw.trim()) as? Map<*, *> ?: return emptyMap()
             obj.entries.mapNotNull { (key, value) ->
                 val component = key as? String ?: return@mapNotNull null
-                val category = AppCategory.fromStorage(value as? String) ?: return@mapNotNull null
-                if (component.isBlank()) null else component to category
+                val categoryId = (value as? String)?.trim()?.takeIf { it.isNotEmpty() }
+                    ?: return@mapNotNull null
+                if (component.isBlank()) null else component to categoryId
             }.toMap()
         } catch (_: Exception) {
             emptyMap()
         }
+    }
+
+    /** Schema v3 stored AppCategory.storageValue; those values are also the v4 built-in IDs. */
+    fun migrateV3CategoryOverrides(raw: String?): Map<String, String> {
+        val legacy = decodeCategories(raw)
+        return legacy.mapNotNull { (component, value) ->
+            val builtIn = AppCategory.fromStorage(value) ?: return@mapNotNull null
+            component to builtIn.storageValue
+        }.toMap()
     }
 }

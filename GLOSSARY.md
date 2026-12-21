@@ -1,4 +1,10 @@
-# Still — glossary
+# Done — glossary
+
+> Naming note (2026-12-21): the product name is **Done** (Done Launcher),
+> formerly Still. The code namespace/package stays
+> `io.github.hammer1900.still`; "Still" in this glossary refers to the same
+> app. User-facing copy was renamed Still → Done in `strings.xml` and the copy
+> decks; resource keys/code identifiers keep `still`.
 
 A minimalist, text-first Android home screen. Pure black background, white
 type, thin line icons. At-a-glance Home shows clock/date/battery, weather,
@@ -6,10 +12,15 @@ today's screen time, chosen Home apps as text and Right shortcuts as line
 icons, plus a Menu button. Double-tap on empty Home locks the screen.
 
 Status: **current product vocabulary (updated 2026-12-21).** v0.1 Core, the
-v0.2/v0.3 expansion, and v0.4 (gestures + Notes + unified Settings/search +
-drawer status bar) are implemented in source; device/emulator verification
-passes in `docs/state.md` remain pending before release. Copy decks live in
-`docs/strings.md` and `docs/strings-v2.md`.
+v0.2/v0.3 expansion, v0.4 (gestures + Notes + unified Settings/search +
+drawer status bar), the 2026-12-21 floating-card workflow (schema v4) and the
+2026-12-21 schema v5 round (drawer chips restored / List hidden, Home &
+shortcut action cards, global drag reorder + accessibility actions, category
+editor and per-category app order, members-first Category apps, auto-keyboard
+IME fix, shared floating-card/field/checkbox/alignment-tile consistency) are
+implemented in source; device/emulator verification passes in `docs/state.md`
+remain pending before release. Copy decks live in `docs/strings.md` and
+`docs/strings-v2.md`.
 
 ## Language
 
@@ -72,31 +83,58 @@ granted the screen-time tap is a no-op (the weather tap behaves as above).
 **Home apps**
 Ordered, user-chosen subset of installed personal-profile launcher apps shown
 as plain white text labels, max 5, single-line ellipsized, with the full label
-in `contentDescription`. Tapping launches. First-run seed Phone and Messages if
-resolvable. Edited in Settings › Apps › Home apps with ordered
-checklist/up-down controls; uninstalled/disabled apps removed automatically;
-zero renders nothing and background gestures still work. Labels show custom
-**Rename** labels when set. Home and drawer rows share a 22sp/28sp label and
-minimum 56dp row pitch with 12dp vertical padding (interim tokens, grows with
-font scale; 48dp minimum target always holds).
+in `contentDescription`. Tapping launches; long-press opens the Home app action
+card (Remove from Home / Replace app / Change order / Cancel) in all
+alignments. First-run seed Phone and Messages if resolvable. Edited in
+Settings › Apps › Home apps: selected rows reorder with the shared ≡ drag grip
+(accessibility Move up/Move down actions; no visible arrows); tapping a
+selected name still removes it; Done saves the local selection/order and Back
+discards it. Uninstalled/disabled apps removed automatically; zero renders
+nothing and background gestures still work. Labels show custom **Rename**
+labels when set. Home and drawer rows share a 22sp/28sp label and minimum 56dp
+row pitch with 12dp vertical padding (interim tokens, grows with font scale;
+48dp minimum target always holds).
 
 **Right shortcuts**
-Up to three user-chosen apps as thin white line icons (default Camera,
+Up to four user-chosen apps as thin white line icons (default Camera,
 Settings, Phone resolved via standard intents), always followed by the fixed
 **Menu button**. Opened from Settings › Layout › **Right shortcuts** row;
 the pushed **Right shortcuts** screen manages add/remove/reorder of non-hidden
-personal-profile launcher apps; unresolved/uninstalled slots drop and the rail
-shrinks while Menu stays anchored. Rail slots match the 56dp Home app-row
-pitch with the glyph centred, so bottom-aligned shortcuts centre on app rows
-at default font size (rows grow with font scale; slots stay 56dp). Row summary `%1$d selected` or `None
-selected`. Built-in monochrome line glyphs exist for camera, settings, phone,
-menu and weather families; other apps use a generic glyph. Icons are fixed-dp
-(not font-scaled).
+personal-profile launcher apps. Rows reorder with the shared ≡ drag grip plus
+accessibility Move up/Move down actions (no visible arrows); × removes; tapping
+a row glyph (≥48dp target, `Choose icon for %1$s`) opens the chosen icon
+picker. Long-press a shortcut glyph on Home opens the shortcut action card
+(Remove shortcut / Replace shortcut / Choose icon / Change order / Cancel);
+Remove deletes only that shortcut, Replace opens the one-slot picker as an App
+shortcut (always clearing any icon override), Choose icon pushes the
+full-screen `Choose icon` picker, Change order swaps the card in place to a
+drag-grip list saved on drop. The picker offers `Default` plus a closed set of
+16 bundled monochrome Phosphor Light glyphs with its own normalized
+`Search icons` filter, `Default` first; selection = white 48dp circle + black
+glyph + Ink Medium label, 4-column grid at 360dp with list fallback at
+fontScale ≥1.5 or width <340dp. A choice is a presentation-only optional
+`icon` token stored on the slot (never changes kind/component/action; failed
+tokens resolve to the slot's default glyph at render); `Default` omits it and
+restores the built-in or generic glyph. Built-in slots can be overridden;
+an app shortcut with no override uses the generic glyph unless the user
+assigns one from the bundled glyph set. Built-in Camera/Settings/Phone slots
+replaced or removed cannot be restored as built-ins through the picker
+(Add/Replace pickers stay apps-only; the icon picker is a separate
+glyph-only picker and never changes a slot's kind). Replace clears the
+override, new slots start at Default, reorder preserves it, and
+remove/uninstall drops it with the slot. Unresolved/uninstalled slots drop and
+the rail shrinks while Menu stays anchored. Rail slots match the 56dp Home
+app-row pitch with the glyph centred, so bottom-aligned shortcuts centre on
+app rows at default font size (rows grow with font scale; slots stay 56dp).
+Row summary `%1$d selected` or `None selected`. Built-in monochrome line glyphs
+exist for camera, settings, phone, menu and weather families; icons are
+fixed-dp (not font-scaled). Picker contents stay out of Settings search.
 
 **Menu button**
 The bottom-right circle-ellipsis shortcut (accessibility label `Open menu`)
 that opens the unified **Settings** screen directly. It is not a drawer
-button; the drawer opens by swipe-up on empty Home only.
+button; the drawer opens by swipe-up on empty Home only. Long-press on Menu is
+a no-op; Menu is never part of shortcut action cards or reordering.
 
 **Settings**
 Single full-screen grouped settings surface opened by the Menu button and by
@@ -114,7 +152,9 @@ without changing values directly; returning from a pushed screen keeps the
 query. Groups: **Layout** (Home alignment, Right shortcuts), **Appearance**
 (Font family, Font size, Wallpaper, Status bar), **Gestures** (Swipe left,
 Swipe right, Double-tap lock status/enable), **Apps** (Home apps, Hidden
-apps, Auto-launch single match), **Permissions & setup** (Default launcher, Usage access, Weather
+apps, Category view, Edit categories, Auto keyboard, Auto-launch single
+match — the three drawer rows implemented 2026-12-21),
+**Permissions & setup** (Default launcher, Usage access, Weather
 location), **Privacy & credits** (privacy text, external-links notice, Open-Meteo attribution,
 Poppins OFL notice, Read font licence, GPL notice, `Star the repo on GitHub`,
 `Send feedback` and `Say thanks` mail links, minimal version; privacy
@@ -131,7 +171,9 @@ always-on status/enable, no Off toggle. Paths use `Settings > ...`.
 **Home alignment**
 Left / Center / Right layout variant selected in Settings › Layout (default
 Left). Simple monochrome selector with a truthful live preview rendering
-Still's real regions/caps/glyphs; empty regions omitted.
+Still's real regions/caps/glyphs; empty regions omitted. Preview tiles use the
+24dp `#111111` grouped surface with a subtle white tint when selected (no
+hairline outline).
 
 **Fonts**
 Font family choice System default / Poppins; font size presets `0.8x`–`1.4x`
@@ -148,8 +190,23 @@ exit 160 ms / drawer 320 ms with emphasized cubic easing, respecting the
 system animation scale. Screen navigation uses animated shared-axis/vertical
 transitions (drawer slides up with live drag pull, sub-screens slide
 horizontally, Home/Settings fade+rise); drawers, chips, status switch and the
-app action sheet animate color/fade/scale; all clickable surfaces show press
+app action card animate color/fade/scale; all clickable surfaces show press
 feedback. No new motion dependency.
+
+**Surface & shape tokens**
+Consistency system (2026-12-21): radii 28dp floating card, 24dp grouped
+container, 16dp field/lifted row, 50% pill/circular button, 5dp selection
+checkbox. Surfaces on pure black: `#111111` card/grouped container, `#141414`
+search, `#1E1E1E` field/lifted row, `#FFFFFF1A` tonal button. Scrim is black at
+72%. Hairlines appear only on search rules, list dividers and field outlines,
+never around cards or dialogs. `FloatingCardDialog` is the single shared
+floating card (28dp, `#111111`, no border, fade+scale StillMotion, window-side
+status-bar hiding when Status bar is hidden; non-IME cards use system-bar +
+display-cutout insets/adjustNothing, inline rename is IME-aware). Choice,
+Confirm, Notes options/overflow/Edit note, drawer/app/shortcut action cards and
+drawer settings all use it; fields share 16dp `#1E1E1E` + 1dp `#FFFFFF2E`
+outline (inline app rename, category rename, Notes edit); checkboxes share
+18dp/5dp radius/1.5dp Ink stroke (Home apps picker, Category apps, Notes).
 
 **Status bar**
 Hidden on every Still screen by default; toggle in Settings › Appearance
@@ -175,44 +232,127 @@ opaque black regardless. No upgrade prompt (v0.1.0 unreleased).
 **App drawer**
 Full-screen searchable text list of personal-profile MAIN/LAUNCHER apps
 excluding Still, opened by swiping up on empty Home only. Search field at top
-with hairline rule under it (auto-focus/keyboard preserved, query clears on
-close), locale-aware alphabetical list using the shared 56dp-minimum app row
-token (22sp/28sp label, contiguous rows),
+with hairline rule under it (auto-focus/keyboard per **Auto keyboard**, query
+clears on close), locale-aware alphabetical list using the shared 56dp-minimum
+app row token (22sp/28sp label, contiguous rows),
 case/diacritic-insensitive substring matching across all apps regardless of
-active category chip; tap launches; Enter/IME launches only when exactly one
+category view; tap launches; Enter/IME launches only when exactly one
 exact displayed/custom/original match exists; zero results `No apps`; Back/
-predictive back closes. Category chips sit above the list; long-press opens the
-app action sheet. When **Auto-launch single match** is on (Settings › Apps,
-default on), search narrowing to exactly one partial match auto-launches it
-after a 350 ms pause (continued typing cancels; multiple matches never
-launch); off restores tap/Enter-only. Open drawer dialogs suppress it.
+predictive back closes. A ⋮ `Drawer settings` button sits at the right of the search row and opens
+the drawer settings card; **Category view** Chips (default) or None (List is
+hidden/legacy only). Chips (2026-12-21 round): horizontal full-bleed row after
+the search hairline, starting 20dp from the left and clipping at the right
+screen edge, 8dp gaps, content-sized pills max 132dp single-line ellipsized,
+unselected `#1E1E1E` tonal pills, selected white pill/black text, 48dp touch
+targets; `All apps` fixed first, then non-empty categories in Categories editor
+order. Selecting a chip filters the list to that category in its manual app
+order, clears any search query, and is session-only (resets to All apps on
+open; if the category becomes empty/deleted the drawer falls back to All
+apps); None hides the chips row. Long-press opens the app action card. When
+**Auto-launch single match** is on (Settings › Apps, default on), search
+narrowing to exactly one partial match auto-launches it after a 350 ms pause
+(continued typing cancels; multiple matches never launch); off restores
+tap/Enter-only. Search always covers all apps regardless of chip/view (filter
+ignored while query is non-empty). Opening a card/chip cancels a pending
+auto-launch; dismissal never re-arms it until the query changes again.
 
 **App categories**
-Drawer-only chips `All apps`, `Games`, `Social`, `Productivity`, `Media`,
-`Other` (fixed order; empty hidden). Selected chip is a white filled pill with
-black text, animated; unselected chips are muted text; 48dp touch height. Auto placement maps Android
-`ApplicationInfo.category` (API 26+) to buckets; no language/Chinese chip; no
-label/package heuristics in v2.0 (evaluate then add own documented table only
-if approved). Manual per-component override with `Automatic` reset; cleaned on
-uninstall/package change.
+Built-in categories `Games`, `Social`, `Productivity`, `Media`, `Other` plus
+user-created custom categories (implemented 2026-12-21;
+schema v4 stores stable category IDs — built-ins keep theirs, renaming is
+display-only; schema v5 adds `category_app_orders`). Auto placement maps Android `ApplicationInfo.category`
+(API 26+) to built-in IDs; no language/Chinese chip; no label/package
+heuristics in v2.0 (evaluate then add own documented table only if approved).
+Manual per-component override stores a category ID, with `Automatic` reset;
+cleaned on uninstall/package change and when its category is deleted.
+`Other` is the undeletable, unrenamable, un-reorderable fallback and always
+last. Editor order is user-defined via the drag grip (built-ins and custom
+categories may interleave); new categories insert immediately before Other;
+that order drives chips and any legacy List decoding (List UI hidden). Each
+category also has an optional manual app order stored in schema v5
+`category_app_orders` (component IDs): effective order = stored order for
+current visible members + remaining members A–Z by displayed label; hidden
+members stay stored and regain their position on unhide; uninstall prunes;
+membership removal prunes; adding/override moves append when an order exists;
+rename changes display only and never changes manual position; delete removes
+the entry; Other order is allowed. Category apps opens on two pills:
+`In <category> (count)` (default for non-empty categories; count is total
+non-hidden members) and `All apps (count)`; search filters the current view;
+removing the last member auto-switches to All apps; Other member rows are
+informational (fallback cannot be removed; drag reorder still allowed) while
+other categories keep removal semantics (manual override → Automatic when
+that leaves the category, otherwise → Other; automatic member → Other;
+non-member → this category); member rows drag-reorder with the shared grip;
+no Done.
+
+**Category view**
+Drawer organisation setting, only `Chips` (default) or `None` (schema v5;
+List is a hidden legacy stored value that decodes/renders as Chips). Chips =
+horizontal chip row (`All apps` + non-empty categories in editor order) above
+a flat A–Z list or the selected category's manual order. None = one flat A–Z
+list by display label and no chips row. Search always covers all apps
+regardless of view/chip and ignores the selected chip while non-empty. Set in
+the ⋮ drawer settings card (Chips/None pills, applies immediately) and
+mirrored in Settings › Apps (Chips/None ChoiceDialog).
+
+**Auto keyboard**
+Drawer setting (default on; implemented 2026-12-21). On =
+the keyboard opens (search field focused) as soon as the drawer opens, as
+today. Off = the drawer opens as a browsable list with no keyboard; tapping
+the search field focuses it normally. Opening the app action card or drawer
+settings card clears search focus and hides the IME; these cards use
+system-bar + display-cutout insets only (no IME) so they stay centred while the
+keyboard dismisses (no recenter jerk). Query text is preserved; dismissing a
+card never refocuses the search field or re-shows the IME even with Auto
+keyboard on; Back closes only the card and leaves the drawer open. Inline
+rename is the only IME-aware card state (centres above the keyboard). Set in
+the ⋮ drawer settings card and mirrored in Settings › Apps beside Auto-launch
+single match (which is unaffected).
 
 **Rename**
 Custom launcher label per component, displayed everywhere in Still (drawer,
 search results, Home apps, Right shortcuts screen/pickers, gesture rows, Hidden apps
-restore, accessibility labels). Search matches both custom and original
+restore, accessibility labels). Renaming changes display only: manual category
+order is component-keyed and never changes position; alphabetical tails use
+the drawer's locale-aware collator. Search matches both custom and original
 installed labels and results display the custom label; sorting uses displayed
 label. Trimmed; blank/whitespace resets to original; ~40-char cap with signed
-error; `Reset name` in the action sheet. Exact IME/Enter match launches only
-when exactly one app matches across custom/original names.
+error; `Reset name` inside the app action card's inline rename. Exact
+IME/Enter match launches only when exactly one app matches across
+custom/original names. Implemented 2026-12-21: rename
+happens inline in the app action card — tap the pencil and the card swaps to
+the field in place; the separate Rename dialog is deleted. Category names
+rename the same way, inline in the category apps screen header; blank,
+duplicate and >24-char names show inline errors.
 
-**App action sheet**
-Long-press an app row in the drawer to show, in order: `Hide app`,
-`Change category`, `Uninstall`, with `Cancel` separated below. The app name is
-a 22sp heading with a pencil icon button at the far right (content description
-`Rename`) that opens the Rename dialog; there is no Rename action row.
-Text-first monochrome centered dialog (not a bottom sheet); rows are minimum
-56dp high with press feedback, scroll when height is constrained, and animate
-in/out with fade+scale (StillMotion, reduced-motion respected).
+**App action card** (formerly app action sheet)
+Long-press an app row in the drawer to show a centred floating tonal card
+(`#111111`, 28dp radius, no border or hairlines, dim scrim, fade+scale
+StillMotion) with, in order: `Hide app`, `Change category`, `Uninstall`, and
+muted `Cancel` below spaced, not ruled, rows are minimum 56dp high with press
+feedback and scroll when height is constrained. The app name is a heading
+with a circular tonal pencil button at the far right (content description
+`Rename`, ≥48dp target) that swaps the card to inline rename; there is no
+Rename action row and no separate Rename dialog. Implemented 2026-12-21,
+superseding the former centred square
+hairline-bordered dialog.
+
+**Home action cards**
+Long-press a Home app row (all alignments) or a Right shortcut glyph opens a
+centred floating card using the same shared `FloatingCardDialog` surface/motion
+as the drawer action card. Home app card: Remove from Home (placement-only; no
+confirmation; app stays installed/visible elsewhere and does not trigger the
+Hidden-apps warning), Replace app (pushes shared picker titled `Replace app`),
+Change order (shown only with 2+ items; swaps the card in place to a drag-grip
+list where the top is first on Home), muted Cancel. Shortcut card has Remove
+shortcut / Replace shortcut / Choose icon / Change order (2+ shortcuts);
+Choose icon only opens the glyph picker. Replace picker is
+single-tap, excludes hidden apps and apps/current slots already in use,
+revalidates at commit, preserves the slot index and returns Home; Back returns
+unchanged. Reorder rows use the shared ≡ grip, lifted `#1E1E1E`/16dp; order
+saves on drop and Done/Back/scrim close without reverting completed drops
+(mid-drag cancel cancels the pending drop). Empty-Home long-press still opens
+Settings; Home app/shortcut rows consume long-press so it never doubles.
 
 **Hidden apps**
 Apps hidden from everywhere in Still (drawer, search, Home apps, shortcuts,
@@ -223,7 +363,10 @@ shortcuts shows a confirmation before hiding; confirmed hide removes those
 placements and sets affected swipes to `Off` immediately (restoring later
 never reassigns). Uninstalled/unresolvable targets silently reset assigned
 swipes to `Off`; no `Not available` state. Clean labels/hidden/category/Home/
-shortcut/gesture references on uninstall/package removal.
+shortcut/gesture references on uninstall/package removal. Hidden apps remain in
+store inside `category_app_orders` and regain their stored position on restore
+(order is not a placement; the never-reassign swipe rule is unaffected);
+categories with only hidden members count as empty for chips/pills.
 
 **Uninstall**
 System confirmation flow opened from the action sheet (`ACTION_DELETE`,
@@ -237,8 +380,9 @@ through the **Lock service**, API 28+). Always on (no Off toggle). Empty Home
 means background outside app/shortcut/region touch targets and system-bar
 insets; gaps between labels count as empty. System double-tap/long-press
 timeouts; single tap on empty is a no-op; completed double-tap cancels pending
-long-press/swipe. Must not fire from app labels/shortcuts or while any screen
-(Drawer, Settings/Setup, Notes, pickers, sheets, dialogs) is open.
+long-press/swipe. Must not fire from app/shortcut labels or while any screen
+(Drawer, Settings/Setup, Notes, pickers, sheets, action/replace cards, dialogs)
+is open.
 Unavailable/failed → one-time hint + Settings lock row.
 
 **Lock service**
@@ -254,10 +398,12 @@ On empty Home only, swipe-left and swipe-right each configurable to `Off`,
 schema v3 creation/migration and are stored explicitly: left = `Notes`; right
 = Camera if the existing package-visibility-safe resolver returns a component
 among current non-hidden launcher apps, else `Off`; explicit `Off` never
-re-defaults. Swipe-up still opens the drawer. Precedence: system edge gestures
+re-defaults. Swipe-up still opens the drawer. Precedence on empty Home: system edge gestures
 > swipe-up drawer > horizontal swipes > double-tap lock > long-press Settings;
+Home app/shortcut rows consume tap/long-press (their action cards open
+instead), and home pointer handlers only apply to empty background;
 axis-locked threshold, diagonals resolved by initial direction; never fires
-while IME/overlays/pickers/sheets/Notes/Settings/Drawer are open. Hidden/
+while IME/overlays/pickers/sheets/cards/Notes/Settings/Drawer are open. Hidden/
 uninstalled/disabled target resets assigned swipe(s) to `Off`; no `Not
 available` row or copy; picker lists non-hidden installed apps only. Hiding an
 assigned app warns before hiding and turns affected swipes Off; when neither
@@ -267,7 +413,9 @@ Per-alignment hit regions documented.
 **Notes**
 Built-in local text notes opened only by swipe target (default left); helper
 shown in Gestures if neither swipe targets Notes. UI name `Notes`; monochrome
-Still style; original copy. Separate app-private file `filesDir/notes.json`
+Still style; original copy; dialogs/options/overflow/Edit note use the shared
+floating card, Edit note field is 16dp `#1E1E1E` with hairline outline and
+selection uses the shared 5dp-radius checkbox. Separate app-private file `filesDir/notes.json`
 (versioned UTF-8 JSON envelope, not settings DataStore), single serialized
 writer, temp write + fsync + atomic rename, caps 500 notes × 2,000 Unicode
 code points (newlines count); no Room, backup, export or sync; zero-byte/

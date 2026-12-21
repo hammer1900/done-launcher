@@ -1,15 +1,54 @@
-# Still — state & decision record
+# Done — state & decision record
 
 Last updated: 2026-12-21. Current source stage: v0.4 implemented in source
 (v0.2 + v0.3 + v0.4) plus the 2026-12-21 polish/fix passes (shared app-row
 tokens, Home top block, charging indicator, drawer header/pill, app action
 sheet with pencil rename, Atlas Settings then superseded by 05 · Orion,
 motion system, Privacy & credits links, Home clock/date/weather taps,
-drawer lone-match auto-launch, Home rail pitch + display-cutout fixes); not
-released. Green gate passed on 2026-12-21:
-42 JVM tests, lint 0 errors / 8 warnings, debug APK assembled. Device/emulator
+drawer lone-match auto-launch, Home rail pitch + display-cutout fixes), the
+2026-12-21 floating-card workflow (app action card + inline rename, drawer ⋮
+settings card, custom categories + Categories/Category apps screens) and the
+2026-12-21 schema v5 round after two grills (drawer chips restored as default
+with List hidden/legacy, Home app & shortcut action cards + shared Replace
+picker, global drag-grip reorder with accessibility Move up/Move down, manual
+category order and per-category app order, members-first Category apps,
+auto-keyboard IME/card jerk fix, shared floating-card/field/checkbox/alignment
+consistency pass), the 2026-12-21 shortcut icon picker round (searchable
+`Choose icon` picker for Right shortcuts, optional per-slot icon token,
+16-glyph Phosphor Light set, 4-shortcut cap) implemented in source; not
+released. Green gate passed on 2026-12-21: 62 JVM tests, lint 0 errors / 8
+warnings, debug APK assembled. Device/emulator
 verification passes listed in section 8 remain pending (baseline debt) before
-any release/tag/store record.
+any release/tag/store record; the 2026-12-21 floating-card 320dp/200% check
+and API 35 schema v5 checks are recorded under the decisions below
+(screenshots in `docs/design/verification-2026-12-21/` and
+`docs/design/verification-next-2026-12-21/`).
+
+## Decision — product name is Done; shipping begins under active development (2026-12-21)
+
+Owner direction after a naming review: the app's product name changes from
+**Still** to **Done** (referred to as **Done Launcher** in listings/README).
+The name must be immediately understandable with no lookup: unlock, do the
+thing you came for, done — the launcher gets out of the way instead of
+becoming a place to linger. Rejected directions were aesthetic/jargon names
+that need a Google search first (e.g. Austere, Quoin, Offset, Proof, Staid)
+and names already used by current launchers (Still, Slate, Plain, Clear, Just,
+Next, Glyph, Margin, etc.).
+
+- **Scope of the rename now:** the code namespace, `applicationId` and
+  existing repository slug remain `io.github.hammer1900.still` (changing them
+  would break release/signing continuity and is a separate decision).
+  User-facing source strings (`app_name`, hints/messages, mail subjects,
+  licence and version lines) and the copy decks were renamed Still → Done on
+  2026-12-21; internal resource keys (`still_licence`, `still_version`) and
+  code identifiers keep the old name. App icon/logo redesign is still to come
+  (name is final; artwork pending).
+- **Shipping stance:** shipping starts now from current source while the app
+  is clearly presented as **under active development**, with frequent updates
+  until the owner is satisfied. The listing/README/description must say so
+  plainly. The feature set is considered near-complete; remaining work is
+  bug fixes, flaws and polish — no feature bloat will be added. Known release
+  verification debt in this file still applies before a tag/store record.
 
 ## Decision — status bar on all screens + Phosphor shortcut icons (2026-12-21)
 
@@ -622,3 +661,425 @@ Owner-reported on device, fixed same day:
 - Verified: green gate + API 35 emulator (rail centres match row
   centres; Settings renders 05). On-device punch-hole pass remains
   pending alongside the other phone passes above.
+
+## Decision — Floating cards, inline rename, drawer settings & custom categories (2026-12-21)
+
+Owner reviewed a FigCraft workflow (current centred dialog, a bottom-sheet
+direction, and a floating-card direction, across the app menu, drawer,
+drawer settings, category editor and category-apps screens) and **locked
+the floating-card direction**, including the card versions of inline
+rename and drawer settings. This supersedes both (1) the centred square
+hairline-bordered dialog kept for the long-press action sheet in the
+2026-12-21 polish pass and (2) the same-day "keep straight, no Pro
+clutter" ruling against a drawer settings submenu, category view modes
+and an auto-keyboard toggle. The owner explicitly reverses both.
+
+Locked workflow — source of truth `docs/design/action-sheet-redesign.figcraft`
+(frames C, D, F, G, H, I, J, K) plus the exported screens in
+`docs/design/workflow-card/01`–`08`. Clean-room: behaviour was observed
+from owner-supplied screenshots of a reference launcher; no code, assets,
+icons or copy were taken from it. All layout/copy below is Still's own.
+
+- **App action card**: long-press a drawer app → centred floating tonal
+  card (`#111111`, 28dp radius, no border/hairlines, dim scrim,
+  StillMotion fade+scale). App name (Medium) with a circular tonal pencil
+  button at top right (`Rename`, ≥48dp target); rows `Hide app`,
+  `Change category`, `Uninstall` (≥56dp); `Cancel` muted last. No drag
+  handle — it is a card, not a sheet.
+- **Inline rename (app)**: tap the pencil → the same card swaps in place
+  to the rename field (no second dialog; `RenameAppDialog` is deleted on
+  implementation). Field label `App name`, helper and original-name hint
+  as before; `Reset name` only when a custom name exists; blank resets;
+  >40 chars shows the existing inline error; `Cancel` discards and stays
+  in the card; `Save` is a white pill. The card centres in the space
+  above the IME so the keyboard never covers the field.
+- **Drawer entry**: category chips row is deleted. A ⋮ button (48dp,
+  `Drawer settings`) sits at the right of the search row, hairline
+  spanning the full row.
+- **Drawer settings card**: title `Drawer`; `Category view` as two pills
+  (**None** / **List**; selected = white pill/black text — pill tap
+  applies immediately and closes); `Edit categories` row (value =
+  category count) pushing the editor; `Auto keyboard` switch with
+  explanation; `Cancel`. The same three settings are mirrored in
+  Settings › Apps (Category view value row, Edit categories row, Auto
+  keyboard switch beside Auto-launch single match) sharing one state and
+  searchable there.
+- **Category view**: only **None** (one flat A–Z list by display label,
+  default) and **List** (same list grouped under small-caps category
+  headings; editor order; empty categories hidden). No Tabs/chips/filter.
+  Search always covers all apps regardless of view.
+- **Edit categories**: pushed screen; back + `Categories` title + `+`
+  circular button (`New category`); helper line; rows are name + app
+  count + chevron with **no per-row pencil** — tap a row to manage it.
+  `+` / `+ New category` creates a category and opens its apps screen in
+  rename mode.
+- **Category apps**: back + category-name title + pencil button (absent
+  for `Other`); live count; removal-semantics helper; ruled
+  Search apps field; alphabetical non-hidden apps with the existing
+  Home-apps-picker square checkbox (`✓` = in category). Muted right-hand
+  word = a non-member's current category. Toggles apply immediately, no
+  Done. Removal semantics: manual member → override cleared (back to
+  Automatic); automatic member → override set to `Other`; non-member →
+  override set to this category.
+- **Category rename/delete**: the H pencil turns the title into a field
+  in place (Delete / Cancel / Save pill; app list paused/dimmed; Back or
+  Cancel discards). Delete on a non-empty category confirms once and
+  clears/move its apps as above; an empty category deletes immediately.
+  `Other` cannot be renamed or deleted — it is the undeletable fallback.
+- **Custom categories (data)**: categories get stable IDs. Built-ins
+  (Games, Social, Productivity, Media, Other) keep their IDs — renaming
+  is display-only. Android auto-mapping points at built-in IDs; per-app
+  overrides store a category ID; Change category lists Automatic + all
+  categories in editor order. Requires schema v3 → v4 migration
+  (v3 override storage values map to built-in IDs; Automatic unchanged),
+  codec + migration tests, and a `docs/v2-persistence.md` update at
+  implementation time. Name rules locked: trimmed, non-blank, unique
+  (case/diacritic-insensitive), ≤24 chars — errors inline (copy deck).
+- **Auto keyboard**: new `drawerAutoKeyboard`, default on (preserves
+  today's auto-open). Off = no focus/keyboard on drawer open; tapping the
+  search field focuses normally. Auto-launch behaviour unchanged.
+
+Status: **implemented in source 2026-12-21.** Implemented in the locked
+order:
+
+1. **App action card + inline rename** (`DrawerDialogs.kt`, `DrawerScreen.kt`):
+   floating `#111111` 28dp-radius tonal card (no border/hairlines, dim scrim,
+   StillMotion fade+scale), app name + ≥48dp circular tonal pencil button
+   (`Rename`), 56dp-min `Hide app` / `Change category` / `Uninstall` rows and
+   muted `Cancel`. Pencil swaps the same card to inline rename in place
+   (field, helper, original-name hint, `Reset name` only with custom label,
+   Cancel discards in place, white `Save` pill, blank resets, >40 inline
+   error). Card window is edge-to-edge/IME-aware and centres above the IME;
+   floating dialogs hide the status bar window-side when the setting is
+   hidden. `RenameAppDialog`
+   and its route/state were deleted. Choice options scroll in `ChoiceDialog`
+   so Change category scrolls with many custom categories.
+2. **Drawer entry + settings** (`DrawerScreen.kt`, `DrawerDialogs.kt`,
+   `LauncherSettingsScreen.kt`, `LauncherController.kt`): category chips row
+   deleted; 48dp ⋮ (`Drawer settings`) at right of search row with full-width
+   hairline. Drawer settings card has `Drawer`, None/List pills (apply
+   immediately + close), Edit categories row with count, Auto keyboard switch
+   + explanation, Cancel. Category view None (flat A–Z default) / List
+   (small-caps headings in editor order, empty hidden); search always covers
+   all apps. Auto keyboard setting persisted, default ON; OFF skips initial
+   focus/keyboard while tap-to-search still works; auto-launch unchanged.
+   Mirrored in Settings › Apps (Category view selector, Edit categories,
+   Auto keyboard switch) and added to the closed Settings search registry
+   (and copy-deck keyword table). Lazy list resets to top on view change.
+3. **Custom categories / schema v4** (`Models.kt`, `CategoryCodec.kt`,
+   `CategoryLogic.kt`, `AppPrefsCodec.kt`, `SettingsStore.kt`,
+   `LauncherController.kt`, `CategoriesScreen.kt`, `StillApp.kt`): stable
+   category IDs (`games/social/productivity/media/other`, custom
+   `custom-<uuid>`), built-ins renameable/deletable display-wise, Other
+   undeletable/unrenamable fallback; overrides store IDs; v3 values map to
+   built-in IDs (Automatic unchanged); package/delete cleanup; schema v4 keys
+   `categories`, `drawer_category_view`, `drawer_auto_keyboard`. Categories
+   screen: back + title + `+` button, helper, rows name/count/chevron (no
+   per-row pencil), `+ New category`; tap row opens Category apps. New
+   category is an unsaved draft opened in rename mode with no Delete;
+   Save persists before Other, Cancel/Back discards. Category apps: title,
+   pencil absent for Other, live count, removal helper, ruled Search apps,
+   alphabetical non-hidden apps with Home-apps-picker square checkbox (`✓` =
+   member), muted current-category word for non-members; toggles immediate
+   (manual member → clear override/Automatic; automatic member → override
+   Other; non-member → override this); no Done. Inline category rename/
+   delete: field in place, list dimmed/paused, Back/Cancel discards, Delete/
+   Cancel/Save (stacked at large font scale), inline blank/duplicate/
+   >24-char errors, non-empty delete confirms once and returns to Categories,
+   empty deletes immediately. Docs updated: `docs/v2-persistence.md` schema
+   v4 contract, `docs/strings-v2.md` copy + keyword rows + sign-off tick,
+   `GLOSSARY.md`, `AGENTS.md`.
+
+### Verification (2026-12-21)
+
+- **Green gate:** `./gradlew --no-daemon testDebugUnitTest lintDebug
+  assembleDebug` — BUILD SUCCESSFUL; **51 JVM tests, 0 failures**; lint
+  **0 errors / 8 warnings** (same existing dependency/plurals warnings);
+  debug APK assembled.
+- **New/updated JVM tests:** `CategoriesDataTest` (category codec round-trip,
+  malformed/empty/missing Other/duplicate id+name rejection, custom override
+  IDs, v3→v4 override migration, schema/defaults incl. Auto keyboard true and
+  Category view None, delete fallback semantics for custom and built-in IDs,
+  membership toggle semantics, List grouping/editor order/empty hidden,
+  app-label blank reset/40-char cap, category 24-char/blank/case+diacritic
+  duplicate rules); `V3DataTest` updated for ID-string overrides.
+- **Emulator visual check (320dp, 200% font):** AVD `u35` (API 35, default
+  `x86_64` image, `-gpu software -no-window`), debug APK, `wm size
+  840x1600` + density 420 (= 320dp width), `font_scale 2.0`. Cropped to the
+  app window (status/nav bars removed) in
+  `docs/design/verification-2026-12-21/`: `01-app-card.png`,
+  `02-app-card-rename.png` (Gboard visible, card above IME),
+  `03-drawer-settings-card.png`, `04-categories.png`,
+  `05-category-apps.png`, `06-category-rename.png`. Checked visible layout,
+  touch targets, #111 28dp card/no hairline, status bar hidden (including
+  dialog windows), IME not covering rename field, and adaptive reflow at
+  200% (stacked Categories/Category apps headers and action rows). At
+  320dp/200% the inline rename card scrolls internally when content exceeds
+  space above the IME (field stays visible; action row reachable by scroll) —
+  verified scroll/layout bounds, not a pixel-perfect claim at default font.
+- **Emulator interaction checks (same AVD):** long-press → card; pencil →
+  inline rename field focused + keyboard; drawer ⋮ card pills toggle view
+  (List shows small-caps `OTHER` heading, None returns flat and scroll resets);
+  create custom category draft (no Delete) → Save adds before Other;
+  add/remove member toggles live count and returns Automatic; non-empty
+  delete shows one confirmation then returns to Categories; Auto keyboard
+  off → reopening drawer keeps `mInputShown=false` and search
+  `focused=false`. Update-over-existing-session data (pre-v4 prefs without
+  `categories`; home apps, gestures, auto-launch kept) migrated and wrote
+  schema v4 state on launch; this was session data, not the signed-release
+  seeded fixture matrix.
+- **Not verified / remaining debt:** no physical phone pass (TECNO/OEM
+  keyboard IME resize/pan, gesture-nav conflicts, hardware legibility, touch
+  feel remain phone-only baseline debt); no TalkBack/accessibility pass and
+  no accessibility claims; no API 26/33/36 signed-release smoke, 800dp
+  landscape/rotation, 1.0-font recapture, release-build corrupt/empty/
+  read-only storage fixtures, or refreshed store screenshots; Poppins-
+  selected and default-360dp visual captures were not re-run in this pass.
+  Release/tag/store record not created (not requested).
+
+## Explored, not locked — next design round (2026-12-21)
+
+Owner asked to change the next set of screen designs before implementation:
+bring back the drawer chip view (List view kept in code but disabled for
+now), fix the chip row so ~3 full chips + half of the 4th are visible and
+swipeable (reference: Pro Launcher), add a Home-app long-press card (Remove
+from Home / Replace app / Change order), add the same three actions for
+Right shortcuts, replace arrow reorder controls globally with drag grips,
+add category reorder in the Categories editor, make category app removal
+practical (members-first view), remove the Auto-keyboard + action-card
+jerk when the keyboard hides, and fix remaining sharp/hairline corners for
+visual consistency.
+
+Designs produced only — **no source, string, persistence or navigation
+changes**. Source: page 2 of `docs/design/action-sheet-redesign.figcraft`
+(“Next — chips, home actions, reorder, consistency”); exported PNGs in
+`docs/design/workflow-next/01`–`14`; full notes and open questions in
+`docs/design/workflow-next.md`. Recommended Home reorder = card swaps in
+place to a drag-grip list (N4); in-place Home reorder (N5) drawn as the
+alternative and not recommended due to alignment/gesture/font-scale
+conflicts. Consistency pass defines tokens (28/24/16/50%/5dp radii,
+`#111111`/`#141414`/`#1E1E1E`/`#FFFFFF1A` surfaces, hairlines only for
+search rules, list dividers and field outlines) and moves Choice, Confirm,
+Notes dialogs, fields, checkboxes and alignment tiles onto them. Status:
+awaiting owner lock on the open questions before implementation; no code
+is authorised by this entry yet.
+
+## Decision — next round implementation after two grills (2026-12-21)
+
+Owner confirmed: N4 card-swap reorder; Chips default with List hidden (kept in
+code only); fix any remaining sharp/hairline corners; manual app order inside
+a category. Grill reports (domain Qwen + build DeepSeek) were fact-checked
+against the repo. Decisions recorded before code:
+
+- **Build:** Drawer chips restored as default (3 full + partial 4th at 360dp;
+  content chips max 132dp single-line ellipsized, 8dp gaps, full-bleed right
+  edge); CategoryView gains `chips`, `none` stays, legacy `list` is hidden and
+  maps to Chips; Settings › Apps mirrors Chips/None; `None` hides chips row.
+  Chip selection is session-only (All apps on open; tap chip clears query;
+  search ignores chip and matches all apps; empty/deleted selected category
+  falls back to All apps; auto-launch canceled by card/chip and never re-armed
+  by dismissal until query changes).
+- **Schema v5:** `schema_version=5`; fresh install writes `chips`; migration
+  preserves all keys, keeps explicit `none`, maps `list`/absent/invalid to
+  `chips`; add `category_app_orders` (JSON object categoryId -> ordered
+  components). Hidden apps stay stored in order (restore returns position);
+  uninstalled/package changes prune; membership removal prunes; adding
+  appends when an order exists; override moves move/append; rename keeps ID;
+  delete removes entry. Order saves on drop; Home apps picker remains local
+  until Done and Back discards; action-card reorder saves on drop and
+  Done/Back/scrim close without revert (mid-drag cancel cancels drop).
+- **Category apps:** two pills `In <category> (n)` / `All apps`; default In for
+  non-empty, auto-switch to All apps if count reaches zero; pill count is
+  total non-hidden members, search filters current view; Other members rows
+  are informational (fallback cannot be removed), helper copy explains; drag
+  reorder allowed in members view (incl. Other) and stored under its id;
+  `toggleMembershipOverride` fixes manual-override-same-as-auto to Other so
+  removal always leaves the category; all other categories keep removal
+  semantics. List ordering work dropped (List unreachable legacy).
+- **Home/shortcuts:** long-press Home app row (all alignments) and shortcut
+  glyph opens shared floating action card (Remove from Home / Replace app or
+  shortcut / Change order / Cancel); placement-only remove, no hide confirm;
+  replace picker single-tap, excludes hidden/duplicates, revalidates at commit,
+  preserves slot; built-in shortcut replace becomes APP (irreversible via
+  picker, existing semantics); Change order hidden below 2 items; drag reorder
+  saves on drop; Menu long-press no-op; rows consume gestures so empty-Home
+  long-press Settings/lock/swipes stay empty-background-only.
+- **Reorder/accessibility:** global trailing ≡ grip (48dp) replaces visible
+  arrows in Right shortcuts, Home apps picker, Categories editor, both
+  Change-order cards and Category apps members; drag only from grip, stable
+  keys, consume drag, no drag while search query non-empty, lifted #1E1E1E/16dp;
+  auto-scroll on long lists. Keep Move up/Move down strings and expose them as
+  accessibility custom actions on reorderable rows; no visible arrows.
+  Categories editor manual order (built-ins/customs may interleave; Other fixed
+  last/un-reorderable); new category still inserts before Other.
+- **Auto keyboard:** opening action/settings card clears search focus, hides
+  IME, cancels pending auto-launch; cards use system-bar + display-cutout
+  insets only (`adjustNothing` for non-IME cards) so no recenter jerk; inline
+  rename stays IME-aware; query preserved; dismissal never refocuses or
+  re-shows IME even with Auto keyboard on; Back closes card only; dialog
+  window still hides status bar window-side when hidden.
+- **Consistency:** adopt tokens (28/24/16/50%/5dp radii; #111111/#141414/
+  #1E1E1E/#FFFFFF1A surfaces; hairlines only search rules, list dividers and
+  field outlines; 72% scrim). Extract shared FloatingCardDialog and move
+  ChoiceDialog, ConfirmDialog, Notes options/overflow/Edit note onto it;
+  16dp fields; shared 5dp-radius checkbox for Home apps, Category apps, Notes;
+  24dp #111111 alignment tiles with subtle selected tint. Cosmetic alignment on
+  Setup/Wallpaper allowed; behavior changes there remain out of scope. No
+  Remove all in this round. Docs/copy/registry/GLOSSARY updated together; old
+  build reading v5 tolerates known keys/default view and preserves unknown
+  keys (documented). Verification: green gate + JVM codec/migration/logic
+  tests, emulator screenshots/gesture/IME checks per policy; physical
+  gesture-nav remains baseline debt. Release/tag only with consent.
+
+### Verification — schema v5 / chips / reorder / consistency (2026-12-21)
+
+- **Green gate:** `./gradlew --no-daemon testDebugUnitTest lintDebug
+  assembleDebug` — BUILD SUCCESSFUL; **57 JVM tests, 0 failures**; lint
+  **0 errors / 8 warnings** (same existing Gradle/dependency/plural
+  warnings); debug APK assembled.
+- **New/updated JVM tests:** `V5DataTest` (CategoryOrderCodec round-trip/
+  malformed/duplicates/cap; stored-order + alphabetical tail; hidden-slot
+  preservation; override move/append; prune unknown/uninstalled/moved;
+  delete order entry); `CategoriesDataTest` updated for schema version 5,
+  CategoryView CHIPS/NONE/legacy list matrix including migration helper,
+  snapshot defaults, and corrected removal semantics (manual override same
+  as automatic → Other; Other fallback cannot be removed).
+- **Emulator visual/interaction check:** AVD `u35` (API 35, default
+  `x86_64` image, `-gpu software -no-window`), debug APK, physical
+  1080×1920 @ 420dpi, font scale 1.0. Cropped app-window screenshots
+  (nav bar removed) in `docs/design/verification-next-2026-12-21/`:
+  `01-drawer-chips.png`, `02-drawer-settings-chips.png`,
+  `03-categories-grips.png`, `04-other-members.png`,
+  `05-home-app-action-card.png`, `06-replace-app-picker.png`.
+  Observed: update-over existing v4 prefs preserved explicit `none` and
+  showed Chips/None card with Chips selected after tap; keyboard hidden on
+  card open; chips row rendered under search hairline; Categories editor
+  showed grip handles and drag reorder swapped Games/Social immediately;
+  Other category opened on `In Other (13)` / `All apps (13)` with
+  informational rows (no checkboxes) and grip drag reorder moved Calendar
+  below Camera; Home app long-press opened the Home app action card
+  (Remove from Home / Replace app / Change order / Cancel) without opening
+  Settings; Replace app opened the picker and a selection replaced the slot
+  in place (Home label changed). Root empty-Home gestures were not
+  instrumented in this pass.
+- **Known adjustment not re-run on emulator:** after observing a LazyColumn
+  anchor clip when the first member moved during drag, the Category apps
+  member list was switched from LazyColumn to a keyed scrollable Column
+  (keeps drag order stable, auto-scroll preserved); final green gate passed
+  after this change, but the emulator pass above ran before it.
+- **Not verified / remaining debt:** 320dp/200% dated canary screenshots
+  for the new screens/cards/pills/chips; API 36 and API 35/36 inset pass;
+  keyboard 1.0/2.0 and inline-rename IME-avoidance re-check after the
+  card-inset change; shortcut action card/replace/reorder; Change-order
+  cards drag; Home apps picker drag/Back discard; Right shortcuts settings
+  drag; seeded old/new/corrupt/empty schema v5 fixtures and release-build
+  injection; rotation/800dp landscape; physical phone gesture-nav/OEM
+  keyboard pass remains phone-only baseline debt. Release/tag/store not
+  created (not requested).
+
+## Decision — Right shortcut icon picker + cap 4 (2026-12-21)
+
+Owner asked for user-assignable icons on Right shortcuts after two grills
+(domain + build reports reconciled against source). **Implemented in source
+2026-12-21; not released** (cap raised to 4 shortcuts and picker search
+added by owner direction after the mock). We build a per-slot
+icon override for Right shortcuts only: built-in Camera/Settings/Phone
+glyphs stay unchanged by default, APP shortcuts default to the generic
+`squares-four` glyph, and the user may choose from a closed bundled set of
+Phosphor Light monochrome glyphs (`Default` first) with a `Search icons`
+field. No automatic icon
+mapping, monograms, real app icons, colour/uploaded icons or glyph
+uniqueness rules. Leaving out: Home app cards, Add/Replace pickers, swipes,
+Notes, alignment preview, and any change to uninstall/hidden cleanup.
+
+Reconciled grill decisions:
+- **Storage:** optional `icon` field on each `shortcuts` JSON entry
+  (`{component, action?, kind, icon?}`), stable lowercase token, absent =
+  Default, choosing Default omits the key. Keep `schema_version` at 5 as an
+  additive optional v5 field (no migration/default re-resolution; bumping to
+  v6 does not protect old-build write-back because old setters restamp their
+  own schema). Decode string-or-absent without throwing; preserve unknown
+  strings verbatim on save and resolve unknown/blank to default only at
+  render; allowlist validated on user writes. Malformed icon is an
+  entry-local fallback, never the DataStore corruption handler. Old v5
+  builds may drop `icon` on their next shortcuts save; document downgrade
+  loss in `docs/v2-persistence.md`.
+- **Semantics:** override is presentation-only and never changes `kind`,
+  `component` or `action`. Built-ins may be overridden; `Default` restores
+  the built-in/generic glyph. Replace shortcut always clears the override
+  (including same-component and APP→APP); new slots start Default; reorder
+  preserves it; remove/uninstall drops slot + override.
+- **UI:** shortcut long-press card action order Remove shortcut / Replace
+  shortcut / Choose icon / Change order (hidden below 2) / Cancel
+  (reserving placement before Change order so the pending Add action can
+  land without reordering). Optional second entry: tap the settings-row
+  glyph with ≥48dp target described `Choose icon for <app>`; no entry on
+  Home app cards/pickers/preview. Pushed full-screen `Choose icon` route
+  (existing 240/160 ms pushed-screen motion), Back + title + shortcut label,
+  helper `The icon doesn't change the app this shortcut opens.`, `Default`
+  first, `Search icons` field (normalized match over closed glyph labels,
+  `No icons found` empty state), 4-column grid at 360dp with 48dp targets and
+  list fallback at fontScale ≥1.5 or width <340dp, selected = white circle +
+  black glyph + Ink Medium label. Tap saves via existing optimistic shortcuts
+  setter and returns; duplicate taps ignored; Back writes nothing; missing
+  slot on apply closes without saving; process-death/read recreate from
+  persisted settings. Picker contents stay out of Settings search; no new
+  permissions/queries or PackageManager calls; icons fixed-dp; one shared
+  resolver/composable across rail, alignment preview, settings rows and cards;
+  Menu and Weather glyphs excluded.
+- **Copy/docs at implementation sign-off:** update `docs/strings-v2.md`,
+  `strings.xml`, `GLOSSARY.md` (keep built-in-restoration ban wording, note
+  intentional new glyph set), `docs/v2-persistence.md`; add codec/malformed/
+  preserve-unknown/tests and fallback resolution tests. Cap resolved to **4**
+  Right shortcuts (`MAX_SHORTCUTS = 4`; strings/docs updated from 3 → 4).
+  Release matrix debt remains (add 320dp/200% picker, Back/process death,
+  minSdk 28 tint); TalkBack labels are code hygiene, not a gate.
+- **Assets:** 16 picker glyphs + Default reset converted from Phosphor
+  Light (MIT, upstream commit `2b75f3ad12b420c9504ef05df8d2564a28f8500e`) to
+  `res/drawable/ic_icon_*.xml`; `THIRD_PARTY_NOTICES.md` updated.
+- **Mock:** `docs/design/shortcut-icon-picker.figcraft`,
+  `docs/design/icon-picker.md`, `docs/design/icon-picker/01`–`04` (360dp
+  grid Image selected, Default selected, 320dp/200% list, shortcut card;
+  search field added after mock and noted in icon-picker.md).
+
+### Verification — Right shortcut icon picker + cap 4 (2026-12-21)
+
+- **Green gate:** `./gradlew --no-daemon testDebugUnitTest lintDebug
+  assembleDebug` — BUILD SUCCESSFUL; **62 JVM tests, 0 failures**; lint
+  **0 errors / 8 existing warnings** (same dependency/plurals warnings);
+  debug APK assembled.
+- **New JVM tests:** `ShortcutIconTest` — shortcut codec round-trip with
+  optional `icon` and omitted Default; unknown/blank tokens preserved
+  verbatim; non-string icon values fall back entry-locally; 16-token catalog
+  order/uniqueness/lowercase; normalized label search.
+- **Emulator check:** AVD `u35` (API 35, default `x86_64`, `-gpu software
+  -no-window`), debug APK, 1080×1920 @420dpi, font scale 1.0 unless noted.
+  Updated-over fresh install through Setup/Wallpaper → Home. Long-press
+  shortcut → card shows `Remove shortcut`, `Replace shortcut`, `Choose icon`,
+  `Change order`, `Cancel`; `Choose icon` opens full-screen picker with
+  context `Camera` + helper + `Search icons`; selecting `Image` persists
+  `"icon":"image"` with kind/action unchanged and renders the Image glyph on
+  the Home rail; tapping `Default` omits `icon` and restores the built-in
+  glyph; search `wea` filters to Weather only and selecting it persists
+  `"icon":"weather"`. Settings › Right shortcuts row glyph tap opens the
+  picker and Back returns to the Right shortcuts screen; Add shortcut adds a
+  4th slot (Calendar, generic squares-four glyph), hides the Add action and
+  shows `You can choose up to 4 shortcuts.`; stored shortcuts JSON has 4
+  entries (Camera/Settings/Phone/Calendar). 360dp screenshots saved in
+  `docs/design/verification-icon-picker-2026-12-21/`:
+  `01-choose-icon-grid-360dp.png`, `02-choose-icon-search-mes.png` (matches
+  Messages + Games with keyboard open), `03-choose-icon-320dp-200pct-list.png`
+  (320dp via `wm size 840x1600` + system font scale 2.0: list fallback with
+  Default selected, 48dp glyph circle, rows scroll), `04-shortcut-card-4-shortcuts.png`.
+  Emulator size/font scale reset after; app force-stopped; emulator killed.
+- **Not verified / remaining debt:** no physical phone pass (OEM keyboard
+  IME, gesture-nav, touch feel, hardware legibility remain phone-only
+  baseline debt); no TalkBack pass; no API 26/33/36 release matrix, signed
+  release install-over-previous, storage fixture/corrupt/read-only release
+  injection, rotation, 800dp landscape, or store screenshot refresh.
+  Known residual layout observation from the 320dp/200% emulator pass: with
+  the non-default-launcher role-hint banner visible at 200% font, the
+  pre-existing Home bottom-area layout compresses/clips the taller 5-slot
+  rail (4 shortcuts + Menu); dismissing the hint shows all five slots aligned.
+  Logged as Home layout follow-up debt, not part of this picker change.
+  Release/tag/store record not created (not requested).

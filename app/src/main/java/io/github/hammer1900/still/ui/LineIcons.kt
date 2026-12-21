@@ -252,3 +252,49 @@ fun SearchGlyph(modifier: Modifier = Modifier, iconSize: Dp = 22.dp) {
     }
 }
 
+@Composable
+fun MoreVerticalGlyph(modifier: Modifier = Modifier, iconSize: Dp = 24.dp) {
+    Canvas(modifier.size(iconSize)) {
+        val w = size.width
+        val h = size.height
+        val r = w * 0.075f
+        for (i in -1..1) {
+            drawCircle(Ink, radius = r, center = Offset(w * 0.5f, h * 0.5f + i * h * 0.24f))
+        }
+    }
+}
+
+@Composable
+fun PlusGlyph(modifier: Modifier = Modifier, iconSize: Dp = 22.dp) {
+    Canvas(modifier.size(iconSize)) {
+        val w = size.width
+        val h = size.height
+        val stroke = strokeStyle()
+        drawLine(Ink, Offset(w * 0.5f, h * 0.18f), Offset(w * 0.5f, h * 0.82f), stroke.width, StrokeCap.Round)
+        drawLine(Ink, Offset(w * 0.18f, h * 0.5f), Offset(w * 0.82f, h * 0.5f), stroke.width, StrokeCap.Round)
+    }
+}
+
+@Composable
+fun ChevronRightGlyph(modifier: Modifier = Modifier, iconSize: Dp = 18.dp) {
+    Canvas(modifier.size(iconSize)) {
+        val w = size.width
+        val h = size.height
+        val stroke = strokeStyle()
+        drawLine(
+            Muted,
+            Offset(w * 0.36f, h * 0.22f),
+            Offset(w * 0.68f, h * 0.5f),
+            stroke.width,
+            StrokeCap.Round,
+        )
+        drawLine(
+            Muted,
+            Offset(w * 0.68f, h * 0.5f),
+            Offset(w * 0.36f, h * 0.78f),
+            stroke.width,
+            StrokeCap.Round,
+        )
+    }
+}
+
