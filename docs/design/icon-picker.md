@@ -66,8 +66,7 @@ implemented in `app/src/main/res/drawable/ic_icon_*.xml`.
   shortcuts save → document downgrade loss (no crash/wipe). A malformed icon
   is an entry-local fallback and never invokes the DataStore corruption
   handler.
-- Copy/decks updated: `Choose icon`, `Default`, glyph labels, helper
-  `The icon doesn't change the app this shortcut opens.`, search placeholder
+- Copy/decks updated: `Choose icon`, `Default`, glyph labels, search placeholder
   `Search icons`, `No icons found`, content descriptions; picker contents
   stay out of Settings search; updated
   `docs/strings-v2.md`, `res/values/strings.xml`, `GLOSSARY.md`,

@@ -87,7 +87,6 @@
     <string name="replace_shortcut">Replace shortcut</string>
     <string name="choose_icon">Choose icon</string>
     <string name="choose_icon_for">Choose icon for %1$s</string>
-    <string name="choose_icon_helper">The icon doesn\'t change the app this shortcut opens.</string>
     <string name="search_icons">Search icons</string>
     <string name="no_icons_found">No icons found</string>
     <string name="icon_default">Default</string>

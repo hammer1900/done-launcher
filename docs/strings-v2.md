@@ -475,7 +475,6 @@ All copy below is original Done wording.
 | Card action / screen title | `Choose icon` |
 | Settings row glyph tap content description | `Choose icon for %1$s` |
 | Shortcut context line | resolved app label (or stored label/component fallback) |
-| Helper | `The icon doesn't change the app this shortcut opens.` |
 | Search placeholder / content description | `Search icons` |
 | Empty search state | `No icons found` |
 | Default item label | `Default` |

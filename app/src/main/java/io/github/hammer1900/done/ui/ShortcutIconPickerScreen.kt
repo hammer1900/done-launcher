@@ -111,13 +111,6 @@ fun ShortcutIconPickerScreen(controller: LauncherController) {
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
             )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = stringResource(R.string.choose_icon_helper),
-                color = Muted,
-                fontSize = 12.5.sp,
-                lineHeight = 17.sp,
-            )
             Spacer(Modifier.height(4.dp))
             IconSearchField(query = query, onQueryChange = { query = it })
             SettingsDivider()
