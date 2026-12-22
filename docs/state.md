@@ -25,6 +25,22 @@ in the release record and in section 8 below; the 2026-12-21 floating-card
 below (screenshots in `docs/design/verification-2026-12-21/` and
 `docs/design/verification-next-2026-12-21/`).
 
+## Decision — v1.0.1 release + live-phone marketing Home (2026-12-22)
+
+Owner direction: push the recent v1.0.1 APK (single-line change: removed the
+`Choose icon` helper text) and replace the emulator-derived marketing Home
+shot with a live-phone capture. Released as GitHub latest `v1.0.1`,
+versionCode `3` — see `docs/releases/v1.0.1.md`. Owner explicitly waived
+rerunning the full emulator release matrix for this single-line change;
+targeted API 28 floor check screenshots in
+`docs/design/verification-release-v1.0.1/`. Marketing Home/cover now use a
+live TECNO KJ6 capture (1080×2316, app-window crop, demo time/weather/
+battery/screen-time values painted in Poppins, Phone/Messages demo rows
+restored afterward); social preview HTML/CSS updated for the taller phone,
+README and website copy updated to v1.0.1. Site deploys via
+`.github/workflows/pages.yml` on the website/** push; repo social preview
+image still needs upload in GitHub repo Settings if not already set.
+
 ## Decision — marketing front page & website shipped in repo (2026-12-22)
 
 Owner direction: development is done for now; sell the product. Lead promise

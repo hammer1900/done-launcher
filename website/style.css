@@ -183,9 +183,10 @@ h1 {
   transition: transform .25s ease;
 }
 .phone-frame img { display: block; width: 100%; height: auto; }
-.hero .phone-frame { width: min(390px, 100%); margin-inline: auto; }
+.hero .phone-frame { width: min(310px, 100%); margin-inline: auto; }
 .hero .phone-frame:hover { transform: translateY(-4px); }
 .phone-small { width: min(300px, 100%); margin-inline: auto; }
+.phone-tall { width: min(240px, 100%); margin-inline: auto; }
 
 /* Sections */
 .section { padding-block: clamp(72px, 10vw, 128px); }
