@@ -36,20 +36,56 @@ that need a Google search first (e.g. Austere, Quoin, Offset, Proof, Staid)
 and names already used by current launchers (Still, Slate, Plain, Clear, Just,
 Next, Glyph, Margin, etc.).
 
-- **Scope of the rename now:** the code namespace, `applicationId` and
-  existing repository slug remain `io.github.hammer1900.still` (changing them
-  would break release/signing continuity and is a separate decision).
+- **Scope of the rename now:** the code namespace and `applicationId` remain
+  `io.github.hammer1900.still` (changing them would break release/signing
+  continuity and is a separate decision). The GitHub repository was renamed
+  `still` → `done-launcher` on 2026-12-22 (owner direction; GitHub redirects
+  the old slug); repo URLs in code/docs/tests updated to
+  `github.com/hammer1900/done-launcher`.
   User-facing source strings (`app_name`, hints/messages, mail subjects,
   licence and version lines) and the copy decks were renamed Still → Done on
   2026-12-21; internal resource keys (`still_licence`, `still_version`) and
-  code identifiers keep the old name. App icon/logo redesign is still to come
-  (name is final; artwork pending).
+  code identifiers keep the old name. App icon/logo redesign was pending at
+  that date; see the 2026-12-22 Stop Point lock below.
 - **Shipping stance:** shipping starts now from current source while the app
   is clearly presented as **under active development**, with frequent updates
   until the owner is satisfied. The listing/README/description must say so
   plainly. The feature set is considered near-complete; remaining work is
   bug fixes, flaws and polish — no feature bloat will be added. Known release
   verification debt in this file still applies before a tag/store record.
+
+## Decision — logo locked as Stop Point; adaptive icon built (2026-12-22)
+
+Four designer-AI rounds (2026-12-22) converged on **Stop Point**: a short
+horizontal line ending in a detached square sitting low on the line's
+baseline, like a typographic full-stop — sentence → period → done, "there is
+nothing else to do here". A centred square reads as a slider/UI control; a
+checkmark reads as task completion; both were rejected. The same square on
+the baseline after the wordmark (`done▪`) is the wordmark lockup; the symbol
+alone carries the icon.
+
+- **Geometry (stroke-weight units):** line 6.0, gap 1.0, square 1.5,
+  square bottom-aligned with the line (protrudes 0.5 above it). In the
+  108-unit adaptive viewport the mark spans x 24–84 (inside the 21–87 safe
+  zone), bounding box centred at 54,54.
+- **Built:** `drawable/ic_launcher_foreground.xml` (white mark),
+  `drawable/ic_launcher_monochrome.xml` (themed-icon layer),
+  `drawable/ic_launcher.xml` (legacy black composite, same geometry),
+  `mipmap-anydpi-v26/ic_launcher.xml` + `ic_launcher_round.xml` (black
+  background via `@color/ic_launcher_background`); manifest icon/roundIcon
+  now point at the mipmaps. No legacy PNG densities needed (minSdk 28 ≥ 26).
+- **Not from the AI sheets:** their printed proportions were inconsistent
+  across panels and the wordmark letterforms were a generic sans, not
+  Poppins — only the concept and panel-04 ratios above were locked. The
+  drawn wordmark is not used anywhere; "Done" text stays real Poppins text.
+- **Rejected from the final sheet:** long-line primary mark with oversized
+  square, boxed inverse wordmark, underscore lockup, bracket/hollow
+  terminals (read as input ports), and the phone mock showing a status bar.
+- **Verification:** green gate passed 2026-12-22 (tests, lint,
+  `assembleDebug`); APK resources confirm the adaptive mipmaps resolve.
+  True-size (48dp) circle/squircle/square mask renders from the same
+  coordinates keep the square clear and unclipped. Emulator/device launcher
+  check still pending; not yet a release claim.
 
 ## Decision — status bar on all screens + Phosphor shortcut icons (2026-12-21)
 
@@ -448,7 +484,7 @@ Built from the side-by-side triage after the two grills:
   press indication, scrollable under constrained height, 24dp outer inset.
   Shared restyle of Rename/Choice/Confirm dialogs deferred; no behavior copied.
 - **Privacy & credits:** added external-links notice and
-  `Star the repo on GitHub` (`https://github.com/hammer1900/still`, implicit
+  `Star the repo on GitHub` (`https://github.com/hammer1900/done-launcher`, implicit
   ACTION_VIEW only, no package preflight queries, failure toast `No app found
   to open this link.`). Replaces deferred `Source code`; context-search
   exclusion unchanged (not in registry). Discord invite, feedback `mailto:`,
@@ -552,7 +588,7 @@ Narrowed decisions:
   step count, or extra long-press actions for now. No calendar-event line.
   **Our own credits/community links stay in Privacy & credits:** Discord
   link, feedback `mailto:`, star-the-repo link, and a thank-you link (exact
-  destinations to be supplied; repo is `github.com/hammer1900/still`).
+  destinations to be supplied; repo is `github.com/hammer1900/done-launcher`).
 - **Atlas** Settings remains the locked visual direction and still needs
   implementation before any Pro-like borderless group treatment is evaluated.
 

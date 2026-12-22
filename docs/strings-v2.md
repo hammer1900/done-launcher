@@ -20,7 +20,7 @@ Done copy.
 
 Implementation note: v0.2/v0.3 strings are in `strings.xml`. v0.4 copy below
 lands with that stage. The deferred `Source code` action is replaced by the
-known repo link `Star the repo on GitHub` (`github.com/hammer1900/still`);
+known repo link `Star the repo on GitHub` (`github.com/hammer1900/done-launcher`);
 Discord, feedback `mailto:` and thank-you link copies/destinations are gated
 on owner-supplied URLs and not shipped until supplied. Everything else in
 Privacy & credits is implemented.
@@ -200,7 +200,7 @@ location-services-off guidance.
 | Font notice | `Poppins font: Copyright 2020 The Poppins Project Authors, licensed under the SIL Open Font License 1.1.` |
 | Font licence action | `Read font licence` (opens bundled OFL text) |
 | Done licence notice | `Done is free software under GPL-3.0-or-later.` |
-| Source/star action | `Star the repo on GitHub` — opens `https://github.com/hammer1900/still` in an external https handler; excluded from settings search; replaces deferred `Source code` row |
+| Source/star action | `Star the repo on GitHub` — opens `https://github.com/hammer1900/done-launcher` in an external https handler; excluded from settings search; replaces deferred `Source code` row |
 | Feedback action | `Send feedback` — hands `mailto:` to the phone mail app with subject `Done feedback`; address lives only in code, never in UI text; excluded from settings search |
 | Thanks action | `Say thanks` — hands `mailto:` to the phone mail app with subject `Done thanks`; excluded from settings search |
 | Mail subjects | `Done feedback`, `Done thanks` |
@@ -498,7 +498,7 @@ All copy below is original Done wording.
 - [x] No third-party app copy used; all wording original Done
 - [x] Feedback mailto target confirmed from sibling app config (`ali84908@gmail.com`, never shown in UI)
 - [ ] Discord invite URL not present in project repos; pending before that row ships
-- [x] Repo/star link target confirmed (`github.com/hammer1900/still`)
+- [x] Repo/star link target confirmed (`github.com/hammer1900/done-launcher`)
 - [x] `strings.xml` updated from this deck for v0.2 and v0.3
 - [x] v0.4 copy decided and added to `strings.xml` 2026-12-21 (implemented
       in source; not yet shipped/released; device verification pending)

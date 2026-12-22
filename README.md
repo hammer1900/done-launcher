@@ -18,7 +18,7 @@ the only network use is weather.
 
 **Public beta — under active development, updates will be frequent.**
 Download the current pre-release APK from the
-[latest release](https://github.com/hammer1900/still/releases/latest) (`Done`,
+[latest release](https://github.com/hammer1900/done-launcher/releases/latest) (`Done`,
 signed; package id still `io.github.hammer1900.still`). The feature set is
 almost done and what remains is making it perfectly stable, so expect regular
 bug fixes and polish until things settle. Done will not be filled with bloat,

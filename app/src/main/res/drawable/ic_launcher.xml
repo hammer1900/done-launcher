@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Legacy composite of the Done Stop Point mark on black.
+  The launcher icon itself is the adaptive icon in mipmap-anydpi-v26
+  (minSdk 28); this drawable keeps the same geometry for previews/tools.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -8,11 +13,9 @@
         android:fillColor="#000000"
         android:pathData="M0,0h108v108h-108z" />
     <path
-        android:fillColor="#00000000"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="4"
-        android:pathData="M54,30a24,24 0,1 0,0.1 0" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,52.24h42.35v7.05H24z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M54,45a9,9 0,1 0,0.1 0" />
+        android:pathData="M73.41,48.71h10.59v10.58H73.41z" />
 </vector>

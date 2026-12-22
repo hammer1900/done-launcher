@@ -70,7 +70,7 @@ class FormattersTest {
 
     @Test
     fun onlyHttpsLinksAreAccepted() {
-        assertTrue(isHttpsLink("https://github.com/hammer1900/still"))
+        assertTrue(isHttpsLink("https://github.com/hammer1900/done-launcher"))
         assertFalse(isHttpsLink("http://example.com"))
         assertFalse(isHttpsLink("mailto:someone@example.com"))
         assertFalse(isHttpsLink("https://"))
