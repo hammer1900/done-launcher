@@ -25,6 +25,42 @@ in the release record and in section 8 below; the 2026-12-21 floating-card
 below (screenshots in `docs/design/verification-2026-12-21/` and
 `docs/design/verification-next-2026-12-21/`).
 
+## Decision — v1.0.0 stable release; beta kept and superseded; community links shipped (2026-12-22)
+
+Owner direction after two web grills (Qwen domain, DeepSeek build; both
+returned REJECT as written and APPROVE WITH CHANGES):
+
+- Full stable release **v1.0.0**, `versionCode 2` under package
+  `io.github.hammer1900.done` (new package makes 1 legal, but 2 keeps explicit
+  lineage and avoids any versionCode-reuse argument). Future releases are
+  fixes and polish when problems are found; owner accepted the documented
+  remaining baseline debt. Known debt is listed in the release record, not
+  hidden or claimed as "perfect".
+- `v0.5.0-beta.1` (old package `io.github.hammer1900.still`) is **kept
+  untouched** — tag, release and signed APK unchanged — as a historical
+  pre-release superseded by v1.0.0. v1.0.0 publishes as the latest
+  non-pre-release; the old beta cannot update in place, and its settings and
+  Notes do not transfer. Notes copy/copy-all to clipboard is the manual
+  migration path; same signing key.
+- Community links in Privacy & credits before release:
+  `Join the community on Discord` (`https://discord.gg/gUpTwwxfSu`),
+  highlighted `Star the repo on GitHub`, and `Send feedback` (`mailto:`).
+  `Say thanks` removed 2026-12-22 per owner (star-repo covers it); link rows
+  stay excluded from settings search. Owner also asked for an honor-based
+  Home star prompt: due 2 days after install/upgrade, `Later` snoozes 20 days,
+  `Star on GitHub` stops reminders locally. The app cannot verify a GitHub
+  star without accounts/network, so it is trust-based (no claim of
+  verification). Schema v6 adds `star_prompt_done` and `star_prompt_next_at`
+  with defaults/migration in `docs/v2-persistence.md`.
+- Release process: bump + links + docs → rerun green gate on final commit →
+  signed release build verified with `apksigner` → signed-artifact release
+  smoke on emulator API 28/33/35/36 with fingerprints and 320dp/200%
+  canaries (floor+35) + landscape/rotation on API 35 → physical phone pass →
+  manifest/permission diff → finish dated release record
+  `docs/releases/v1.0.0.md` before tagging → tag → draft GitHub release →
+  attach APK → verify attached asset → publish. Results and remaining debt
+  live in the release record.
+
 ## Decision — product name is Done; shipping begins under active development (2026-12-21)
 
 Owner direction after a naming review: the app's product name changes from
@@ -580,8 +616,10 @@ Implemented:
 - **Credits links**: `Send feedback` and `Say thanks` mail rows added (mailto
   address comes from sibling app config `ali84908@gmail.com`, never shown in
   UI; subjects `Still feedback` / `Still thanks`; failure toast `No email app
-  found.`); `Star the repo on GitHub` already present. No Discord invite URL
-  exists in any project repo, so that row stays pending until supplied.
+  found.`); `Star the repo on GitHub` already present. Discord invite URL
+  supplied 2026-12-22 (<https://discord.gg/gUpTwwxfSu>, README) and the in-app
+  `Join the community on Discord` row implemented 2026-12-22 before the 1.0.0
+  release.
 
 Phone pass and gate results recorded after the build completes; exact API 26/35
 emulator release matrix and logged items 1–6 remain pending.
@@ -608,8 +646,9 @@ Narrowed decisions:
   (category view modes, auto-keyboard toggle), paywall/trial, share/show-off,
   step count, or extra long-press actions for now. No calendar-event line.
   **Our own credits/community links stay in Privacy & credits:** Discord
-  link, feedback `mailto:`, star-the-repo link, and a thank-you link (exact
-  destinations to be supplied; repo is `github.com/hammer1900/done-launcher`).
+  link (<https://discord.gg/gUpTwwxfSu>, supplied 2026-12-22), feedback
+  `mailto:`, star-the-repo link, and a thank-you link (remaining destinations
+  to be supplied; repo is `github.com/hammer1900/done-launcher`).
 - **Atlas** Settings remains the locked visual direction and still needs
   implementation before any Pro-like borderless group treatment is evaluated.
 

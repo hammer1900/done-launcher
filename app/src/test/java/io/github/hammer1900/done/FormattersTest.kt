@@ -12,6 +12,7 @@ import io.github.hammer1900.done.data.matchesSearch
 import io.github.hammer1900.done.data.normalizeSearch
 import io.github.hammer1900.done.data.roundCoordinate
 import io.github.hammer1900.done.data.weatherFamily
+import io.github.hammer1900.done.ui.DISCORD_URL
 import io.github.hammer1900.done.ui.isHttpsLink
 import io.github.hammer1900.done.ui.feedbackMailtoUri
 import org.junit.Assert.assertEquals
@@ -71,6 +72,7 @@ class FormattersTest {
     @Test
     fun onlyHttpsLinksAreAccepted() {
         assertTrue(isHttpsLink("https://github.com/hammer1900/done-launcher"))
+        assertTrue(isHttpsLink(DISCORD_URL))
         assertFalse(isHttpsLink("http://example.com"))
         assertFalse(isHttpsLink("mailto:someone@example.com"))
         assertFalse(isHttpsLink("https://"))
@@ -81,7 +83,6 @@ class FormattersTest {
     fun feedbackMailtoEncodesSubjectAndHidesAddressFromUi() {
         val uri = feedbackMailtoUri("Done feedback")
         assertEquals("mailto:ali84908@gmail.com?subject=Done%20feedback", uri)
-        assertEquals("mailto:ali84908@gmail.com?subject=Done%20thanks", feedbackMailtoUri("Done thanks"))
     }
 
     @Test

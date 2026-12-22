@@ -42,6 +42,8 @@ data class SettingsSnapshot(
     val categoryAppOrders: Map<String, List<String>> = emptyMap(),
     val drawerCategoryView: CategoryView = CategoryView.DEFAULT,
     val drawerAutoKeyboard: Boolean = true,
+    val starPromptDone: Boolean = false,
+    val starPromptNextAt: Long = 0L,
 )
 
 class SettingsStore(private val context: Context) {
@@ -77,6 +79,10 @@ class SettingsStore(private val context: Context) {
         val CATEGORY_APP_ORDERS = stringPreferencesKey("category_app_orders")
         val DRAWER_CATEGORY_VIEW = stringPreferencesKey("drawer_category_view")
         val DRAWER_AUTO_KEYBOARD = booleanPreferencesKey("drawer_auto_keyboard")
+
+        // Schema v6 additions (honor-based repo star reminder).
+        val STAR_PROMPT_DONE = booleanPreferencesKey("star_prompt_done")
+        val STAR_PROMPT_NEXT_AT = longPreferencesKey("star_prompt_next_at")
     }
 
     suspend fun load(): SettingsSnapshot {
@@ -115,6 +121,8 @@ class SettingsStore(private val context: Context) {
             categoryAppOrders = CategoryOrderCodec.decode(prefs[Keys.CATEGORY_APP_ORDERS]),
             drawerCategoryView = CategoryView.fromStorage(prefs[Keys.DRAWER_CATEGORY_VIEW]),
             drawerAutoKeyboard = prefs[Keys.DRAWER_AUTO_KEYBOARD] ?: true,
+            starPromptDone = prefs[Keys.STAR_PROMPT_DONE] ?: false,
+            starPromptNextAt = prefs[Keys.STAR_PROMPT_NEXT_AT] ?: 0L,
         )
     }
 
@@ -138,6 +146,10 @@ class SettingsStore(private val context: Context) {
                     updated[Keys.SWIPE_LEFT] = GestureCodec.encode(GestureTarget.Notes)
                     updated[Keys.SWIPE_RIGHT] = GestureCodec.encode(rightDefault)
                     updated[Keys.DRAWER_CATEGORY_VIEW] = CategoryView.CHIPS.storageValue
+                    if (!updated.contains(Keys.STAR_PROMPT_NEXT_AT)) {
+                        updated[Keys.STAR_PROMPT_NEXT_AT] =
+                            StarPromptLogic.initialNextAt(System.currentTimeMillis())
+                    }
                 }
             }
             schema < SCHEMA_VERSION -> {
@@ -178,6 +190,10 @@ class SettingsStore(private val context: Context) {
                         updated[Keys.DRAWER_CATEGORY_VIEW] = CategoryView.migratedStorageValue(
                             prefs[Keys.DRAWER_CATEGORY_VIEW],
                         )
+                    }
+                    if (schema < 6 && !updated.contains(Keys.STAR_PROMPT_NEXT_AT)) {
+                        updated[Keys.STAR_PROMPT_NEXT_AT] =
+                            StarPromptLogic.initialNextAt(System.currentTimeMillis())
                     }
                 }
             }
@@ -367,6 +383,20 @@ class SettingsStore(private val context: Context) {
         }
     }
 
+    suspend fun setStarPromptDone(done: Boolean) {
+        context.stillDataStore.edit { prefs ->
+            prefs[Keys.SCHEMA] = SCHEMA_VERSION
+            prefs[Keys.STAR_PROMPT_DONE] = done
+        }
+    }
+
+    suspend fun setStarPromptNextAt(nextAt: Long) {
+        context.stillDataStore.edit { prefs ->
+            prefs[Keys.SCHEMA] = SCHEMA_VERSION
+            prefs[Keys.STAR_PROMPT_NEXT_AT] = nextAt
+        }
+    }
+
     suspend fun setSwipeLeft(target: GestureTarget) {
         context.stillDataStore.edit { prefs ->
             prefs[Keys.SCHEMA] = SCHEMA_VERSION
@@ -449,7 +479,7 @@ class SettingsStore(private val context: Context) {
     }
 
     companion object {
-        const val SCHEMA_VERSION = 5
+        const val SCHEMA_VERSION = 6
         private const val SEPARATOR = "\n"
 
         fun encodeList(values: List<String>): String = values.joinToString(SEPARATOR)

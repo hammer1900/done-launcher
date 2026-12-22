@@ -22,8 +22,8 @@ android {
         applicationId = "io.github.hammer1900.done"
         minSdk = 28
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.5.0-beta.1"
+        versionCode = 2
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

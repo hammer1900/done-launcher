@@ -106,7 +106,7 @@ class CategoriesDataTest {
 
     @Test
     fun schemaDefaultsKeepAutoKeyboardOnAndCategoryViewChips() {
-        assertEquals(5, SettingsStore.SCHEMA_VERSION)
+        assertEquals(6, SettingsStore.SCHEMA_VERSION)
         assertEquals(CategoryView.CHIPS, CategoryView.fromStorage(null))
         assertEquals(CategoryView.CHIPS, CategoryView.fromStorage("bogus"))
         assertEquals(CategoryView.CHIPS, CategoryView.fromStorage("list"))
@@ -124,6 +124,8 @@ class CategoriesDataTest {
             lockHintShown = false,
         )
         assertTrue(snapshot.drawerAutoKeyboard)
+        assertFalse(snapshot.starPromptDone)
+        assertEquals(0L, snapshot.starPromptNextAt)
         assertEquals(CategoryView.CHIPS, snapshot.drawerCategoryView)
         assertEquals(emptyMap<String, List<String>>(), snapshot.categoryAppOrders)
         assertNull(snapshot.categories)

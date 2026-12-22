@@ -32,6 +32,7 @@ import io.github.hammer1900.done.data.NotesLoadResult
 import io.github.hammer1900.done.data.NotesStore
 import io.github.hammer1900.done.data.ResolvedShortcut
 import io.github.hammer1900.done.data.SettingsStore
+import io.github.hammer1900.done.data.StarPromptLogic
 import io.github.hammer1900.done.data.ShortcutIcon
 import io.github.hammer1900.done.data.ShortcutKind
 import io.github.hammer1900.done.data.StoredShortcut
@@ -154,6 +155,10 @@ class LauncherController(
         private set
     var drawerAutoKeyboard by mutableStateOf(true)
         private set
+    var starPromptDone by mutableStateOf(false)
+        private set
+    var starPromptNextAt by mutableLongStateOf(0L)
+        private set
     var categories by mutableStateOf<List<AppCategoryDef>>(emptyList())
         private set
     var categoryAppOrders by mutableStateOf<Map<String, List<String>>>(emptyMap())
@@ -202,6 +207,10 @@ class LauncherController(
     val hideStatusBar: Boolean
         get() = statusBarHidden
 
+    val starPromptDue: Boolean
+        get() = initialized && setupSeen && screen == StillScreen.HOME &&
+            StarPromptLogic.isDue(starPromptDone, starPromptNextAt, nowMillis)
+
     suspend fun initialize() {
         val snapshot = settingsStore.load()
         setupSeen = snapshot.setupSeen
@@ -233,6 +242,8 @@ class LauncherController(
         drawerAutoLaunch = snapshot.drawerAutoLaunch
         drawerCategoryView = snapshot.drawerCategoryView
         drawerAutoKeyboard = snapshot.drawerAutoKeyboard
+        starPromptDone = snapshot.starPromptDone
+        starPromptNextAt = snapshot.starPromptNextAt
 
         refreshPermissions()
         refreshBattery()
@@ -269,6 +280,17 @@ class LauncherController(
 
     fun tick() {
         refreshClock()
+    }
+
+    fun snoozeStarPrompt() {
+        val next = StarPromptLogic.snoozeNextAt(System.currentTimeMillis())
+        starPromptNextAt = next
+        scope.launch { settingsStore.setStarPromptNextAt(next) }
+    }
+
+    fun markStarPromptStarred() {
+        starPromptDone = true
+        scope.launch { settingsStore.setStarPromptDone(true) }
     }
 
     fun refreshClock() {

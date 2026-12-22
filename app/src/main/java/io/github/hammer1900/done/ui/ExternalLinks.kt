@@ -8,6 +8,7 @@ import androidx.core.net.toUri
 import java.net.URLEncoder
 
 const val STILL_REPO_URL = "https://github.com/hammer1900/done-launcher"
+const val DISCORD_URL = "https://discord.gg/gUpTwwxfSu"
 const val OPEN_METEO_URL = "https://open-meteo.com/"
 private const val FEEDBACK_ADDRESS = "ali84908@gmail.com"
 

@@ -4,6 +4,7 @@ package io.github.hammer1900.done.ui
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -154,6 +155,27 @@ fun StillApp(homeIntentEvents: kotlinx.coroutines.flow.StateFlow<Int>) {
                             StillScreen.REPLACE_PICKER -> ReplacePickerScreen(controller)
                             StillScreen.HOME -> HomeScreen(controller)
                         }
+                    }
+                    if (controller.initialized &&
+                        controller.screen == StillScreen.HOME &&
+                        controller.starPromptDue
+                    ) {
+                        StarPromptDialog(
+                            hideStatusBar = controller.hideStatusBar,
+                            onStar = {
+                                if (openHttpsLink(context, STILL_REPO_URL)) {
+                                    controller.markStarPromptStarred()
+                                } else {
+                                    Toast.makeText(
+                                        context,
+                                        R.string.link_open_failed,
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                    controller.snoozeStarPrompt()
+                                }
+                            },
+                            onLater = { controller.snoozeStarPrompt() },
+                        )
                     }
                 }
             }

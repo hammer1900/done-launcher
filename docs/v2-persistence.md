@@ -1,4 +1,4 @@
-# Still — persistence contract (schema v5, 2026-12-21)
+# Done — persistence contract (schema v6, 2026-12-22)
 
 Status: schema v2 implemented for **v0.2/v0.3** in `SettingsStore.kt`.
 **Schema v3 + Notes file store (v0.4) implemented in source 2026-12-21**
@@ -8,7 +8,9 @@ custom categories, drawer category view, auto keyboard) implemented in source
 2026-12-21** (migration + codec JVM tests added; device fixture matrix pending;
 see schema v4 section below). **Schema v5 (chips restored, category app order)
 implemented in source 2026-12-21** (migration/codec JVM tests added; see
-schema v5 section below).
+schema v5 section below). **Schema v6 (honor-based star prompt schedule)
+implemented in source 2026-12-22** — additive reminder keys with initial
+two-day delay; see schema v6 section below.
 Preferences DataStore `still_settings` only; no Room; `allowBackup=false`,
 `fullBackupContent=false`, empty data extraction rules. Corruption handler
 replaces the settings file with empty preferences (fresh-like); Notes must not
@@ -16,11 +18,14 @@ use this fallback.
 
 ## Migration
 
-- Schema key: `schema_version` (int), current **5** (v2/v3 history below; v4/v5 in their sections).
-- Fresh install (no schema key, no legacy keys): write `schema_version=5` and
-  `drawer_category_view=chips`; defaults apply (`wallpaper_flow_done=false`,
-  categories absent = built-ins, `drawer_auto_keyboard` absent =
-  `true`).
+- Schema key: `schema_version` (int), current **6** (v2/v3 history below; v4/v5/v6 in their sections).
+- Fresh install (no schema key, no legacy keys): write `schema_version=6`,
+  `drawer_category_view=chips`, and `star_prompt_next_at=now+2 days`; defaults
+  apply (`wallpaper_flow_done=false`, categories absent = built-ins,
+  `drawer_auto_keyboard` absent = `true`).
+- Schema v5 → v6: set `schema_version=6`; if `star_prompt_next_at` is absent,
+  set it to `now + 2 days` (no immediate prompt after upgrade); preserve all
+  other keys.
 - Schema v1 (or legacy v1 keys present with no schema): set
   `schema_version=2`; set `wallpaper_flow_done=true` so existing installs do
   not get the new first-run wallpaper prompt; preserve home apps, setup seen,
@@ -34,7 +39,7 @@ use this fallback.
 
 | Key | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `schema_version` | Int | 5 | Written on every setter; migration as above + schema v3/v4/v5 sections |
+| `schema_version` | Int | 6 | Written on every setter; migration as above + schema v3/v4/v5/v6 sections |
 | `home_apps` | String | seeded | Unchanged v1 newline-separated component list; max 5 |
 | `setup_seen` | Boolean | false | Set true when Setup closes |
 | `weather_temp_c` | Int | none | Weather cache only, unchanged v1 |
@@ -55,6 +60,8 @@ use this fallback.
 | `drawer_category_view` | String | `chips` | Schema v5 `chips` or `none`; legacy `list` is hidden and decodes as `chips`; unknown/absent → `chips` (v4 history in schema v4/v5 sections) |
 | `category_app_orders` | String | absent = alphabetical | Schema v5 JSON object `{"category-id":["component", ...]}` for manual app order inside a category; malformed per-key ignored; pruned on package/category cleanup |
 | `drawer_auto_keyboard` | Boolean | true | Schema v4; absent/older installs default to true (keyboard opens with drawer) |
+| `star_prompt_done` | Boolean | false | Schema v6; true once `Star on GitHub` succeeds locally (honor-based; no GitHub verification), stops reminders |
+| `star_prompt_next_at` | Long | now + 2 days on fresh/v6 migration | Schema v6 epoch-ms due time for the star reminder; `Later`/dismiss writes `now + 20 days`; 0/missing never fires |
 
 ### v0.3 cleanup rules
 

@@ -16,14 +16,21 @@ the only network use is weather.
 
 ## Status
 
-**Public beta — under active development, updates will be frequent.**
-Download the current pre-release APK from the
-[latest release](https://github.com/hammer1900/done-launcher/releases/latest) (`Done`,
-signed; package id `io.github.hammer1900.done`). The feature set is
-almost done and what remains is making it perfectly stable, so expect regular
-bug fixes and polish until things settle. Done will not be filled with bloat,
-so updates are fixes and refinement rather than new feature piles.
-Implemented in source:
+**Stable — v1.0.0.** Done is feature-complete; future releases are fixes and
+polish when problems are found. Done will not be filled with bloat.
+Download the signed APK from the
+[latest release](https://github.com/hammer1900/done-launcher/releases/latest)
+(package id `io.github.hammer1900.done`).
+
+**Upgrading from the beta:** `v0.5.0-beta.1` used the old package
+`io.github.hammer1900.still` (Still) and is a separate app, so it does not
+update in place and its settings and Notes do not transfer. Copy any Notes
+you want to keep to the clipboard (Notes has copy / copy all) before
+uninstalling the old beta, install Done v1.0.0, set it as your default home
+app, then uninstall the old beta. The old pre-release stays available for
+reference and will not receive updates; the signing key is the same.
+
+Implemented:
 
 - **Core Home**: pure black, white text, thin white line icons; clock/date/
   battery with a thin line charging indicator while charging; keyless
@@ -34,7 +41,7 @@ Implemented in source:
 - **Double-tap lock** through a minimal in-process accessibility service.
 - **Layout & appearance**: Left/Center/Right Home alignment with truthful
   preview, System default/Poppins font family, 0.8x–1.4x font size presets,
-  status-bar visibility on every Still screen (hidden by default), first-run/
+  status-bar visibility on every Done screen (hidden by default), first-run/
   setting wallpaper flow (solid black or custom via the system picker).
 - **Settings**: Menu button opens one unified Settings screen with global
   settings search; a Right shortcuts sub-screen manages the shortcut rail;
@@ -62,14 +69,14 @@ Implemented in source:
   drag-grip reorder (with accessibility Move up/Move down actions) replaces
   arrow controls across Right shortcuts, Home apps picker, Categories editor,
   Category apps members and Change-order cards.
-- **Verification pending**: the installed-source green gate passes (62 JVM
-  tests, 0 failures; lint 0 errors / 8 existing warnings); the 2026-12-21
-  floating-card, schema v5 and shortcut icon picker emulator visual checks are
-  recorded in `docs/state.md` (`docs/design/verification-next-2026-12-21/` and
-  `docs/design/verification-icon-picker-2026-12-21/`), while the
-  full device/emulator release passes (API 26/33/35/36 matrix, physical phone
-  gesture-nav/keyboard, storage fixtures, 1.0/800dp canary, new-screen
-  320dp/200% canary) remain before any release.
+- **Verification**: see [`docs/releases/v1.0.0.md`](docs/releases/v1.0.0.md)
+  for the green gate, signed-artifact release smoke on emulator API 28/33/35/36,
+  320dp/200% and landscape canaries, and the physical phone pass, including
+  remaining known baseline debt.
+
+## Community
+
+Questions, bug reports and feedback: join the [Done Discord](https://discord.gg/gUpTwwxfSu) or open an [issue](https://github.com/hammer1900/done-launcher/issues).
 
 ## Permissions & privacy
 
@@ -129,7 +136,7 @@ Stack: Kotlin 2.2.20, Jetpack Compose (BOM 2026.01.01), AGP 8.13.2, Gradle
 
 ## Licence
 
-Still is licensed under the GNU General Public License v3.0 or later
+Done is licensed under the GNU General Public License v3.0 or later
 (`GPL-3.0-or-later`). See [`LICENSE`](LICENSE).
 
 Bundled Poppins font: Copyright 2020 The Poppins Project Authors, licensed

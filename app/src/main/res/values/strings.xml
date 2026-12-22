@@ -46,11 +46,14 @@
     <string name="privacy_text">Only weather leaves the device: rounded approximate coordinates are sent to Open-Meteo to fetch the forecast; nothing else is transmitted or collected.</string>
     <string name="privacy_links_notice">Links open in external apps, which have their own privacy policies.</string>
     <string name="weather_attribution">Weather data by Open-Meteo (CC-BY 4.0)</string>
+    <string name="join_discord">Join the community on Discord</string>
     <string name="star_repo">Star the repo on GitHub</string>
     <string name="send_feedback">Send feedback</string>
-    <string name="say_thanks">Say thanks</string>
     <string name="feedback_subject">Done feedback</string>
-    <string name="thanks_subject">Done thanks</string>
+    <string name="star_prompt_title">Enjoying Done?</string>
+    <string name="star_prompt_body">Done is free, open source and has no ads or tracking. If it makes your phone quieter, please star the repo on GitHub.</string>
+    <string name="star_prompt_star">Star on GitHub</string>
+    <string name="star_prompt_later">Later</string>
     <string name="link_open_failed">No app found to open this link.</string>
     <string name="no_email_app">No email app found.</string>
     <string name="usage_access_manual_fallback">Open Settings &gt; Apps &gt; Special app access &gt; Usage access and allow Done.</string>

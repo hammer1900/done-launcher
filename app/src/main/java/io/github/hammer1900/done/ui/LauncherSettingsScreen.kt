@@ -362,7 +362,6 @@ fun LauncherSettingsScreen(
         show("read_font_licence"),
     )
     val feedbackSubject = stringResource(R.string.feedback_subject)
-    val thanksSubject = stringResource(R.string.thanks_subject)
     val openMail: (String) -> Unit = { subject ->
         if (!openFeedbackMail(context, subject)) {
             Toast.makeText(context, R.string.no_email_app, Toast.LENGTH_SHORT).show()
@@ -632,16 +631,17 @@ fun LauncherSettingsScreen(
                         lineHeight = 17.sp,
                     )
                     AtlasLinkRow(
+                        label = stringResource(R.string.join_discord),
+                        onClick = { openExternal(DISCORD_URL) },
+                    )
+                    AtlasLinkRow(
                         label = stringResource(R.string.star_repo),
                         onClick = { openExternal(STILL_REPO_URL) },
+                        highlighted = true,
                     )
                     AtlasLinkRow(
                         label = stringResource(R.string.send_feedback),
                         onClick = { openMail(feedbackSubject) },
-                    )
-                    AtlasLinkRow(
-                        label = stringResource(R.string.say_thanks),
-                        onClick = { openMail(thanksSubject) },
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
@@ -934,6 +934,7 @@ private fun AtlasRow(
 private fun AtlasLinkRow(
     label: String,
     onClick: () -> Unit,
+    highlighted: Boolean = false,
 ) {
     Box(
         modifier = Modifier
@@ -943,13 +944,31 @@ private fun AtlasLinkRow(
             .semantics { role = Role.Button },
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(
-            text = label,
-            color = Ink,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
-            fontWeight = FontWeight.Medium,
-        )
+        if (highlighted) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(StillShapes.PillPercent))
+                    .background(Ink)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = label,
+                    color = Void,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        } else {
+            Text(
+                text = label,
+                color = Ink,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.Medium,
+            )
+        }
     }
 }
 

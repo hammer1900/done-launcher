@@ -156,17 +156,22 @@ apps, Category view, Edit categories, Auto keyboard, Auto-launch single
 match — the three drawer rows implemented 2026-12-21),
 **Permissions & setup** (Default launcher, Usage access, Weather
 location), **Privacy & credits** (privacy text, external-links notice, Open-Meteo attribution,
-Poppins OFL notice, Read font licence, GPL notice, `Star the repo on GitHub`,
-`Send feedback` and `Say thanks` mail links, minimal version; privacy
-prose/links and repo/community links excluded from search). Back chain: pushed
+Poppins OFL notice, Read font licence, GPL notice, `Join the community on
+Discord`, highlighted `Star the repo on GitHub`, and `Send feedback` mail row,
+minimal version; privacy prose/links and repo/community links excluded from
+search). Back chain: pushed
 sub-screen > Settings root (query preserved) > Home; active search clears
 first. No hidden Settings entries. No reference-app clutter (membership, FAQs,
 calendar task, daily wallpaper, theme mode, weather app/location naming,
 backup/restore, generic About/developer pages). Own community/credits links
 are allowed in Privacy & credits: feedback `mailto:` (from sibling app config,
-address never in UI), `Say thanks` mail, and star-the-repo; Discord invite
-remains pending until a URL exists in the project repos. Double-tap lock remains
-always-on status/enable, no Off toggle. Paths use `Settings > ...`.
+address never in UI), highlighted star-the-repo, and the Discord invite
+(<https://discord.gg/gUpTwwxfSu>). `Say thanks` was removed 2026-12-22 (the
+star-repo row covers it). A local, honor-based **star prompt** appears on Home
+after two days (or 20 days after `Later`); `Star on GitHub` stops it locally
+and the app cannot verify whether the user actually starred — no accounts or
+GitHub API. Double-tap lock remains always-on status/enable, no Off toggle.
+Paths use `Settings > ...`.
 
 **Home alignment**
 Left / Center / Right layout variant selected in Settings › Layout (default
