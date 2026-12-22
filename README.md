@@ -1,145 +1,134 @@
-# Done
+<p align="center">
+  <img src="docs/marketing/social-preview.png" alt="Done — Unlock. Do the thing. Done." width="100%">
+</p>
 
-> Formerly **Still**. The product name is **Done** and the code
-> namespace/package is `io.github.hammer1900.done` (renamed 2026-12-22; see
-> `docs/state.md`).
+<h1 align="center">done▪</h1>
 
-A quiet, text-first Android home screen. Done keeps the small set of things
-you actually need on the home screen — clock, date and battery, weather, screen
-time, chosen apps as plain text and a few thin line-icon shortcuts — and gets
-everything else out of the way. Unlock, do the thing you came for, done.
+<p align="center"><strong>Unlock. Do the thing. Done.</strong></p>
 
-Done is an independent, clean-room Android launcher under
-**GPL-3.0-or-later**, built to be shared with the community. It has no ads,
-analytics, accounts, subscriptions or data collection. Data stays on-device;
-the only network use is weather.
+<p align="center">
+  A quiet, text-first Android home screen — free and open source.<br>
+  No ads · No tracking · No accounts · No paywall
+</p>
 
-## Status
+<p align="center">
+  <a href="https://github.com/hammer1900/done-launcher/releases/latest/download/app-release.apk"><img src="https://img.shields.io/badge/Download%20APK-000000?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK"></a>
+  <a href="https://github.com/hammer1900/done-launcher/releases/latest"><img src="https://img.shields.io/github/v/release/hammer1900/done-launcher?style=for-the-badge&label=version&display_name=tag" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--or--later-green?style=for-the-badge" alt="GPL-3.0-or-later"></a>
+  <a href="https://hammer1900.github.io/done-launcher/"><img src="https://img.shields.io/badge/Android-9%2B-3DDC84?style=for-the-badge&logo=android&logoColor=black" alt="Android 9 and newer"></a>
+</p>
 
-**Stable — v1.0.0.** Done is feature-complete; future releases are fixes and
-polish when problems are found. Done will not be filled with bloat.
-Download the signed APK from the
-[latest release](https://github.com/hammer1900/done-launcher/releases/latest)
-(package id `io.github.hammer1900.done`).
+<p align="center">
+  <a href="https://hammer1900.github.io/done-launcher/">Website</a> ·
+  <a href="https://discord.gg/gUpTwwxfSu">Discord</a> ·
+  <a href="https://github.com/hammer1900/done-launcher/issues">Issues</a> ·
+  <a href="https://github.com/hammer1900/done-launcher/stargazers">Star</a>
+</p>
 
-**Upgrading from the beta:** `v0.5.0-beta.1` used the old package
-`io.github.hammer1900.still` (Still) and is a separate app, so it does not
-update in place and its settings and Notes do not transfer. Copy any Notes
-you want to keep to the clipboard (Notes has copy / copy all) before
-uninstalling the old beta, install Done v1.0.0, set it as your default home
-app, then uninstall the old beta. The old pre-release stays available for
-reference and will not receive updates; the signing key is the same.
+<p align="center">
+  <img src="docs/marketing/home.png" alt="Done Home: time, date, battery, weather, screen time, Phone and Messaging as words, shortcuts as line icons" width="31%">
+  <img src="docs/marketing/drawer.png" alt="Done drawer: search field, category pills, apps listed as plain text" width="31%">
+  <img src="docs/marketing/settings.png" alt="Done Settings: searchable groups for Layout, Appearance and Gestures" width="31%">
+</p>
 
-Implemented:
+<p align="center"><sub>Home screen shown with demo time and weather. Done v1.0.0 — formerly Still.</sub></p>
 
-- **Core Home**: pure black, white text, thin white line icons; clock/date/
-  battery with a thin line charging indicator while charging; keyless
-  Open-Meteo weather with cached last reading; today's screen time from Android
-  usage access; chosen Home apps as text labels; up to four
-  Right shortcuts plus the Menu button; tapping clock/date/weather opens
-  the system clock/calendar/weather app; swipe-up App drawer with search.
-- **Double-tap lock** through a minimal in-process accessibility service.
-- **Layout & appearance**: Left/Center/Right Home alignment with truthful
-  preview, System default/Poppins font family, 0.8x–1.4x font size presets,
-  status-bar visibility on every Done screen (hidden by default), first-run/
-  setting wallpaper flow (solid black or custom via the system picker).
-- **Settings**: Menu button opens one unified Settings screen with global
-  settings search; a Right shortcuts sub-screen manages the shortcut rail;
-  groups cover Layout, Appearance, Gestures, Apps, Permissions & setup, and
-  Privacy & credits.
-- **Gestures & Notes**: swipe left/right on empty Home (configurable Off,
-  Notes, or a non-hidden app; hiding a target warns and turns affected swipes
-  Off), plus local text Notes stored in a separate atomic app-private file.
-- **Drawer**: searchable app list with restored category chips (default
-  `Chips`; `None` hides the row; List is hidden/legacy-only); chip row shows
-  `All apps` + non-empty categories in editor order with tonal pills and
-  horizontal swipe; drawer settings card (`⋮`) for Category view, Edit
-  categories and Auto keyboard; long-press opens the floating app action card
-  with inline Rename, Hide app, Change category and Uninstall; custom
-  categories with stable IDs, drag-reorder editor and members-first Category
-  apps screen (`In <category>` / `All apps`), including manual app order inside
-  a category; Hidden apps restore list; search matches custom and original
-  names, and auto-launches a lone match while typing (Settings › Apps switch,
-  default on).
-- **Home & shortcut actions + reorder**: long-press a Home app row or Right
-  shortcut glyph for the floating action card (Remove / Replace / Change
-  order / Cancel; shortcuts also have `Choose icon`); the shortcut icon picker
-  offers `Default` or 16 bundled monochrome glyphs with its own search field
-  (stored as an additive optional token; never changes the app); shared
-  drag-grip reorder (with accessibility Move up/Move down actions) replaces
-  arrow controls across Right shortcuts, Home apps picker, Categories editor,
-  Category apps members and Change-order cards.
-- **Verification**: see [`docs/releases/v1.0.0.md`](docs/releases/v1.0.0.md)
-  for the green gate, signed-artifact release smoke on emulator API 28/33/35/36,
-  320dp/200% and landscape canaries, and the physical phone pass, including
-  remaining known baseline debt.
+---
+
+## The idea
+
+Most launchers are built to keep you on the home screen. Done is built to get you **off** it.
+
+- **Home is only what you truly need.** The clock, the weather, today's screen time — and up to five apps as plain words. The ones you open every day, chosen by you. Nothing else is shouting from this screen.
+- **Everything else costs a little friction — on purpose.** The rest of your apps live in the drawer. Swipe up, type a few letters, and when one app remains, it opens. That tiny pause breaks the loop every other launcher feeds: badge catches your eye → tap icon → scroll → close → badge still there → tap again. Done makes you mean it before you open it.
+- **The drawer is yours to arrange.** Create your own categories, rename them, drag them into the order you think in, and order the apps inside each category by hand. Nothing is filed away in an order some product manager picked.
+- **Hide what you keep but never want to see.** Hidden apps stay installed but vanish from Home, the drawer and search. You open them only when you go to Hidden apps and fetch them because you really need them.
+- **When you're done, double-tap and lock.** Screen off, nothing glowing, nothing badge-lit, waiting to pull you back.
+
+## What you won't find here
+
+No icon grid · No widgets · No notification badges · No ads or feeds · No account to create · No pro tier behind a paywall · No analytics
+
+Done is an independent, clean-room Android launcher under **GPL-3.0-or-later**. Data stays on the device — the only network use is weather.
+
+## Features
+
+**Home**
+- Pure black, white type, thin line icons. Left / Center / Right alignment.
+- Clock, date and battery (with a thin charging bolt while charging); keyless Open-Meteo weather with a cached last reading; today's screen time computed on-device.
+- Up to five Home apps as text labels; up to four Right shortcuts (Camera/Settings/Phone by default) with a picker of 16 line icons each.
+- Tap the clock, date or weather to open the system clock, calendar or weather app. Long-press any app or shortcut for its action card (remove, replace, reorder).
+
+**Drawer & categories**
+- Swipe up on empty Home. Search every app by its real or renamed label; a lone match auto-launches while typing (toggleable).
+- Category chips in your order, or a plain flat list. Custom categories with stable IDs, a drag-reorder editor, manual app order inside each category, and inline rename/delete.
+- Long-press an app: rename inline, hide, change category, uninstall. Hidden apps are restorable from Settings › Apps › Hidden apps.
+
+**Gestures & Notes**
+- Swipe left/right on empty Home: Off, Notes, or any app (defaults: Notes, Camera). Swipe up opens the drawer; double-tap locks via a minimal in-process accessibility service that reads no screen content.
+- Local text Notes behind a swipe — stored in an app-private file, never synced, never wiped silently.
+
+**Make it yours**
+- Font family (System default / Poppins) and size (0.8×–1.4×), wallpaper (solid black or your photo), status bar hidden or shown on every Done screen, and one unified, searchable Settings screen.
+
+## Install
+
+1. **Download the signed APK** from the [latest release](https://github.com/hammer1900/done-launcher/releases/latest) — that's the whole price.
+2. **Make Done your default home app.** Done's first-run Setup walks you through it (or: Android Settings → Apps → Default apps → Home app).
+3. **Pick your five apps.** Done suggests Phone and Messages to start. Everything else stays one swipe away.
+
+> **Upgrading from the Still beta?** `v0.5.0-beta.1` used the old package `io.github.hammer1900.still` and cannot update in place — its settings and Notes don't transfer. Copy any Notes to keep (Notes has Copy / Copy all), install Done v1.0.0, set it as default, then uninstall the old beta. Same signing key; the beta stays online as a superseded pre-release.
+
+## Privacy & permissions
+
+The only thing that leaves your phone is the weather:
+
+| Permission | Plain words |
+|---|---|
+| `INTERNET` | Weather only, from Open-Meteo, with coordinates rounded to 0.1° (~11 km). Coordinates are never stored — only temperature, weather code and fetch time. |
+| `ACCESS_COARSE_LOCATION` | Approximate location for that weather fetch. |
+| `PACKAGE_USAGE_STATS` | Today's screen time, worked out on-device. |
+| `SET_WALLPAPER` | Only if you choose a wallpaper in Setup or Settings. |
+| `REQUEST_DELETE_PACKAGES` | Opens Android's own uninstall confirmation. |
+| Accessibility service | Double-tap lock only. Reads no screen content, collects nothing, is not a device admin. |
+
+No `QUERY_ALL_PACKAGES`; no device-admin receiver. Settings live in Preferences DataStore (schema v6, [`docs/v2-persistence.md`](docs/v2-persistence.md)), Notes in a separate app-private `notes.json`, and Android backup is disabled (`allowBackup=false`).
 
 ## Community
 
-Questions, bug reports and feedback: join the [Done Discord](https://discord.gg/gUpTwwxfSu) or open an [issue](https://github.com/hammer1900/done-launcher/issues).
+Questions, bug reports and feedback: join the [Done Discord](https://discord.gg/gUpTwwxfSu) or open an [issue](https://github.com/hammer1900/done-launcher/issues). If Done earns a place on your home screen, a ⭐ star is the only payment ever asked for.
 
-## Permissions & privacy
+## Status
 
-- `INTERNET` and `ACCESS_COARSE_LOCATION`: fetch the weather forecast from
-  Open-Meteo using rounded approximate coordinates (coordinates are not cached;
-  only temperature, weather code and fetch time are stored).
-- `PACKAGE_USAGE_STATS`: compute today's screen time on-device.
-- `SET_WALLPAPER`: optional first-run/setting wallpaper changes.
-- `REQUEST_DELETE_PACKAGES`: open the system uninstall confirmation for a
-  chosen app.
-- Accessibility service (`ScreenLockService`): turns the screen off for
-  double-tap lock; it reads no screen content, has no gesture/key flags and
-  collects no data.
+Stable **v1.0.0** (package `io.github.hammer1900.done`, Android 9+). Feature-complete; future releases are fixes and polish — Done will not be filled with bloat. Verification detail: [`docs/releases/v1.0.0.md`](docs/releases/v1.0.0.md).
 
-No `QUERY_ALL_PACKAGES`; no device-admin receiver. App lists use `<queries>`
-for launcher apps plus standard dialer/settings/camera intents and the
-clock/calendar intents behind the Home clock/date taps. Data is stored
-in Preferences DataStore (schema v5, `docs/v2-persistence.md`) and a separate
-app-private Notes file (`filesDir/notes.json`); Android backup is disabled.
+<details>
+<summary><strong>For developers — build &amp; project layout</strong></summary>
 
-## Build
-
-Prerequisites: JDK 21, Android SDK platform 36 and build-tools 36, and a
-`local.properties` with `sdk.dir` pointing to your SDK.
+Prerequisites: JDK 21, Android SDK platform 36 + build-tools 36, and `local.properties` with `sdk.dir`.
 
 ```bash
 ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
+# Debug APK: app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Debug APK: `app/build/outputs/apk/debug/app-debug.apk`.
+Stack: Kotlin 2.2.20, Jetpack Compose (BOM 2026.01.01), AGP 8.13.2, Gradle 8.14.7 wrapper, compile/target SDK 36, minSdk 28, single `:app` module, 62 JVM unit tests.
 
-Stack: Kotlin 2.2.20, Jetpack Compose (BOM 2026.01.01), AGP 8.13.2, Gradle
-8.14.7 wrapper, compile/target SDK 36, minSdk 28, single `:app` module.
+- `app/src/main/java/io/github/hammer1900/done/` — activity, data models/codecs/DataStore, system helpers (weather, usage stats, location, lock service, wallpaper, package resolver), Compose UI screens.
+- `app/src/main/res/` — strings, theme, launch icon (Stop Point mark), Poppins Regular font.
+- `website/` — the GitHub Pages site (`index.html`, `style.css`); deploys via `.github/workflows/pages.yml`.
+- `docs/marketing/` — README/website screenshots and the 1280×640 social preview (`social-preview.html` is its source).
+- `docs/strings.md`, `docs/strings-v2.md` — user-facing copy decks (all copy lives in `res/values/strings.xml`).
+- `docs/v2-persistence.md` — DataStore schema v6 keys, migration and cleanup rules.
+- `docs/design/verification-release-v1.0.0/` — cropped release-check screenshots the marketing shots are derived from.
+- `GLOSSARY.md` — product vocabulary; `docs/state.md` — decisions and verification debt.
 
-## Project layout
-
-- `app/src/main/java/io/github/hammer1900/done/` — activity, data models/
-  codecs/DataStore, system helpers (weather, usage stats, location, lock
-  service, wallpaper, package resolver), Compose UI screens.
-- `app/src/main/res/` — strings, theme, launch icon, Poppins Regular font.
-- `app/src/main/assets/licenses/` — Poppins OFL 1.1 licence text.
-- `app/src/test/` — JVM unit tests for formatters, screen-time merging,
-  schema codecs/migration helpers, gesture/search rules, Notes store/codec,
-  category mapping/codec/delete/toggle/grouping/order rules, v5 schema
-  defaults/order codec, app and category rename validation, search/rename
-  semantics, wallpaper math.
-- `docs/strings.md`, `docs/strings-v2.md` — user-facing copy decks.
-- `docs/v2-persistence.md` — DataStore schema v5 keys, migration, JSON shapes
-  and cleanup rules.
-- `docs/design/verification-2026-12-21/` — cropped 320dp/200% emulator check
-  screenshots for the floating-card workflow; `docs/design/verification-next-2026-12-21/`
-  — cropped API 35 emulator check screenshots for the schema v5 round.
-- `docs/design/icon-picker/` — mock exports for the Right shortcut
-  `Choose icon` picker; `docs/design/verification-icon-picker-2026-12-21/` —
-  cropped emulator check screenshots for the picker and 4-shortcut cap.
-- `GLOSSARY.md` — product vocabulary.
+</details>
 
 ## Licence
 
-Done is licensed under the GNU General Public License v3.0 or later
-(`GPL-3.0-or-later`). See [`LICENSE`](LICENSE).
+Done is licensed under the GNU General Public License v3.0 or later (`GPL-3.0-or-later`). See [`LICENSE`](LICENSE) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-Bundled Poppins font: Copyright 2020 The Poppins Project Authors, licensed
-under the SIL Open Font License 1.1; full text in
-`app/src/main/assets/licenses/Poppins-OFL.txt`. See
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+Bundled Poppins font: Copyright 2020 The Poppins Project Authors, under the SIL Open Font License 1.1 (`app/src/main/assets/licenses/Poppins-OFL.txt`) — the font files stay under OFL, not GPL. Shortcut glyphs: Phosphor Icons Light (MIT).
+
+<p align="center"><sub>done▪ — unlock, do the thing, done.</sub></p>

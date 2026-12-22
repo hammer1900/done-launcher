@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Poppins"; src: url("../../website/fonts/poppins_regular.ttf"); font-weight: 400; }
+  @font-face { font-family: "Poppins"; src: url("../../website/fonts/poppins-medium.ttf"); font-weight: 500; }
+  @font-face { font-family: "Poppins"; src: url("../../website/fonts/poppins-semibold.ttf"); font-weight: 600; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1280px; height: 640px; overflow: hidden;
+    background: #000; color: #fff;
+    font-family: "Poppins", system-ui, sans-serif;
+    display: flex; align-items: center;
+    padding: 0 72px; position: relative;
+  }
+  .left { flex: 1; min-width: 0; }
+  .wordmark { font-size: 132px; font-weight: 600; letter-spacing: -2px; line-height: 1; }
+  .wordmark .stop {
+    display: inline-block; width: 24px; height: 24px; background: #fff;
+    margin-left: 10px; vertical-align: baseline;
+  }
+  .tagline { font-size: 38px; font-weight: 500; margin-top: 26px; line-height: 1.25; }
+  .sub { font-size: 21px; font-weight: 400; color: #a8a8a8; margin-top: 14px; line-height: 1.5; max-width: 560px; }
+  .pills { display: flex; gap: 10px; margin-top: 38px; flex-wrap: wrap; }
+  .pill {
+    font-size: 14px; font-weight: 500; letter-spacing: 1.5px;
+    background: #111; color: #e8e8e8; border-radius: 999px; padding: 10px 18px;
+  }
+  .phone {
+    width: 330px; height: 522px; flex: none; margin-left: 56px;
+    border-radius: 38px; overflow: hidden;
+    border: 1px solid #262626;
+    box-shadow: 0 30px 80px rgba(0,0,0,.9);
+  }
+  .phone img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+</style>
+</head>
+<body>
+  <div class="left">
+    <div class="wordmark">done<span class="stop"></span></div>
+    <div class="tagline">Unlock. Do the thing. Done.</div>
+    <div class="sub">A quiet, text-first Android home screen. Your apps as plain words — nothing else asking for your attention.</div>
+    <div class="pills">
+      <span class="pill">FREE &amp; OPEN SOURCE</span>
+      <span class="pill">NO ADS</span>
+      <span class="pill">NO TRACKING</span>
+      <span class="pill">NO ACCOUNTS</span>
+    </div>
+  </div>
+  <div class="phone"><img src="../../website/assets/home.png" alt=""></div>
+</body>
+</html>

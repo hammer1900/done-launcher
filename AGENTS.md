@@ -205,6 +205,13 @@ identities with the same signing key.
 
 ## Store channels
 
+- **Website:** GitHub Pages from `website/` via
+  `.github/workflows/pages.yml` (expected URL
+  `https://hammer1900.github.io/done-launcher/`; enable Pages → Source:
+  GitHub Actions in repo settings). Marketing assets and screenshot sources
+  live in `docs/marketing/`; the Home marketing shot uses generated demo
+  time/weather over the real v1.0.0 capture — originals stay in
+  `docs/design/verification-release-v1.0.0/`.
 - **GitHub releases:** live, `v1.0.0` latest stable
   (`io.github.hammer1900.done`). `v0.5.0-beta.1` pre-release (old package
   `io.github.hammer1900.still`) is kept untouched as historical/superseded.

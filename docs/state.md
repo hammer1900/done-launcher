@@ -25,6 +25,25 @@ in the release record and in section 8 below; the 2026-12-21 floating-card
 below (screenshots in `docs/design/verification-2026-12-21/` and
 `docs/design/verification-next-2026-12-21/`).
 
+## Decision — marketing front page & website shipped in repo (2026-12-22)
+
+Owner direction: development is done for now; sell the product. Lead promise
+is **calm / anti-clutter** ("Unlock. Do the thing. Done."), sharpened by the
+owner mid-build: Home holds only the apps you truly need; the rest sit behind
+type-to-open friction that breaks the badge → tap → scroll → close → tap loop;
+drawer categories, category order and per-category app order are all user's;
+hidden apps stay installed but invisible until fetched. Deliverables:
+killer `README.md` front page (banner hero, demo-value screenshots, idea →
+features → install → privacy, developer detail folded below), 1280×640 social
+preview (`docs/marketing/social-preview.png`, source `.html`), and a static
+GitHub Pages site in `website/` deployed by `.github/workflows/pages.yml`
+(pure-black Done tokens, self-hosted Poppins, no JS). Marketing Home shot:
+generated demo values (10:24 AM, 62% no bolt, 24°, 1h 12m) painted over the
+real v1.0.0 emulator capture so weather/screen-time don't read as dead —
+originals untouched in `docs/design/verification-release-v1.0.0/`; the site
+footer discloses demo values. Not yet pushed/deployed: owner must push, enable
+Pages (GitHub Actions source), and upload the social preview in repo Settings.
+
 ## Decision — v1.0.0 stable release; beta kept and superseded; community links shipped (2026-12-22)
 
 Owner direction after two web grills (Qwen domain, DeepSeek build; both
