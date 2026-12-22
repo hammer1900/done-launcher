@@ -31,7 +31,7 @@
   <img src="docs/marketing/settings.png" alt="Done Settings: searchable groups for Layout, Appearance and Gestures" width="31%">
 </p>
 
-<p align="center"><sub>Home screen from a live phone with demo time and weather. Done v1.0.1 — formerly Still.</sub></p>
+<p align="center"><sub>Home screen from a live phone. Done v1.0.1 — formerly Still.</sub></p>
 
 ---
 

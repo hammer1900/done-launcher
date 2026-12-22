@@ -34,9 +34,8 @@ versionCode `3` — see `docs/releases/v1.0.1.md`. Owner explicitly waived
 rerunning the full emulator release matrix for this single-line change;
 targeted API 28 floor check screenshots in
 `docs/design/verification-release-v1.0.1/`. Marketing Home/cover now use a
-live TECNO KJ6 capture (1080×2316, app-window crop, demo time/weather/
-battery/screen-time values painted in Poppins, Phone/Messages demo rows
-restored afterward); social preview HTML/CSS updated for the taller phone,
+live TECNO KJ6 capture (1080×2316, app-window crop, real live values,
+Phone/Messages demo rows restored afterward); social preview HTML/CSS updated for the taller phone,
 README and website copy updated to v1.0.1. Site deploys via
 `.github/workflows/pages.yml` on the website/** push; repo social preview
 image still needs upload in GitHub repo Settings if not already set.
@@ -57,7 +56,8 @@ GitHub Pages site in `website/` deployed by `.github/workflows/pages.yml`
 generated demo values (10:24 AM, 62% no bolt, 24°, 1h 12m) painted over the
 real v1.0.0 emulator capture so weather/screen-time don't read as dead —
 originals untouched in `docs/design/verification-release-v1.0.0/`; the site
-footer discloses demo values. Not yet pushed/deployed: owner must push, enable
+footer discloses demo values. **Superseded 2026-12-22 by v1.0.1:** Home
+shot is now the live-phone capture with its real values, no demo overlay. Not yet pushed/deployed: owner must push, enable
 Pages (GitHub Actions source), and upload the social preview in repo Settings.
 
 ## Decision — v1.0.0 stable release; beta kept and superseded; community links shipped (2026-12-22)
