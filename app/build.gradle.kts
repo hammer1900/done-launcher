@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-    namespace = "io.github.hammer1900.still"
+    namespace = "io.github.hammer1900.done"
     compileSdk = 36
 
     val signingPropertiesFile = File(System.getProperty("user.home"), ".android/still-signing.properties")
@@ -19,7 +19,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.hammer1900.still"
+        applicationId = "io.github.hammer1900.done"
         minSdk = 28
         targetSdk = 36
         versionCode = 1

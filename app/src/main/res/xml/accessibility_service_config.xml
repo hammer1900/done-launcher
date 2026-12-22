@@ -8,5 +8,5 @@
     android:description="@string/lock_service_description"
     android:isAccessibilityTool="false"
     android:notificationTimeout="100"
-    android:packageNames="io.github.hammer1900.still"
+    android:packageNames="io.github.hammer1900.done"
     tools:ignore="UnusedAttribute" />

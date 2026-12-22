@@ -1,8 +1,8 @@
 # Done
 
-> Formerly **Still**. The product name is **Done** (see the 2026-12-21 naming
-> decision in `docs/state.md`); the code namespace/package remains
-> `io.github.hammer1900.still` for now.
+> Formerly **Still**. The product name is **Done** and the code
+> namespace/package is `io.github.hammer1900.done` (renamed 2026-12-22; see
+> `docs/state.md`).
 
 A quiet, text-first Android home screen. Done keeps the small set of things
 you actually need on the home screen — clock, date and battery, weather, screen
@@ -19,7 +19,7 @@ the only network use is weather.
 **Public beta — under active development, updates will be frequent.**
 Download the current pre-release APK from the
 [latest release](https://github.com/hammer1900/done-launcher/releases/latest) (`Done`,
-signed; package id still `io.github.hammer1900.still`). The feature set is
+signed; package id `io.github.hammer1900.done`). The feature set is
 almost done and what remains is making it perfectly stable, so expect regular
 bug fixes and polish until things settle. Done will not be filled with bloat,
 so updates are fixes and refinement rather than new feature piles.
@@ -106,7 +106,7 @@ Stack: Kotlin 2.2.20, Jetpack Compose (BOM 2026.01.01), AGP 8.13.2, Gradle
 
 ## Project layout
 
-- `app/src/main/java/io/github/hammer1900/still/` — activity, data models/
+- `app/src/main/java/io/github/hammer1900/done/` — activity, data models/
   codecs/DataStore, system helpers (weather, usage stats, location, lock
   service, wallpaper, package resolver), Compose UI screens.
 - `app/src/main/res/` — strings, theme, launch icon, Poppins Regular font.

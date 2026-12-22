@@ -2,11 +2,11 @@
 
 Done (formerly Still) is an independent, text-first Android home screen (pure
 black, white type, thin line icons). Package/namespace:
-`io.github.hammer1900.still` (kept for release continuity; see the 2026-12-21
-naming decision in `docs/state.md`). Licence: **GPL-3.0-or-later** (see
+`io.github.hammer1900.done` (renamed from `io.github.hammer1900.still` on
+2026-12-22; see `docs/state.md`). Licence: **GPL-3.0-or-later** (see
 `LICENSE`). Product display name / listing name: **Done** / **Done Launcher**
 (user-facing strings renamed Still → Done 2026-12-21; internal identifiers keep
-`still`; logo redesign pending).
+`still`; Stop Point logo adopted 2026-12-22).
 
 ## Stack & build
 
@@ -79,7 +79,7 @@ naming decision in `docs/state.md`). Licence: **GPL-3.0-or-later** (see
   `WeatherRepository`, `PackageResolver`, `WallpaperHelper`, `WallpaperMath`.
 - `docs/strings.md` / `docs/strings-v2.md` — copy decks; every user-visible
   string/state must exist in `res/values/strings.xml` rather than hard-coded.
-- Tests: `app/src/test/java/io/github/hammer1900/still/`.
+- Tests: `app/src/test/java/io/github/hammer1900/done/`.
 
 ## Rules
 

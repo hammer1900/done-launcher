@@ -36,12 +36,12 @@ that need a Google search first (e.g. Austere, Quoin, Offset, Proof, Staid)
 and names already used by current launchers (Still, Slate, Plain, Clear, Just,
 Next, Glyph, Margin, etc.).
 
-- **Scope of the rename now:** the code namespace and `applicationId` remain
-  `io.github.hammer1900.still` (changing them would break release/signing
-  continuity and is a separate decision). The GitHub repository was renamed
-  `still` → `done-launcher` on 2026-12-22 (owner direction; GitHub redirects
-  the old slug); repo URLs in code/docs/tests updated to
-  `github.com/hammer1900/done-launcher`.
+- **Scope of the rename now:** superseded by the 2026-12-22 package/repo
+  rename decision below for `applicationId`/namespace and repository slug.
+  The GitHub repository was renamed `still` → `done-launcher` and the
+  package/namespace `io.github.hammer1900.still` → `io.github.hammer1900.done`
+  on 2026-12-22 (owner direction; GitHub redirects the old slug). Repo URLs
+  in code/docs/tests updated to `github.com/hammer1900/done-launcher`.
   User-facing source strings (`app_name`, hints/messages, mail subjects,
   licence and version lines) and the copy decks were renamed Still → Done on
   2026-12-21; internal resource keys (`still_licence`, `still_version`) and
@@ -53,6 +53,27 @@ Next, Glyph, Margin, etc.).
   plainly. The feature set is considered near-complete; remaining work is
   bug fixes, flaws and polish — no feature bloat will be added. Known release
   verification debt in this file still applies before a tag/store record.
+
+## Decision — package, repo and local folder renamed to Done (2026-12-22)
+
+Owner direction: finish the Still → Done rename beyond user-facing copy.
+
+- **Changed:** GitHub repo `hammer1900/still` → `hammer1900/done-launcher`
+  (done earlier; old slug redirects); `applicationId` and Kotlin
+  `namespace` `io.github.hammer1900.still` → `io.github.hammer1900.done`;
+  source/test package directories moved to
+  `io/github/hammer1900/done/`; `accessibility_service_config.xml`
+  `packageNames` updated; repo URLs in code/docs/tests updated; local folder
+  `~/apps/still` → `~/apps/done-launcher`.
+- **Kept:** internal resource keys/code identifiers (`StillApp`,
+  `STILL_REPO_URL`, `still_licence`, etc.), signing properties path
+  `~/.android/still-signing.properties` (signing key unchanged), historical
+  release record `docs/releases/v0.5.0-beta.1.md` (artifact remains
+  `io.github.hammer1900.still`).
+- **Breaking, accepted by owner:** existing `v0.5.0-beta.1` installs use
+  `io.github.hammer1900.still`; builds under `io.github.hammer1900.done` are a
+  separate Android app identity — they do not update the old beta in place
+  and old app data is not carried over. Same signing key.
 
 ## Decision — logo locked as Stop Point; adaptive icon built (2026-12-22)
 

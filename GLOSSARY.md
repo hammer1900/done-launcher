@@ -1,9 +1,9 @@
 # Done — glossary
 
 > Naming note (2026-12-21): the product name is **Done** (Done Launcher),
-> formerly Still. The code namespace/package stays
-> `io.github.hammer1900.still`; "Still" in this glossary refers to the same
-> app. User-facing copy was renamed Still → Done in `strings.xml` and the copy
+> formerly Still. The code namespace/package is `io.github.hammer1900.done`
+> (renamed 2026-12-22); "Still" in this glossary refers to the same app.
+> User-facing copy was renamed Still → Done in `strings.xml` and the copy
 > decks; resource keys/code identifiers keep `still`.
 
 A minimalist, text-first Android home screen. Pure black background, white
