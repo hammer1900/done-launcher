@@ -69,6 +69,14 @@ Owner-decided for the next update; not yet implemented or grilled.
    `ChargingBoltGlyph` (`ui/LineIcons.kt`) and the `charging` string
    resource if then unused, and refresh affected screenshots (visual UI
    change per assurance policy).
+3. **Notes section repair.** Owner reported 2026-12-22 that the Notes
+   section is "broken in some parts"; which screens/flows fail is not yet
+   recorded. Before fixing: reproduce on the test phone and record the
+   exact flows (swipe entry, create/edit/delete, copy, read-only/corrupt
+   notices), close only with dated screenshots on the reproducing
+   configuration per the assurance policy, and add targeted tests where
+   the notes store/codec (`notes.json`, atomic writes) is implicated.
+   Fix lands with the next-update batch above.
 
 ## Decision — v1.0.1 release + live-phone marketing Home (2026-12-22)
 
