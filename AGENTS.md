@@ -231,8 +231,9 @@ identities with the same signing key.
 - **GitHub releases:** live, `v1.0.0` latest stable
   (`io.github.hammer1900.done`). `v0.5.0-beta.1` pre-release (old package
   `io.github.hammer1900.still`) is kept untouched as historical/superseded.
-- **Orion:** not submitted yet; `releaseKeyword` must be `"apk"`. Process and
-  JSON template: `../store-submission.md`; cross-app rules: `../AGENTS.md`.
+- **Orion:** not submitted yet; `releaseKeyword` must be `"apk"`. A GitHub
+  release does not submit it and needs no Orion action. Process and JSON
+  template: `../store-submission.md`; cross-app rules: `../AGENTS.md`.
   Submission/edit only with an explicit ask.
 - **F-Droid / Google Play:** not attempted.
 
