@@ -1,6 +1,6 @@
 # Done — state & decision record
 
-Last updated: 2026-12-21. Current source stage: v0.4 implemented in source
+Last updated: 2026-12-22. Current source stage: v0.4 implemented in source
 (v0.2 + v0.3 + v0.4) plus the 2026-12-21 polish/fix passes (shared app-row
 tokens, Home top block, charging indicator, drawer header/pill, app action
 sheet with pencil rename, Atlas Settings then superseded by 05 · Orion,
@@ -24,6 +24,51 @@ in the release record and in section 8 below; the 2026-12-21 floating-card
 320dp/200% check and API 35 schema v5 checks are recorded under the decisions
 below (screenshots in `docs/design/verification-2026-12-21/` and
 `docs/design/verification-next-2026-12-21/`).
+
+## Logged for next update — unused-app review + remove charging bolt (2026-12-22)
+
+Owner-decided for the next update; not yet implemented or grilled.
+
+1. **Unused-app review (drawer apps, by real last use).** Owner motivation:
+   impulse downloads from momentary bursts (e.g. a language app to "learn
+   Chinese", a maths-exercise app) that sit unopened for months or years and
+   provoke "why do I even have this?" when rediscovered. Design direction
+   from the 2026-12-22 discussion:
+   - Rolling per-app last-used record sampled on Done refresh (foreground /
+     package refresh; no background service or WorkManager), using the
+     existing `PACKAGE_USAGE_STATS` access, opt-in. Never label an app unused
+     on missing data. First-seen/install baseline on enable plus a grace
+     period, so day one produces no purge list. This needs per-component
+     state beyond today's hidden-apps `Set<String>` (schema bump; hidden
+     state already exists — extend it, e.g. `hiddenAt`/`snoozeUntil`/
+     last-used), with pruning on uninstall following existing patterns.
+   - Review surfacing, not popups: a Settings › Apps review list ("Not
+     opened in N days", neutral wording, worst first, count badge). Apps
+     never opened since install (or opened once) surface earlier (~30 days)
+     than used-then-stopped apps (~60 days). Equal calm actions at every
+     stage — Keep (snoozes re-review), Hide for 30 days, Uninstall via the
+     existing Android confirmation flow (`canUninstall` gate; system apps
+     Hide only). Hide reuses existing placement removal (Home apps, Right
+     shortcuts, gestures). If a hidden app is actually used meanwhile
+     (notification/Settings/other launcher), that use cancels escalation.
+   - Naming honesty: Done-hide is a drawer filter, **not** a Hail-style
+     freeze (component stays enabled, notifications/alarms still run). Do
+     not label it "freezer". A true freeze needs Shizuku +
+     `pm disable-user`, parked 2026-12-22 pending proven demand; silent
+     shell uninstall as shell is a non-goal. Bundling a Coffee-style
+     keep-awake tile was likewise declined the same day (agent testing is
+     covered by the verified adb `screen_off_timeout` recipe logged in
+     `AGENTS.md`); the two web grills still run before implementation,
+     as this is non-trivial and touches persistence.
+2. **Remove the charging bolt glyph.** Owner (2026-12-22): with the charger
+   plugged in, the bolt rendered next to the battery percentage
+   (`ChargingBoltGlyph` inlined after `dateBattery` in `DateBatteryText`,
+   `ui/HomeScreen.kt`) "looks ugly with the % sign". Next update removes the
+   inline bolt so the date/battery line is identical charging or not; the
+   percentage itself stays. Cleanup at implementation: remove
+   `ChargingBoltGlyph` (`ui/LineIcons.kt`) and the `charging` string
+   resource if then unused, and refresh affected screenshots (visual UI
+   change per assurance policy).
 
 ## Decision — v1.0.1 release + live-phone marketing Home (2026-12-22)
 
