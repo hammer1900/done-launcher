@@ -50,7 +50,7 @@ drawer categories, category order and per-category app order are all user's;
 hidden apps stay installed but invisible until fetched. Deliverables:
 killer `README.md` front page (banner hero, demo-value screenshots, idea →
 features → install → privacy, developer detail folded below), 1280×640 social
-preview (`docs/marketing/social-preview.png`, source `.html`), and a static
+preview (`docs/marketing/social-preview-v101.png`, source `.html`), and a static
 GitHub Pages site in `website/` deployed by `.github/workflows/pages.yml`
 (pure-black Done tokens, self-hosted Poppins, no JS). Marketing Home shot:
 generated demo values (10:24 AM, 62% no bolt, 24°, 1h 12m) painted over the

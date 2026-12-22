@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/marketing/social-preview.png" alt="Done — Unlock. Do the thing. Done." width="100%">
+  <img src="docs/marketing/social-preview-v101.png" alt="Done — Unlock. Do the thing. Done." width="100%">
 </p>
 
 <h1 align="center">done▪</h1>
@@ -26,7 +26,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/marketing/home.png" alt="Done Home: time, date, battery, weather, screen time, Phone and Messages as words, shortcuts as line icons" width="24.5%">
+  <img src="docs/marketing/home-v101.png" alt="Done Home: time, date, battery, weather, screen time, Phone and Messages as words, shortcuts as line icons" width="24.5%">
   <img src="docs/marketing/drawer.png" alt="Done drawer: search field, category pills, apps listed as plain text" width="31%">
   <img src="docs/marketing/settings.png" alt="Done Settings: searchable groups for Layout, Appearance and Gestures" width="31%">
 </p>
