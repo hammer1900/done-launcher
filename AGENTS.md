@@ -120,67 +120,18 @@ release records: [`docs/releases/v1.0.0.md`](docs/releases/v1.0.0.md) and
   pasted (no status bar or navigation bar). Never capture real personal
   content: use generated demo data. Full screenshot rules: `../AGENTS.md`.
 
-## Assurance policy — owner decision 2026-12-17
+## QA and release
 
-This permanently supersedes the 2026-12-15 exhaustive device-matrix gate. The
-exhaustive API × width × font grid is retired; do not reopen it. "Confidence"
-means only: these checks passed on this configuration on this artifact — never
-a claim about untested devices, versions, locales or assistive tech.
-
-- Every change: `./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug`
-  green (JVM tests + build checks). A rendering defect closes only with dated
-  screenshots on the configuration that reproduced it; a JVM test alone never
-  closes one.
-- Before every GitHub release, tag or Orion submission/update, run the release
-  smoke on the signed release artifact with default x86_64 emulator images
-  (`-gpu software`; never AOSP ATD, which renders blank): API 28 (minSdk
-  floor), 33 (baseline), 35 (Android 15 edge-to-edge), 36 (target). Record
-  each image build fingerprint. Flow: clean install → launch → core flow
-  (Setup, Home, drawer/search, Settings, Notes/swipes) → error/read-only
-  notices → system bars/insets. One force-stop/relaunch keeps stored data.
-  Install over the exact published previous GitHub artifact with seeded
-  older-schema data (migrates / intact); verify the signing cert matches the
-  published key; check the release manifest still has `allowBackup=false` and
-  only the expected permissions (`INTERNET` is expected for keyless weather).
-  Use the same signed artifact/key for GitHub and Orion, or document in both
-  listings that switching sources requires an uninstall and loses stored data.
-- Layout canary, part of the release record, on API 28 and API 35: 320dp
-  portrait, 200% font, worst-case content; 800dp landscape at 1.0; one
-  rotation mid-flow on API 35.
-- Phone-only evidence, never closed by an emulator: hardware legibility, OEM
-  cutouts/gesture-nav conflicts, OEM keyboard/IME resize and pan, touch feel,
-  and the app's manual visual matrix. Until a real phone pass exists,
-  `docs/state.md` lists these as dated baseline debt; no listing claims "works
-  on other devices", "tested on Android 8–16" or "accessible". Permitted:
-  "Requires Android 8.0 or newer" (or the real minSdk), plus actual
-  emulator/phone evidence once a release record exists.
-- Change-forced checks (block release until done): fonts/text/Canvas/day
-  labels/icons → floor+35 320dp/200% canary; insets/system bars/edge-to-edge/
-  navigation mode → 35+36 inset pass and a physical phone gesture-nav pass (no
-  exception: block without a phone); text input/keyboard → emulator keyboard
-  pass at 1.0 and 2.0, plus phone OEM keyboard when available; storage/schema/
-  codec → seeded old/new/corrupt/empty fixtures, update-with-data, read-only
-  and corrupt notices (debug-build injection is acceptable; record the
-  release-build limitation); visual UI change → refresh store screenshots if
-  visible.
-- TalkBack / screen-reader passes are not a gate (owner decision 2026-12-19):
-  do not require one and never claim accessibility in listings. Accessible
-  labels and content descriptions remain normal code hygiene, not a release
-  gate.
-- Exceptions are per release, dated, scoped to one previously-passed check,
-  and name the residual user-visible risk and forcing trigger;
-  never-verified checks are baseline debt, not exceptions. No auto-renewal
-  past two releases without dated owner re-acceptance.
-- One dated record per tag/store update lives in `docs/releases/vX.Y.Z.md`:
-  commit, signed artifact SHA-256 and size, previous published version,
-  versionCode/versionName, emulator fingerprints, checks and results,
-  screenshots, failures, exceptions and owner sign-off. Tag only after the
-  record exists. One record covers GitHub and Orion.
-- A newly found defect is reproduced on its configuration, given a targeted
-  regression test plus the nearest API/width check, fixed, and the policy is
-  not widened without owner authorization. Only a dated owner decision in the
-  app's `docs/state.md` changes this policy; sessions execute it and do not
-  re-derive it.
+- Follow the tiered QA policy and release order in [`../AGENTS.md`](../AGENTS.md).
+  Do not copy the policy here.
+- Core flow: Setup → Home → drawer/search → Settings → Notes/swipes.
+- Expected permissions: `INTERNET` (keyless weather), `ACCESS_COARSE_LOCATION`,
+  `SET_WALLPAPER`, `REQUEST_DELETE_PACKAGES`, `PACKAGE_USAGE_STATS`, plus
+  AndroidX's signature `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`;
+  `allowBackup=false`.
+- Test data: seeded older-schema DataStore (schema v6; migrations in
+  `docs/v2-persistence.md`), plus corrupt/empty settings and `notes.json`
+  fixtures; generated demo data only for screenshots.
 
 ## Signing
 
@@ -200,20 +151,11 @@ a claim about untested devices, versions, locales or assistive tech.
 
 ## Release
 
-1. Bump `versionCode` and `versionName` together in `app/build.gradle.kts`.
-2. Create the dated release record `docs/releases/vX.Y.Z.md` and tag only
-   after it exists. One tag per release; a tag is immutable once pushed.
-3. Tag one tag by name; never `git push --tags`:
-
-   ```sh
-   git tag -a vX.Y.Z -m "Done X.Y.Z"
-   git push origin vX.Y.Z
-   ```
-
-4. Build the signed release, verify it (`apksigner verify --print-certs`
-   prints `CN=Done Launcher`), and create the release with the APK attached
-   (`app/build/outputs/apk/release/app-release.apk`). Never attach an unsigned
-   or debug APK.
+- Follow the release order and record format in [`../AGENTS.md`](../AGENTS.md):
+  build signed APK → verify → write record → tag → publish. Never attach an
+  unsigned or debug APK.
+- Bump `versionCode` and `versionName` together in `app/build.gradle.kts`; tag
+  `vX.Y.Z`; release APK is `app/build/outputs/apk/release/app-release.apk`.
 
 The old package `io.github.hammer1900.still` beta cannot be updated in place
 by a build under `io.github.hammer1900.done`; they are separate Android
