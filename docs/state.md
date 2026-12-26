@@ -1,33 +1,21 @@
 # Done — state & decision record
 
-Last updated: 2026-12-22. Current source stage: v0.4 implemented in source
-(v0.2 + v0.3 + v0.4) plus the 2026-12-21 polish/fix passes (shared app-row
-tokens, Home top block, charging indicator, drawer header/pill, app action
-sheet with pencil rename, Atlas Settings then superseded by 05 · Orion,
-motion system, Privacy & credits links, Home clock/date/weather taps,
-drawer lone-match auto-launch, Home rail pitch + display-cutout fixes), the
-2026-12-21 floating-card workflow (app action card + inline rename, drawer ⋮
-settings card, custom categories + Categories/Category apps screens) and the
-2026-12-21 schema v5 round after two grills (drawer chips restored as default
-with List hidden/legacy, Home app & shortcut action cards + shared Replace
-picker, global drag-grip reorder with accessibility Move up/Move down, manual
-category order and per-category app order, members-first Category apps,
-auto-keyboard IME/card jerk fix, shared floating-card/field/checkbox/alignment
-consistency pass), the 2026-12-21 shortcut icon picker round (searchable
-`Choose icon` picker for Right shortcuts, optional per-slot icon token,
-16-glyph Phosphor Light set, 4-shortcut cap) implemented in source. **First
-public release: `v0.5.0-beta.1` (Done, GitHub pre-release beta)** signed and
-published 2026-12-21 — see `docs/releases/v0.5.0-beta.1.md`. Green gate passed
-on 2026-12-21: 62 JVM tests, lint 0 errors / 8 warnings, signed release APK
-assembled. Remaining phone-only and release-matrix baseline debt is recorded
-in the release record and in section 8 below; the 2026-12-21 floating-card
-320dp/200% check and API 35 schema v5 checks are recorded under the decisions
-below (screenshots in `docs/design/verification-2026-12-21/` and
-`docs/design/verification-next-2026-12-21/`).
+Last updated: 2026-12-26. Current source stage: unreleased next-update work
+implemented in the working tree on top of published v1.0.1 — **schema v7
+opt-in app review** (`Settings › Apps › Review apps`, M1–M8), **charging-bolt
+removal** (no charging indication anywhere), **Notes keyboard fix**
+(`MainActivity` `adjustResize`) and **oldest-first Notes display order**.
+Green gate 2026-12-26: 83 JVM tests, lint 0 errors / 10 pre-existing warnings;
+debug + signed release test APKs built (not tagged/released; store channels
+parked). Decisions and verification are in the 2026-12-26 sections below;
+remaining release-matrix/phone debt and the next-thread New-app chip proposal
+are recorded there too.
 
 ## Logged for next update — unused-app review + remove charging bolt (2026-12-22)
 
-Owner-decided for the next update; not yet implemented or grilled.
+Owner-decided for the next update. **Implemented in source 2026-12-26** (after
+two web grills; see the 2026-12-26 decision and verification sections below;
+the original plan text is kept for history).
 
 1. **Unused-app review (drawer apps, by real last use).** Owner motivation:
    impulse downloads from momentary bursts (e.g. a language app to "learn
@@ -77,6 +65,12 @@ Owner-decided for the next update; not yet implemented or grilled.
    configuration per the assurance policy, and add targeted tests where
    the notes store/codec (`notes.json`, atomic writes) is implicated.
    Fix lands with the next-update batch above.
+
+**FigCraft design (first pass + post-grill revision, 2026-12-26):** M1–M8
+board in `docs/design/unused-app-review.figcraft` + PNGs under
+`docs/design/unused-app-review/` (notes in `docs/design/unused-app-review.md`).
+The first Atlas-style pass was rebuilt in the implemented 05 · Orion style
+after the grills; still not implemented and not a release claim.
 
 ## Decision — v1.0.1 release + live-phone marketing Home (2026-12-22)
 
@@ -1268,3 +1262,236 @@ Reconciled grill decisions:
   rail (4 shortcuts + Menu); dismissing the hint shows all five slots aligned.
   Logged as Home layout follow-up debt, not part of this picker change.
   Release/tag/store record not created (not requested).
+
+## Parked — store channels (2026-12-26)
+
+Owner (2026-12-26): development-side work only for now; store submissions are
+parked. Do not onboard or submit to Zapstore, Orion, F-Droid or Google Play
+(write no `zapstore.yaml`/`.env`, open no store issues) until the owner
+explicitly reopens store work. Existing channels stay as-is (GitHub releases
+only; the website). For future reference: ChatSweep is the Zapstore tester,
+playbook in `../zapstore.md`, keystore `~/.android/still.jks`.
+
+## Decision — next-update plan after two web grills (2026-12-26)
+
+Two web grills ran with repo links (Claude build grill, DeepSeek domain grill)
+on the 2026-12-22 next-update plan. Locally reconciled against source/docs;
+both reports' verified corrections are accepted (the first-pass FigCraft mock
+wrongly used the superseded Atlas rail — Settings is implemented in
+05 · Orion, rounded tonal groups with pill actions; AGENTS' stale v1.0.0
+status was already corrected to v1.0.1). Store channels remain parked.
+
+### Unused-app review — approved addition, opt-in, Settings-only
+
+- **Scope and promise:** record the review as an explicit dated owner-approved
+  addition to the feature-complete set (opt-in, Settings-only, no new
+  permissions/deps/network/background service). Update README/AGENTS wording
+  when it lands so "feature-complete, fixes and polish" stays truthful. Add a
+  glossary term (`App review`). Privacy copy must tell the truth: with review
+  on, as-of-last-opened records stay on this device; turning review off
+  deletes them; only weather leaves the device. Update `privacy_text`,
+  `usage_access_explanation`, README and website Usage access/privacy rows as
+  part of implementation.
+- **Data model (schema v7, additive):** `review_enabled` (default false),
+  `review_enabled_at`, `review_tracking_since`, `review_last_sample_at`, and
+  `review_state` JSON map `component → {lastUsedAt?, snoozeUntil?, hiddenAt?}`
+  capped at 1,000 entries; never overload `hidden_apps`. Migration v6→v7
+  preserves all existing keys and writes no review records. Malformed review
+  JSON drops only the review key (never triggers the DataStore wipe); global
+  corruption wipe leaves review empty (nothing flagged). Prune review records
+  in the same `applyPackageCleanup` edit on uninstall/package absence.
+  Opt-out (`Turn off`) deletes all review records/timestamps and never unhides
+  or restores anything. Update `docs/v2-persistence.md` + codec/migration
+  fixtures/tests.
+- **Observation honesty:** sample only when review is enabled, Usage access is
+  granted, and at most every 6 h on foreground/package refresh (IO thread, no
+  background service). Result is `Unavailable | Events | NoEvents`; missing
+  access or `SecurityException` writes nothing and hides stale rows. On enable,
+  optionally seed from `queryUsageStats(INTERVAL_DAILY)` with a short
+  incremental `queryEvents` lookback (≤7 days); never claim data older than
+  actually observed. Event gap >72 h or access revoked/re-granted: re-baseline
+  and never escalate from stale records. Exclude Done itself. Materialize
+  changed records only, not every refresh. App updated keeps history; uninstall
+  + reinstall resets; package-level events (any activity counts); custom labels
+  shown; day counts use local calendar days and clock rollback/implausible age
+  is clamped/skipped. `PackageResolver.loadLauncherApps` is current-user only;
+  work-profile apps remain out of scope.
+- **Thresholds:** 7-day global grace after enabling; never-observed app
+  installed after enabling surfaces at 30 days (`Not opened since install ·
+  N days`); everything else with no observed open surfaces at 60 days from the
+  tracking baseline (`No opens seen · N days`); observed app surfaces at 60
+  days since last open (`Not opened in N days`). Drop the "opened once" tier.
+  Worst first (days descending). `Not now` snoozes review 30 days; hidden
+  re-check is 30 days.
+- **Actions and state:** card shows `Not now`, `Hide app`, `Uninstall`,
+  muted `Cancel` — no `System app` label, no highlighted primary pill for
+  destructive action, no hairlines, stacked scrollable rows with per-app
+  content descriptions. `Hide app` reuses the existing indefinite cosmetic
+  hide (placement warning/confirmation + hide toast unchanged; sets
+  `hiddenAt`). 30 days after review-hide the still-hidden app returns to the
+  review list (`Still hidden · Not opened in N days`; actions `Keep hidden`,
+  `Show app` [existing restore, clears review state], `Uninstall`, `Cancel`).
+  Manual Hide from the drawer never enters review. Observed use elsewhere
+  clears review timer/snooze but never unhides or restores placements. Never
+  auto-unhide. `Uninstall` only when `canUninstall`, else omit it and reuse
+  `This app can't be uninstalled.`. M1 values: `Off`, `%1$d to review`,
+  `None to review`, `Usage access off`. `Turn on` saves opt-in and lands on
+  M6 when access is missing; review screen carries visible muted `Turn off`.
+  On-state empties split: warm-up `Review is on` / "Apps will appear here once
+  they've gone unopened long enough." vs true empty `Nothing to review` / "No
+  apps have gone unopened long enough to review." M6 copy: `Usage access is
+  off` / "Review can't see when apps were last opened, so no apps are listed.
+  Nothing has been changed." + `Open usage access` (keeps existing
+  `usage_access_manual_fallback` when Settings can't open) + `Turn off`.
+  One static Settings-search item for the review row (keywords: review,
+  unused, unopened, opened, last used, cleanup, snooze); app rows and live
+  count stay out of search. Copy deck/strings/glossary updated in the same
+  change.
+- **Verification:** JVM `AppReviewLogicTest` / `AppReviewStateTest` /
+  `V7DataTest` (thresholds, grace, snooze, hidden return, rollback, gaps,
+  malformed/migration fixtures, cleanup); API 28 + API 36 emulator smoke;
+  320dp/200% and 800dp landscape canaries for list/card; refresh affected
+  screenshots. QA per tiered policy; no device coverage claims.
+
+### Charging bolt removal — accepted behaviour reversal
+
+Remove `ChargingBoltGlyph`, the inline charging placeholder, `charging`
+string, `isBatteryCharging`/`batteryCharging` state and its FormattersTest
+cases; the date/battery line is identical charging or not and percentage
+stays. Because the status bar is hidden by default and the inline `Charging`
+alternative text goes too, Done will show **no charging indication anywhere,
+visual or spoken** — recorded owner reversal of the 2026-12-21 indicator.
+Update GLOSSARY (Clock/Date), `docs/strings-v2.md` (delete charging rows, make
+no-trailing-space unconditional), README bullet, AGENTS code map and affected
+screenshots.
+
+### Notes section repair — reproduce before touching code
+
+No direct code change until reproduced on the test phone against the full
+documented flow list (swipe entry, create/edit/delete, copy/copy-all order,
+selection/Back chain, single-tap-after-timeout vs double-tap done, caps toasts,
+corrupt/read-only notices, draft discard on close). Record exact flow, device,
+version, logcat/exception, `notes.json` status/copy (never note text) as a
+dated defect here; close only with dated screenshots on the reproducing
+configuration plus targeted NotesStore/codec tests if implicated. Any fix that
+changes documented Notes behaviour (recovery, reset/export/sync, caps) needs a
+separate dated owner decision and glossary/persistence/copy-deck updates.
+
+### FigCraft revision
+
+`docs/design/unused-app-review.figcraft` + `docs/design/unused-app-review/`
+rebuilt post-grill in 05 · Orion style with M1–M8 (entry, off/first run, list,
+warm-up, empty, action card, usage access off, uninstall-unavailable card,
+hidden-app return card); notes in `docs/design/unused-app-review.md`.
+
+### Verification — app review + bolt removal implementation (2026-12-26)
+
+- **Green gate:** `./gradlew --no-daemon testDebugUnitTest lintDebug
+  assembleDebug` — BUILD SUCCESSFUL; 83 JVM tests, lint 0 errors / 10
+  pre-existing warnings (no new lint ids). Added `AppReviewLogicTest`,
+  `V7DataTest`; updated `FormattersTest`/`CategoriesDataTest`.
+- **Emulator API 36 debug smoke (seeded schema v7 data):** Settings › Apps ›
+  Review apps flows verified with uiautomator: Off → Turn on with Usage access
+  missing → `Usage access is off` + `Turn off`; grant access → `None to review`
+  / `Review is on` warm-up; seeded list shows `Not opened in 75 days` and
+  `Still hidden · ...`; card `Not now` removes row, `Show app` restores Camera
+  and clears review record, `Hide app` shows placement confirm (`Hide Phone?`
+  / removes from Home apps and Right shortcuts) then persists hidden +
+  hiddenAt/snoozeUntil, `Turn off` deletes all review keys; non-uninstallable
+  card omits Uninstall and shows `This app can't be uninstalled.`. Home
+  date/battery line has no charging bolt at 100% charging.
+- **Layout canary API 36:** 840×1600 px (320dp @ 420dpi) + system font scale
+  2.0 — review list/card scroll and fit, no clipping; restored display
+  settings afterward. (The 800dp landscape canary and full API 28 review flow
+  were not exercised; API 28 debug APK installed and launched Setup/Home,
+  then emulator was stopped to free resources.)
+- **Phone:** not touched for this build. Old phone app state was restored
+  earlier; test builds handed to owner.
+- **Builds ready for owner phone testing (not tagged/released):**
+  debug `app/build/outputs/apk/debug/app-debug.apk` (rebuilt after Notes fix,
+  SHA-256 `b581b0d2e89dcab03060a4130e93e55a2d3366d5fbb3e9090ce1d9ae5d2f37e1`),
+  signed release `app/build/outputs/apk/release/app-release.apk` (rebuilt after
+  Notes fix, SHA-256
+  `91027680dbeff702505859063d9af3b77b56dfa74d2ba059bd862cb7838085ec`,
+  versionCode 3 / 1.0.1; apksigner verified `CN=Done Launcher`, cert SHA-256
+  `9c888749365e5c2751f9a7d993cba4ea5a8bc9d5a0164c1713554d1e14522141`,
+  permissions unchanged). Debug and release are different signers — install
+  one or uninstall the other first; release installs over v1.0.1 keeping
+  data. No tag, release record or push yet.
+- **Notes repair:** emulator checklist observed open via swipe, add
+  (`Buy milk`), single-tap `Note` sheet, `Edit note` + Cancel; no defect
+  reproduced in those steps. Owner's "broken in some parts" needs the exact
+  failing flow/config before a fix is scoped (repro-first rule).
+
+## Decision — Notes keyboard fix + display order (2026-12-26)
+
+- **Keyboard/layout defect reproduced and fixed:** tapping `Write a note` on
+  API 36 made the whole Notes screen pan/collapse because `MainActivity` used
+  the default `adjustPan` under edge-to-edge; `safeDrawing` IME padding and the
+  pan fought each other. Added `android:windowSoftInputMode="adjustResize"` to
+  `MainActivity` in the manifest. Verified with LatinIME software keyboard on
+  the API 36 emulator: header + note stay at top, composer sits above the
+  keyboard, no pan/collapse. This also covers any other full-screen text field
+  (Settings/drawer search); IME-aware dialogs already set adjustResize.
+- **Display order changed (owner, 2026-12-26):** notes now display oldest-first
+  within not-done, then oldest-first within done (previously newest-first).
+  So adding `hi` then `bye` shows `hi` on top and `bye` below. Storage stays
+  creation order newest-first (new notes prepend); `orderedNotes` reverses each
+  group; `Copy all text`/multi-select copy follow displayed order. Updated
+  `V4DataTest`, `docs/strings-v2.md` and `GLOSSARY.md`.
+- **`Delete done notes` clarified:** double-tap marks a note done (dimmed,
+  sorted to bottom); opening `⋯` → `Delete done notes` bulk-deletes all done
+  notes. Kept as-is for now; owner can ask to rename or remove the done
+  concept if it isn't useful.
+- Rebuilt debug + signed release test APKs after this fix (not a release/tag).
+
+
+## Open for next thread — proposal queue (2026-12-26)
+
+### 1. New-app chip in the drawer (owner idea, NOT grilled/implemented yet)
+
+Owner (2026-12-26): newly installed apps go into a temporary **`New`** chip
+directly beside `All apps`; the chip disappears after ~1–2 days and the app
+then shows in `All apps`, where the user can keep it or move it to their own
+category. Nothing is designed, mocked, grilled or coded yet. Open choices to
+settle with owner/grills before FigCraft + two web grills + code:
+- While new: only in `New` (+ still searchable) with exclusion from `All apps`
+  and category chips, or also in `All apps`/its category meanwhile?
+- Timer: 48 h from `firstInstallTime` (no new state; installed time may be
+  missed if Done isn't opened) vs 48 h from first seen by Done (needs schema
+  state; never missed)?
+- Chip visibility/order: show only when ≥1 new app; `All apps · New ·
+  categories`; selection resets to `All apps` on reopen; sort newest first?
+- `Category view = None` (chips hidden): force `New` chip while new apps
+  exist, pin them, or keep hidden?
+- Does `Change category` while new take effect immediately (removing from
+  `New`) or after expiry?
+- Hidden/restored/uninstalled/updated apps, multi-user/profile, clock skew,
+  search behavior, 320dp/200% chip row, copy deck/glossary/schema impact.
+
+### 2. Notes follow-ups (owner feedback 2026-12-26)
+
+- Fixed: keyboard pan/collapse on `Write a note` (manifest `adjustResize`);
+  display order now oldest-first active then oldest-first done.
+- `Delete done notes` explained (double-tap marks done; overflow bulk-deletes
+  done notes). Owner has not yet asked to rename/remove the done concept; do
+  not change its contract without a dated owner decision.
+- If more Notes "broken parts" are reported: reproduce on device first with
+  exact flow/version/logcat, record dated defect, then targeted tests +
+  screenshots per policy. No further unreproduced Notes changes queued.
+
+### 3. Other outstanding items
+
+- Final release QA for the unreleased source: API 28 full review-flow smoke,
+  800dp landscape canary, owner phone pass on the rebuilt APKs, screenshot
+  refresh for changed screens (including marketing/README if needed), then
+  version bump + release record + tag/release only with explicit owner ask.
+- Open logged item 4 (app-wide smoothness/transitions beyond Settings switch)
+  still has no plan.
+- Home 320dp/200% role-hint-banner 5-slot rail clipping is follow-up layout
+  debt.
+- Store channels (Zapstore, Orion, F-Droid, Play) remain parked; development
+  only until owner reopens.
+- Working-tree changes from 2026-12-26 are committed locally only; origin/main
+  is still behind (docs/plan/mockups + this release-candidate code not pushed)
+  — push only with explicit owner permission.

@@ -166,28 +166,6 @@ fun DrawerDotGlyph(modifier: Modifier = Modifier, iconSize: Dp = 28.dp) {
     }
 }
 
-@Composable
-fun ChargingBoltGlyph(modifier: Modifier = Modifier, iconSize: Dp = 14.dp) {
-    Canvas(modifier.size(iconSize)) {
-        val w = size.width
-        val h = size.height
-        val strokeWidth = (size.minDimension * 0.12f).coerceAtLeast(1f)
-        val bolt = Path().apply {
-            moveTo(w * 0.56f, h * 0.06f)
-            lineTo(w * 0.20f, h * 0.56f)
-            lineTo(w * 0.46f, h * 0.56f)
-            lineTo(w * 0.40f, h * 0.94f)
-            lineTo(w * 0.80f, h * 0.44f)
-            lineTo(w * 0.54f, h * 0.44f)
-            close()
-        }
-        drawPath(
-            path = bolt,
-            color = Ink,
-            style = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round),
-        )
-    }
-}
 
 @Composable
 fun PencilGlyph(modifier: Modifier = Modifier, iconSize: Dp = 22.dp) {

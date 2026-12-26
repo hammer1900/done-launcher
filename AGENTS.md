@@ -20,29 +20,35 @@ empty, and the SDK adb must be pinned — read
 - Repo: <https://github.com/hammer1900/done-launcher> (renamed from
   `hammer1900/still`; old slug redirects) · Licence: **GPL-3.0-or-later** ·
   minSdk 28, compile/target SDK 36.
-- Current release: `v1.0.0` (versionCode 2), signed GitHub latest release
+- Current release: `v1.0.1` (versionCode 3), signed GitHub latest release
   under package `io.github.hammer1900.done`. `v0.5.0-beta.1` (versionCode 1,
   old package `io.github.hammer1900.still`) is kept untouched as a
   historical superseded pre-release; see `docs/state.md`.
 
 ## Status
 
-Stable `v1.0.0`: feature-complete; future releases are fixes and polish when
-problems are found — no feature bloat. `v1.0.0` is published as the GitHub
+Stable `v1.0.1`: feature-complete; future releases are fixes and polish when
+problems are found — no feature bloat. `v1.0.1` is published as the GitHub
 latest release (`io.github.hammer1900.done`); `v0.5.0-beta.1` remains as a
 superseded pre-release for reference (no in-place upgrade between packages).
+Unreleased next-update source (2026-12-26, in the working tree): schema v7
+opt-in app review, charging-bolt removal, Notes keyboard/order fixes; see
+`docs/state.md` and the 2026-12-26 sections before touching them. Next thread
+has an ungrilled New-app chip proposal queued in `docs/state.md`.
 Detail, decisions and verification debt: [`docs/state.md`](docs/state.md);
-release records: [`docs/releases/v1.0.0.md`](docs/releases/v1.0.0.md) and
+release records: [`docs/releases/v1.0.1.md`](docs/releases/v1.0.1.md),
+[`docs/releases/v1.0.0.md`](docs/releases/v1.0.0.md) and
 [`docs/releases/v0.5.0-beta.1.md`](docs/releases/v0.5.0-beta.1.md).
 
 ## Grill policy
 
 - Per `../AGENTS.md` (user instruction 2026-12-10): no local grill agents.
-  Two web-only grillers — Qwen (domain/UX/scope) and DeepSeek
-  (build/Android-mechanics). Prompts are dropped in chat, self-contained (they
-  have no repo access: same context block, per-agent job card); the user
-  couriers prompts and pastes answers back. Run only when the user explicitly
-  asks.
+  Two web-only grillers — Claude (build/Android-mechanics) and DeepSeek or
+  Qwen (domain/UX/scope). Web models can read the public GitHub repo
+  (<https://github.com/hammer1900/done-launcher>), so prompts give repo links
+  to source/docs alongside the same self-contained context block and a
+  per-agent job card; the user couriers prompts and pastes answers back. Run
+  only when the user explicitly asks.
 - The local skill's moves live in the prompt template, not in agents: ask the
   whole frontier in one round, recommendations in ❓/➡️ form worded so "yes"
   accepts, facts verified locally against the repo (never taken from the web
@@ -59,7 +65,7 @@ release records: [`docs/releases/v1.0.0.md`](docs/releases/v1.0.0.md) and
 - Prereqs: JDK 21, Android SDK platform 36 + build-tools 36, and
   `local.properties` with `sdk.dir`.
 - Green gate: `./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug`
-  (current: 62 JVM tests, lint 0 errors/8 existing warnings).
+  (current: 83 JVM tests, lint 0 errors/10 existing warnings).
 - APK: `app/build/outputs/apk/debug/app-debug.apk`.
 - A signed `assembleRelease` needs the signing material below; without it the
   release variant is unsigned. Delete `app/build/outputs/apk/release/` first:
@@ -129,7 +135,7 @@ release records: [`docs/releases/v1.0.0.md`](docs/releases/v1.0.0.md) and
   `SET_WALLPAPER`, `REQUEST_DELETE_PACKAGES`, `PACKAGE_USAGE_STATS`, plus
   AndroidX's signature `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`;
   `allowBackup=false`.
-- Test data: seeded older-schema DataStore (schema v6; migrations in
+- Test data: seeded older-schema DataStore (schema v7; migrations in
   `docs/v2-persistence.md`), plus corrupt/empty settings and `notes.json`
   fixtures; generated demo data only for screenshots.
 
@@ -177,7 +183,14 @@ identities with the same signing key.
   release does not submit it and needs no Orion action. Process and JSON
   template: `../store-submission.md`; cross-app rules: `../AGENTS.md`.
   Submission/edit only with an explicit ask.
-- **F-Droid / Google Play:** not attempted.
+- **Zapstore:** parked (owner, 2026-12-26) — no onboarding or submission
+  while work is development-only; reopen only on explicit owner ask. For
+  later: next app in the onboarding queue after ChatSweep (playbook
+  `../zapstore.md`), signing keystore `~/.android/still.jks`; no fastlane
+  folder, so define the icon, screenshots, description and tags explicitly in
+  `zapstore.yaml`. Keystore files, `.env` and passwords stay private
+  (`chmod 600`, gitignored, never commit or print).
+- **F-Droid / Google Play:** not attempted (and parked with the above).
 
 ## Code map
 
@@ -204,22 +217,27 @@ identities with the same signing key.
   `HomeAppsPicker.kt` (local drag reorder + shared checkbox),
   `ShortcutIconPickerScreen.kt` (searchable `Choose icon` grid/list, shared
   token→drawable/label table in `ShortcutIcons.kt`),
-  `HiddenAppsScreen.kt`, `HomeAlignmentScreen.kt`, `WallpaperScreen.kt`,
-  `FontLicenceScreen.kt`, `NotesScreen.kt`, `SettingsCommon.kt`
+  `HiddenAppsScreen.kt`, `ReviewAppsScreen.kt` (opt-in app review: list,
+  action card, usage-access/off/warm-up/empty states), `HomeAlignmentScreen.kt`,
+  `WallpaperScreen.kt`, `FontLicenceScreen.kt`, `NotesScreen.kt`, `SettingsCommon.kt`
   (floating Choice/Confirm), `SetupScreen.kt` — settings/notes/first-run
   surfaces.
 - `ui/StillApp.kt` — routing, font family/size scaling, status-bar visibility
   (hidden on all Still screens when the setting is on; other apps control
   their own), saved settings search query;
-  `LineIcons.kt` own Canvas line glyphs (weather/search/back/pencil/bolt)
-  plus Phosphor Light shortcut icons (MIT, see `THIRD_PARTY_NOTICES.md`).
+  `LineIcons.kt` own Canvas line glyphs (weather/search/back/pencil) plus
+  Phosphor Light shortcut icons (MIT, see `THIRD_PARTY_NOTICES.md`); no
+  charging indicator (removed 2026-12-26; status bar is hidden by default).
 - `data/` — `Models.kt` (app/category/font/alignment/shortcut/gesture models),
-  `SettingsStore.kt` (schema v6; `StarPromptLogic`), `CategoryCodec`, `CategoryLogic`,
+  `SettingsStore.kt` (schema v7), `AppReview.kt` (`ReviewRecord`,
+  `AppReviewCodec`, `AppReviewLogic` thresholds/state/pruning),
+  `StarPromptLogic`, `CategoryCodec`, `CategoryLogic`,
   `CategoryOrderCodec` (`category_app_orders`),
   `ShortcutCodec`, `GestureCodec`,
   `AppPrefsCodec`, `NotesStore` (`notes.json` codec/atomic file store),
   `SettingsSearch`, `MiniJson`, `HomeFormatters`, `ScreenTimeCalculator`.
-- `system/` — `ScreenLockService`, `UsageStatsReader`, `LocationProvider`,
+- `system/` — `ScreenLockService`, `UsageStatsReader` (today's screen time +
+  `sampleLastUsed` for app review), `LocationProvider`,
   `WeatherRepository`, `PackageResolver`, `WallpaperHelper`, `WallpaperMath`.
 - `docs/strings.md` / `docs/strings-v2.md` — copy decks; every user-visible
   string/state must exist in `res/values/strings.xml` rather than hard-coded.

@@ -33,9 +33,7 @@ a generic category label, not a brand word.
 
 | Context | Copy |
 | --- | --- |
-| Battery line | `Sun. 20 Dec. 38%`; no trailing space when not charging |
-| Charging visual | Our own thin line bolt glyph after the battery percentage, shown only while status is CHARGING or FULL with a valid percent; no emoji, Poppins-safe |
-| Charging alternative text (inline content, read with the date line) | `Charging` |
+| Battery line | `Sun. 20 Dec. 38%`; identical charging or not — no charging glyph or spoken charging state (removed 2026-12-26) |
 | Clock tap content description | `Open clock app` (tap opens the system clock app) |
 | Date tap content description | `Open calendar app` (tap opens the calendar at today) |
 
@@ -88,6 +86,7 @@ values (all lowercase, matched as normalized substrings).
 | Double-tap lock | `lock, double tap, screen off, accessibility` |
 | Home apps | `home, apps, labels, choose, selected` |
 | Hidden apps | `hidden, hide, restore, show app, apps` |
+| Review apps | `review, unused, unopened, opened, last used, cleanup, snooze` (row value is static/blank in search; live count and app rows excluded) |
 | Default launcher | `launcher, home, default` |
 | Usage access | `usage, screen time, permission, access` |
 | Weather location | `weather, location, forecast, permission` |
@@ -174,6 +173,7 @@ Layout (design decision: not inlined). Screen title and row label are both
 | Hidden apps empty state | `No hidden apps` |
 | Restore action | `Show app` |
 | Restore control content description | `Show %1$s` (display label) |
+| Review apps row (schema v7) | `Review apps` — value `Off`, `%1$d to review` (plural), `None to review`, or `Usage access off`; opens the Review apps screen |
 | Auto-launch row | `Auto-launch single match` with value `On` / `Off` (Settings › Apps; default on) |
 | Auto-launch explanation | `In the app drawer, when search matches one app it opens by itself. Turn off to choose the app yourself.` |
 | Auto-launch switch content description | `Auto-launch the only matching app in the drawer` |
@@ -187,14 +187,16 @@ Reuses approved v1 Setup strings unchanged: `Default launcher`, `Usage access`,
 `Weather location`, their `Set`/`Not set`, `Granted`/`Not granted`/
 `Unavailable`, actions (`Set as default`, `Open usage access`, `Allow
 approximate location`), explanations, manual usage fallback and
-location-services-off guidance.
+location-services-off guidance. Usage access explanation (schema v7):
+`Reads your app usage on this device only to show today's screen time and,
+with app review on, when apps were last opened.`
 
 ### Privacy & credits
 
 | Context | Copy |
 | --- | --- |
 | Heading | `Privacy & credits` |
-| Existing privacy text (unchanged) | `Only weather leaves the device: rounded approximate coordinates are sent to Open-Meteo to fetch the forecast; nothing else is transmitted or collected.` |
+| Privacy text (updated schema v7) | `Only weather leaves the device: rounded approximate coordinates are sent to Open-Meteo to fetch the forecast. With app review on, Done keeps last-opened times on this device; turning review off deletes them. Nothing else is sent anywhere.` |
 | External links notice | `Links open in external apps, which have their own privacy policies.` |
 | Existing attribution (unchanged) | `Weather data by Open-Meteo (CC-BY 4.0)` |
 | Font notice | `Poppins font: Copyright 2020 The Poppins Project Authors, licensed under the SIL Open Font License 1.1.` |
@@ -379,7 +381,37 @@ place; the app list pauses while editing. Back/Cancel discards.
 
 ## Hidden apps screen
 
-See Apps table above. `Show app` restores the app; no confirmation needed.
+See Apps table above. `Show app` restores the app; no confirmation needed, and
+clears any app-review record for that component.
+
+## App review (opt-in, schema v7)
+
+All copy lives in `strings.xml`; the screen is reached only from Settings ›
+Apps › Review apps. No new permissions/network/background work; records stay
+on-device and opt-out deletes them.
+
+| Context | Copy |
+| --- | --- |
+| Off / first run title | `Review apps` |
+| Off explainer | `Review looks at apps you haven't opened in a while, using Usage access on this device only.` |
+| Off reassurance | `Nothing is hidden, removed or changed unless you choose. Nothing leaves this device.` |
+| Opt-in action | white pill `Turn on` |
+| Off note | `You can turn this off any time.` |
+| List helper | `Apps not opened in a while. Tap one to decide.` |
+| List footnote | `Done only knows what Usage access reports. Hidden apps still count in screen time; review checks hidden apps again after 30 days.` |
+| List meta (observed open, 60-day tier) | `Not opened in %1$d days` (plural) |
+| List meta (installed after tracking, no observed open, 30-day tier) | `Not opened since install · %1$d days` (plural) |
+| List meta (no observed open since tracking start, 60-day tier) | `No opens seen · %1$d days` (plural) |
+| Hidden-return prefix | `Still hidden · %1$s` |
+| Turn off action | `Turn off` (muted text action; deletes review records/timestamps, never unhides) |
+| Warm-up heading / body | `Review is on` / `Apps will appear here once they've gone unopened long enough.` |
+| True empty heading / body | `Nothing to review` / `No apps have gone unopened long enough to review.` |
+| Usage access off heading / body | `Usage access is off` / `Review can't see when apps were last opened, so no apps are listed. Nothing has been changed.` |
+| Usage access off actions | white pill `Open usage access`; existing `usage_access_manual_fallback` when settings screen can't open; muted `Turn off` |
+| Action card — visible row | `Not now` (snoozes review 30 days), `Hide app` (existing indefinite hide, placement confirmation when needed), `Uninstall` (only if canUninstall), muted `Cancel`; no hairlines; when Uninstall is unavailable omit it and show `This app can't be uninstalled.` |
+| Action card — still-hidden row | `Keep hidden` (snooze recheck 30 days), `Show app` (existing restore, clears review state), `Uninstall` (if canUninstall), muted `Cancel` |
+| Per-app action content descriptions | `Not now: %1$s`, `Hide app: %1$s`, `Uninstall: %1$s`, `Keep hidden: %1$s`, `Show app: %1$s` |
+| Thresholds / state | 7-day grace after effective tracking start; 30 days for apps installed after start with no observed open; 60 days otherwise; 30-day snooze and hidden re-check; worst first (days desc, label tiebreak); no "opened once" tier; never label on missing access/gap; use elsewhere clears review timers without unhiding; manual Hide never enters review; never auto-unhides |
 
 ## Notes (built-in, opened by swipe target)
 
@@ -395,7 +427,7 @@ All copy below is original Done wording.
 | Empty guidance line 2 | `Double-tap a note to mark it done.` |
 | Empty guidance line 3 | `Press and hold to select notes.` |
 | Done state content description | `Done` / `Not done` |
-| Ordering | Stored array order is creation order newest-first; displayed not-done in array order then done in array order (done sorted last, newest first within each group); new notes prepend; editing/toggling done preserves index |
+| Ordering | Stored array order is creation order newest-first; displayed oldest-first within not-done, then oldest-first within done (done sorted last); new notes prepend in storage and appear at the bottom of active notes; editing/toggling done preserves index |
 | Input/blank behavior | Add/Save disabled for blank or whitespace-only text |
 | Tap / double-tap | Single tap opens `Note` sheet only after the double-tap timeout; double-tap toggles done and never opens sheet; in selection mode tap toggles selection; long-press enters selection |
 | Overflow button content description | `More options` |
@@ -416,7 +448,7 @@ All copy below is original Done wording.
 | Back behavior | Exits selection first; otherwise closes Notes to Home |
 | Copy feedback | `Copied to clipboard.` |
 | Copy failure | `Couldn't copy. Try again.` |
-| Copy all behavior | Clipboard plain text of all notes in displayed order (not-done then done), one blank line between notes, no done markers |
+| Copy all behavior | Clipboard plain text of all notes in displayed order (not-done oldest-first then done oldest-first), one blank line between notes, no done markers |
 | Multi-select Copy behavior | Selected notes joined in displayed order with one blank line, no done markers |
 | Delete one confirmation title | `Delete note?` |
 | Delete one confirmation body | `This note will be permanently deleted.` |
@@ -516,6 +548,9 @@ All copy below is original Done wording.
       consistency copy decided and added to `strings.xml` 2026-12-21 (List
       strings removed; move_up/move_down retained for accessibility; see
       `docs/state.md` decision and verification)
+- [x] App review copy + privacy/usage explanation updates + charging bolt
+      removal added to `strings.xml` and this deck 2026-12-26 (schema v7;
+      not yet shipped/released)
 - [x] Right shortcut icon picker + search and 4-shortcut cap copy added to
       `strings.xml` 2026-12-21 (Choose icon helper, Default, 16 glyph labels,
       search placeholder/empty state, item/data descriptions, 3→4 cap copy;

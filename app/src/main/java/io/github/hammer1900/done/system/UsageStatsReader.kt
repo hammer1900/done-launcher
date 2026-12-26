@@ -10,9 +10,15 @@ import android.content.Intent
 import android.os.Build
 import android.os.Process
 import android.provider.Settings
+import io.github.hammer1900.done.data.AppReviewLogic
 import io.github.hammer1900.done.data.TimeInterval
 import io.github.hammer1900.done.data.mergedForegroundMillis
 import java.util.Calendar
+
+sealed interface LastUsedSample {
+    data object Unavailable : LastUsedSample
+    data class Available(val lastUsedByPackage: Map<String, Long>) : LastUsedSample
+}
 
 object UsageStatsReader {
 
@@ -88,6 +94,70 @@ object UsageStatsReader {
             if (nowMillis > start) intervals += TimeInterval(start, nowMillis)
         }
         return mergedForegroundMillis(intervals, dayStart, nowMillis)
+    }
+
+    /**
+     * Best-effort last-used timestamps for foreground events since
+     * [sinceMillis] (recent events, capped at a 7-day lookback) plus aggregated
+     * `queryUsageStats(INTERVAL_DAILY)` seed/fallback over the last 62 days.
+     * Returns [LastUsedSample.Unavailable] when access is missing or revoked;
+     * an empty map means the device reported no usable events, not "unused".
+     */
+    fun sampleLastUsed(
+        context: Context,
+        sinceMillis: Long,
+        nowMillis: Long = System.currentTimeMillis(),
+    ): LastUsedSample {
+        if (!hasAccess(context)) return LastUsedSample.Unavailable
+        val manager = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
+            ?: return LastUsedSample.Unavailable
+        val ownPackage = context.packageName
+        val best = HashMap<String, Long>()
+        fun record(pkg: String?, timeStamp: Long) {
+            if (pkg.isNullOrBlank() || pkg == ownPackage) return
+            if (timeStamp <= 0L || timeStamp > nowMillis) return
+            val existing = best[pkg]
+            if (existing == null || timeStamp > existing) best[pkg] = timeStamp
+        }
+        var eventsRead = false
+        var statsRead = false
+        try {
+            val eventStart = maxOf(sinceMillis, nowMillis - AppReviewLogic.SAMPLE_LOOKBACK_MS)
+            if (eventStart < nowMillis) {
+                val events = manager.queryEvents(eventStart, nowMillis)
+                val event = UsageEvents.Event()
+                while (events.hasNextEvent()) {
+                    events.getNextEvent(event)
+                    when (event.eventType) {
+                        UsageEvents.Event.ACTIVITY_RESUMED,
+                        UsageEvents.Event.MOVE_TO_FOREGROUND -> record(event.packageName, event.timeStamp)
+                    }
+                }
+            }
+            eventsRead = true
+        } catch (_: SecurityException) {
+            return LastUsedSample.Unavailable
+        } catch (_: Exception) {
+            // Keep whatever aggregated stats can still provide.
+        }
+        try {
+            val statsStart = nowMillis - AppReviewLogic.USAGE_STATS_WINDOW_MS
+            val stats = manager.queryUsageStats(
+                UsageStatsManager.INTERVAL_DAILY,
+                statsStart,
+                nowMillis,
+            ) ?: emptyList()
+            for (stat in stats) {
+                record(stat.packageName, stat.lastTimeUsed)
+            }
+            statsRead = true
+        } catch (_: SecurityException) {
+            return LastUsedSample.Unavailable
+        } catch (_: Exception) {
+            // Empty best map is still "no events", never "unused".
+        }
+        if (!eventsRead && !statsRead) return LastUsedSample.Unavailable
+        return LastUsedSample.Available(best)
     }
 
     fun startOfLocalDay(nowMillis: Long): Long {

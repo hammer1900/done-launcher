@@ -155,12 +155,12 @@
   <section class="section" id="privacy">
     <div class="wrap">
       <h2>The only thing that leaves<br>your phone is the weather</h2>
-      <p class="section-lead wide">Done has no accounts, no analytics and no ads. Settings and Notes stay in app-private storage on the device, Android backup is switched off, and weather is fetched from Open-Meteo with your location rounded to roughly 11&nbsp;km before it is sent. Coordinates are never stored — only the temperature, weather code and fetch time.</p>
+      <p class="section-lead wide">Done has no accounts, no analytics and no ads. Settings and Notes stay in app-private storage on the device, Android backup is switched off, and weather is fetched from Open-Meteo with your location rounded to roughly 11&nbsp;km before it is sent. Coordinates are never stored — only the temperature, weather code and fetch time. If you turn on app review, Done keeps each app's last-opened time on the device; turning review off deletes those records.</p>
       <div class="perm-table" role="table" aria-label="Permissions Done uses, in plain words">
         <div class="perm-row perm-head" role="row"><span role="columnheader">Permission</span><span role="columnheader">What it is for</span></div>
         <div class="perm-row" role="row"><span role="cell"><code>INTERNET</code></span><span role="cell">Weather only. Nothing else is fetched.</span></div>
         <div class="perm-row" role="row"><span role="cell"><code>ACCESS_COARSE_LOCATION</code></span><span role="cell">Rounded to 0.1° for weather. Never cached.</span></div>
-        <div class="perm-row" role="row"><span role="cell"><code>PACKAGE_USAGE_STATS</code></span><span role="cell">Today’s screen time, worked out on the phone.</span></div>
+        <div class="perm-row" role="row"><span role="cell"><code>PACKAGE_USAGE_STATS</code></span><span role="cell">Today’s screen time, worked out on the phone. With opt-in app review, last-opened times are kept on-device and deleted when review is turned off.</span></div>
         <div class="perm-row" role="row"><span role="cell"><code>SET_WALLPAPER</code></span><span role="cell">Only if you choose a wallpaper in Setup or Settings.</span></div>
         <div class="perm-row" role="row"><span role="cell"><code>REQUEST_DELETE_PACKAGES</code></span><span role="cell">Opens Android’s own uninstall confirmation.</span></div>
         <div class="perm-row" role="row"><span role="cell">Accessibility service</span><span role="cell">Turns the screen off for double-tap lock. It reads no screen content and collects nothing.</span></div>
@@ -227,7 +227,7 @@
         </details>
         <details>
           <summary>What data does Done collect?</summary>
-          <p>None. There is no analytics, no tracking, no account and no server of Done’s own. The single network call fetches weather from Open-Meteo using rounded approximate coordinates, and only the temperature, weather code and fetch time are kept. Settings live in on-device storage, Notes in an app-private file, and Android backup is disabled.</p>
+          <p>Nothing leaves your phone except weather. There is no analytics, no tracking, no account and no server of Done’s own. The single network call fetches weather from Open-Meteo using rounded approximate coordinates, and only the temperature, weather code and fetch time are kept. Settings live in on-device storage and Notes in an app-private file. If you turn on app review, last-opened times are kept on-device and deleted when you turn review off; Android backup is disabled.</p>
         </details>
       </div>
     </div>

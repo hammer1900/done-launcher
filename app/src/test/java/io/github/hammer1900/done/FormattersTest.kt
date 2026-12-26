@@ -6,7 +6,6 @@ import io.github.hammer1900.done.data.batteryPercent
 import io.github.hammer1900.done.data.formatClock
 import io.github.hammer1900.done.data.formatDateBattery
 import io.github.hammer1900.done.data.formatScreenTime
-import io.github.hammer1900.done.data.isBatteryCharging
 import io.github.hammer1900.done.data.isExactSearchMatch
 import io.github.hammer1900.done.data.matchesSearch
 import io.github.hammer1900.done.data.normalizeSearch
@@ -55,18 +54,6 @@ class FormattersTest {
         assertEquals(0, batteryPercent(0, 100))
         assertEquals(100, batteryPercent(101, 100))
         assertEquals(100, batteryPercent(120, 100))
-    }
-
-    @Test
-    fun chargingOnlyForChargingOrFullWithValidPercent() {
-        // Android BatteryManager status constants: 1 UNKNOWN, 2 CHARGING, 3 DISCHARGING, 4 NOT_CHARGING, 5 FULL.
-        assertTrue(isBatteryCharging(60, 2))
-        assertTrue(isBatteryCharging(60, 5))
-        assertFalse(isBatteryCharging(60, 1))
-        assertFalse(isBatteryCharging(60, 3))
-        assertFalse(isBatteryCharging(60, 4))
-        assertFalse(isBatteryCharging(null, 2))
-        assertFalse(isBatteryCharging(null, 5))
     }
 
     @Test

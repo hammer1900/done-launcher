@@ -46,11 +46,11 @@ Settings; Setup, first-run wallpaper and Notes keep it visible).
 **Clock/Date**
 Clock following the device's 12/24-hour setting and one line beneath showing
 English abbreviated weekday, day, abbreviated month and integer battery
-percentage (`Sun. 20 Dec. 38%`). If battery unknown omit the percentage. While
-charging (`BATTERY_STATUS_CHARGING` or `BATTERY_STATUS_FULL` with a valid
-percent) a thin line bolt glyph follows the percentage, with inline alternative
-text `Charging`; charging state is read from the same sticky battery broadcast
-as the percentage on each tick/resume. Tapping the clock opens the system
+percentage (`Sun. 20 Dec. 38%`). If battery unknown omit the percentage. The
+line is identical charging or not: there is no charging glyph or spoken
+charging state (Done hides its status bar by default, so the app shows no
+charging indication anywhere; owner reversal 2026-12-26, superseding the
+2026-12-21 bolt indicator). Tapping the clock opens the system
 clock app (`SHOW_ALARMS`, fallback launcher app matching deskclock/clock);
 tapping the date line opens the calendar at today (`VIEW` calendar URI,
 fallback launcher app matching calendar); unresolved targets are silent
@@ -152,8 +152,9 @@ without changing values directly; returning from a pushed screen keeps the
 query. Groups: **Layout** (Home alignment, Right shortcuts), **Appearance**
 (Font family, Font size, Wallpaper, Status bar), **Gestures** (Swipe left,
 Swipe right, Double-tap lock status/enable), **Apps** (Home apps, Hidden
-apps, Category view, Edit categories, Auto keyboard, Auto-launch single
-match — the three drawer rows implemented 2026-12-21),
+apps, Review apps, Category view, Edit categories, Auto keyboard, Auto-launch
+single match — Review apps added schema v7; the three drawer rows implemented
+2026-12-21),
 **Permissions & setup** (Default launcher, Usage access, Weather
 location), **Privacy & credits** (privacy text, external-links notice, Open-Meteo attribution,
 Poppins OFL notice, Read font licence, GPL notice, `Join the community on
@@ -360,18 +361,50 @@ saves on drop and Done/Back/scrim close without reverting completed drops
 Settings; Home app/shortcut rows consume long-press so it never doubles.
 
 **Hidden apps**
-Apps hidden from everywhere in Still (drawer, search, Home apps, shortcuts,
+Apps hidden from everywhere in Done (drawer, search, Home apps, shortcuts,
 gesture targets). Cosmetic, not privacy/security — hidden apps remain installed
-and still count in screen time. Restore in Settings › Apps › Hidden apps
-(`Show app`). Hiding an app that occupies a swipe target, Home apps or Right
-shortcuts shows a confirmation before hiding; confirmed hide removes those
-placements and sets affected swipes to `Off` immediately (restoring later
-never reassigns). Uninstalled/unresolvable targets silently reset assigned
-swipes to `Off`; no `Not available` state. Clean labels/hidden/category/Home/
-shortcut/gesture references on uninstall/package removal. Hidden apps remain in
-store inside `category_app_orders` and regain their stored position on restore
-(order is not a placement; the never-reassign swipe rule is unaffected);
-categories with only hidden members count as empty for chips/pills.
+and still count in screen time; notifications and alarms still run. Restore in
+Settings › Apps › Hidden apps (`Show app`). Hiding an app that occupies a swipe
+target, Home apps or Right shortcuts shows a confirmation before hiding;
+confirmed hide removes those placements and sets affected swipes to `Off`
+immediately (restoring later never reassigns). Uninstalled/unresolvable targets
+silently reset assigned swipes to `Off`; no `Not available` state. Clean
+labels/hidden/category/Home/shortcut/gesture references on uninstall/package
+removal. Hidden apps remain in store inside `category_app_orders` and regain
+their stored position on restore (order is not a placement; the never-reassign
+swipe rule is unaffected); categories with only hidden members count as empty
+for chips/pills. `Show app` also clears any app-review state for that component.
+Review-hidden apps are ordinary hidden apps (see **App review**); the existing
+Hide contract is unchanged and never auto-unhides.
+
+**App review**
+Opt-in, Settings-only watch for drawer apps not opened for a while (Settings ›
+Apps › Review apps; schema v7; English-only). Off by default; no sampling or
+record writes happen before `Turn on`; it uses the existing Usage access and
+never appears outside Settings (no badges, popups, notifications or Home/drawer
+changes). Choices are `Not now` (snoozes review 30 days), `Hide app` (the
+existing indefinite cosmetic Hide with placement confirmation/toast; review
+checks back in 30 days while still hidden: `Still hidden · ...`, with `Keep
+hidden` for another 30 days, `Show app` via Hidden apps, or `Uninstall`), and
+`Uninstall` only when `canUninstall` (never a System-app label; when blocked
+the row is omitted and `This app can't be uninstalled.` explains). Manual Hide
+from the drawer never enters review; an observed open elsewhere clears review
+timers/snooze without unhiding; nothing auto-unhides or restores placements.
+Opt-out `Turn off` deletes all review records/timestamps without touching
+hidden apps. Done only claims what Usage access reports: effective tracking
+starts at opt-in/first sample (reset on >72 h gap, clock rollback or access
+re-grant); 7-day grace shows no rows (`Review is on` warm-up); apps installed
+after tracking with no observed open surface at 30 days (`Not opened since
+install · N days`); everything else surfaces at 60 days since last observed
+open (`Not opened in N days`) or tracking start (`No opens seen · N days`).
+Worst first (days descending, then label); local calendar days; no "opened
+once" tier; Done itself excluded; work profiles out of scope. Missing or
+revoked Usage access shows `Usage access is off` and writes nothing, never a
+stale count; `Open usage access` keeps the existing manual fallback. One static
+Settings-search row (label `Review apps`, keywords `review, unused, unopened,
+opened, last used, cleanup, snooze`); app rows and the live count stay out of
+search. On-device records only (last-opened times, snooze/hidden timers);
+pruned in package cleanup; turn-off deletes them.
 
 **Uninstall**
 System confirmation flow opened from the action sheet (`ACTION_DELETE`,
@@ -427,8 +460,9 @@ code points (newlines count); no Room, backup, export or sync; zero-byte/
 malformed/over-cap/unsupported file preserved untouched with load-error state
 and edits disabled (never silently wiped; recovery only by clearing app
 storage). State: bottom `Write a note` input + add; no blank/whitespace notes;
-display not-done then done, newest first within each (stored array = creation
-order newest-first); double-tap toggles done (single-tap sheet waits for the
+display not-done then done, oldest first within each group (stored array =
+creation order newest-first; new notes appear at the bottom of active notes);
+double-tap toggles done (single-tap sheet waits for the
 double-tap timeout); tap in selection toggles selection; long-press enters
 multi-select; Back exits selection first then closes to Home; edit Cancel/Back
 discards edits; overflow actions `Select all notes`, `Copy all text` (displayed

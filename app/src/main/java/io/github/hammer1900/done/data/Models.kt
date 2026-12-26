@@ -7,6 +7,7 @@ data class LauncherApp(
     val packageName: String,
     val originalLabel: String? = null,
     val autoCategory: AppCategory = AppCategory.OTHER,
+    val firstInstallTime: Long = 0L,
 )
 
 data class AppCategoryDef(

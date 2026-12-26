@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -178,13 +179,19 @@ internal fun FloatingCardActionRow(
     onClick: () -> Unit,
     muted: Boolean = false,
     enabled: Boolean = true,
+    contentDescription: String? = null,
 ) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = StillTokens.DialogActionMinHeight)
             .quietClickable(enabled = enabled) { onClick() }
-            .semantics { role = Role.Button },
+            .semantics {
+                role = Role.Button
+                if (contentDescription != null) {
+                    this.contentDescription = contentDescription
+                }
+            },
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(

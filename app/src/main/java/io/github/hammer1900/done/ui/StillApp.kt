@@ -149,6 +149,7 @@ fun StillApp(homeIntentEvents: kotlinx.coroutines.flow.StateFlow<Int>) {
                             StillScreen.WALLPAPER_FIRST_RUN -> WallpaperScreen(controller, firstRun = true)
                             StillScreen.FONT_LICENCE -> FontLicenceScreen(controller)
                             StillScreen.HIDDEN_APPS -> HiddenAppsScreen(controller)
+                            StillScreen.REVIEW_APPS -> ReviewAppsScreen(controller)
                             StillScreen.NOTES -> NotesScreen(controller)
                             StillScreen.CATEGORIES -> CategoriesScreen(controller)
                             StillScreen.CATEGORY_APPS -> CategoryAppsScreen(controller)
@@ -194,6 +195,7 @@ private fun screenDepth(screen: StillScreen): Int = when (screen) {
     StillScreen.WALLPAPER,
     StillScreen.FONT_LICENCE,
     StillScreen.HIDDEN_APPS,
+    StillScreen.REVIEW_APPS,
     StillScreen.HOME_APPS_PICKER,
     StillScreen.CATEGORIES,
     -> 2

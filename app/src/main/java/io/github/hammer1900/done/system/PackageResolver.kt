@@ -51,11 +51,22 @@ object PackageResolver {
                 if (activity.packageName == ownPackage) return@mapNotNull null
                 val label = info.loadLabel(pm)?.toString()?.trim().orEmpty()
                     .ifEmpty { activity.packageName }
+                val firstInstallTime = try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        pm.getPackageInfo(activity.packageName, PackageManager.PackageInfoFlags.of(0)).firstInstallTime
+                    } else {
+                        @Suppress("DEPRECATION")
+                        pm.getPackageInfo(activity.packageName, 0).firstInstallTime
+                    }
+                } catch (_: Exception) {
+                    0L
+                }
                 LauncherApp(
                     component = ComponentName(activity.packageName, activity.name).flattenToString(),
                     label = label,
                     packageName = activity.packageName,
                     autoCategory = CategoryMapper.fromAndroidCategory(activity.applicationInfo.category),
+                    firstInstallTime = firstInstallTime,
                 )
             }
             .distinctBy { it.component }

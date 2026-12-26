@@ -141,14 +141,14 @@ class V4DataTest {
     }
 
     @Test
-    fun notesOrderingKeepsCreationOrderWithinGroups() {
+    fun notesOrderingShowsOldestFirstWithinActiveThenDone() {
         val notes = listOf(
             NoteItem("a", "newest", done = true),
             NoteItem("b", "middle", done = false),
             NoteItem("c", "oldest", done = true),
             NoteItem("d", "before-middle", done = false),
         )
-        assertEquals(listOf("b", "d", "a", "c"), orderedNotes(notes).map { it.id })
+        assertEquals(listOf("d", "b", "c", "a"), orderedNotes(notes).map { it.id })
     }
 
     @Test

@@ -1,4 +1,4 @@
-# Done — persistence contract (schema v6, 2026-12-22)
+# Done — persistence contract (schema v7, 2026-12-26)
 
 Status: schema v2 implemented for **v0.2/v0.3** in `SettingsStore.kt`.
 **Schema v3 + Notes file store (v0.4) implemented in source 2026-12-21**
@@ -10,7 +10,10 @@ see schema v4 section below). **Schema v5 (chips restored, category app order)
 implemented in source 2026-12-21** (migration/codec JVM tests added; see
 schema v5 section below). **Schema v6 (honor-based star prompt schedule)
 implemented in source 2026-12-22** — additive reminder keys with initial
-two-day delay; see schema v6 section below.
+two-day delay; see schema v6 section below. **Schema v7 (opt-in app review:
+additive review-enable/tracking/sample keys + `review_state` JSON, never
+overloading `hidden_apps`) implemented in source 2026-12-26** — see schema v7
+section below.
 Preferences DataStore `still_settings` only; no Room; `allowBackup=false`,
 `fullBackupContent=false`, empty data extraction rules. Corruption handler
 replaces the settings file with empty preferences (fresh-like); Notes must not
@@ -18,14 +21,19 @@ use this fallback.
 
 ## Migration
 
-- Schema key: `schema_version` (int), current **6** (v2/v3 history below; v4/v5/v6 in their sections).
-- Fresh install (no schema key, no legacy keys): write `schema_version=6`,
+- Schema key: `schema_version` (int), current **7** (v2/v3 history below; v4/v5/v6/v7 in their sections).
+- Fresh install (no schema key, no legacy keys): write `schema_version=7`,
   `drawer_category_view=chips`, and `star_prompt_next_at=now+2 days`; defaults
   apply (`wallpaper_flow_done=false`, categories absent = built-ins,
   `drawer_auto_keyboard` absent = `true`).
 - Schema v5 → v6: set `schema_version=6`; if `star_prompt_next_at` is absent,
   set it to `now + 2 days` (no immediate prompt after upgrade); preserve all
   other keys.
+- Schema v6 → v7: set `schema_version=7`; write no review keys (absent
+  defaults: `review_enabled=false`, timestamps 0/absent, `review_state`
+  absent); preserve all other keys. Older builds meeting schema 7 tolerate
+  unknown keys without wiping them; downgrade-loss of unknown review keys is
+  tolerated (no corruption fallback).
 - Schema v1 (or legacy v1 keys present with no schema): set
   `schema_version=2`; set `wallpaper_flow_done=true` so existing installs do
   not get the new first-run wallpaper prompt; preserve home apps, setup seen,
@@ -39,7 +47,7 @@ use this fallback.
 
 | Key | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `schema_version` | Int | 6 | Written on every setter; migration as above + schema v3/v4/v5/v6 sections |
+| `schema_version` | Int | 7 | Written on every setter; migration as above + schema v3/v4/v5/v6/v7 sections |
 | `home_apps` | String | seeded | Unchanged v1 newline-separated component list; max 5 |
 | `setup_seen` | Boolean | false | Set true when Setup closes |
 | `weather_temp_c` | Int | none | Weather cache only, unchanged v1 |
@@ -62,13 +70,19 @@ use this fallback.
 | `drawer_auto_keyboard` | Boolean | true | Schema v4; absent/older installs default to true (keyboard opens with drawer) |
 | `star_prompt_done` | Boolean | false | Schema v6; true once `Star on GitHub` succeeds locally (honor-based; no GitHub verification), stops reminders |
 | `star_prompt_next_at` | Long | now + 2 days on fresh/v6 migration | Schema v6 epoch-ms due time for the star reminder; `Later`/dismiss writes `now + 20 days`; 0/missing never fires |
+| `review_enabled` | Boolean | false | Schema v7 opt-in app review; absent/false = off; opt-out removes key and all review records/timestamps |
+| `review_enabled_at` | Long | 0/absent | Schema v7 epoch-ms opt-in time; removed on opt-out |
+| `review_tracking_since` | Long | 0/absent | Schema v7 effective tracking baseline; `max(review_enabled_at, review_tracking_since)` is the earliest claim; reset on first sample, >72 h sample gap, clock rollback, or access re-grant |
+| `review_last_sample_at` | Long | 0/absent | Schema v7 last successful sample (6 h throttle; 72 h gap guard); removed on opt-out |
+| `review_state` | String | absent = empty | Schema v7 JSON object `{"component":{"lastUsedAt":ms,"snoozeUntil":ms,"hiddenAt":ms}}`; all fields optional, entry-local decode, cap 1,000 components, pruned on package cleanup; never overloads `hidden_apps` |
 
 ### v0.3 cleanup rules
 
 - On package refresh (`refreshPackagesInternal`), prune `custom_labels`,
-  `hidden_apps`, `category_overrides` to components present in the current
-  launcher apps; hidden/uninstalled components are removed from Home apps and
-  shortcut entries and persisted.
+  `hidden_apps`, `category_overrides` and `review_state` to components present
+  in the current launcher apps; hidden/uninstalled components are removed from
+  Home apps and shortcut entries and persisted. Review records are written in
+  the same `applyPackageCleanup` edit.
 - Hidden apps remain in raw package list for Hidden apps restore and are
   excluded from drawer/search/Home apps/shortcuts/pickers.
 - Rename display label replaces the name everywhere; drawer/picker search
@@ -299,3 +313,54 @@ storage/media (`PickVisualMedia`/SAF), no `QUERY_ALL_PACKAGES`, no device-admin.
   removal; `CategoriesDataTest` CategoryView matrix/defaults and updated toggle
   semantics. Device/schema fixture matrix remains pending baseline debt per
   `~/apps` policy.
+
+## Schema v7 (opt-in app review — implemented in source 2026-12-26)
+
+- Additive only: `review_enabled`, `review_enabled_at`, `review_tracking_since`,
+  `review_last_sample_at`, `review_state`; `hidden_apps` keeps its v0.3 shape.
+- **Opt-in/opt-out:** review is off by default; no sampling or record writes
+  happen before `Turn on`. `Turn on` writes enabled/at/tracking=now, clears
+  sample + records. `Turn off` deletes all five review keys (records and
+  timers) and never changes hidden apps/placements. Global DataStore corruption
+  fallback wipes settings to fresh defaults, leaving review off with no
+  records (nothing is flagged). Malformed `review_state` JSON/types decode
+  entry-locally to empty and never trigger the corruption handler.
+- **Observation contract:** only `Usage access` data is used: foreground
+  events (`ACTIVITY_RESUMED`/`MOVE_TO_FOREGROUND`) since the previous sample
+  capped at a 7-day lookback plus `queryUsageStats(INTERVAL_DAILY)` over 62
+  days as seed/fallback. Sampling runs on IO only on foreground/package
+  refresh when enabled + access granted, at most once per 6 h; no background
+  service/WorkManager/new permission/network. Missing access or
+  `SecurityException` returns `Unavailable` and writes nothing. Events older
+  than `review_tracking_since` are ignored; clock rollback/future timestamps
+  are clamped or skipped (never negative ages). Package-level mapping: an open
+  of any activity of a package counts as use; custom labels are display-only.
+  Done itself is excluded; work-profile apps remain out of scope
+  (`PackageResolver.loadLauncherApps` is current-user only).
+- **Tracking reset:** first successful sample, a >72 h sampling gap,
+  clock rollback, and access re-grant re-baseline `review_tracking_since=now`
+  so no stale entry can escalate. Hidden/placed/gesture state is untouched.
+- **State rules:** effective start = `max(review_enabled_at,
+  review_tracking_since)`; 7-day grace returns warm-up with no rows. After
+  grace: installed after effective start with no observed open surfaces after
+  30 days (`SINCE_INSTALL`); observed open surfaces 60 days after `lastUsedAt`
+  (`LAST_USED`); other never-observed apps surface 60 days after effective
+  start (`NO_OPENS_SEEN`). `opened once` tier is not stored. Days are local
+  calendar-day differences, clamped at 0. Worst first (days descending, then
+  label case-insensitive). `snoozeUntil` hides a row until then (Not now = +30
+  days). `hiddenAt` is set only by review `Hide app` (together with
+  `snoozeUntil=now+30d`, atomically with `applyHide`); 30 days later the still
+  hidden app returns with `stillHidden` (manual hidden apps without `hiddenAt`
+  never enter review); `Keep hidden` pushes 30 days; `Show app` restores via
+  the existing hidden-apps path and clears the component record. Any observed
+  open newer than the stored `lastUsedAt` updates it and clears
+  `snoozeUntil`/`hiddenAt` without unhiding (use elsewhere cancels review
+  timers, never the cosmetic Hide). Uninstall/package cleanup prunes records;
+  reinstall starts fresh because the record is gone. `Uninstall` is offered
+  only when `canUninstall` is true.
+- **Tests:** JVM `V7DataTest` (codec round-trip, malformed entry-local decode,
+  blank/empty drop, 1,000 cap, schema 7) and `AppReviewLogicTest` (grace,
+  30/60-day thresholds, snooze, hidden return, manual-hide exclusion, observed
+  merge/clear timer, stale/future/rollback guards, throttle/gap guards, local
+  calendar days, pruning/cap). Device fixture/smoke checks remain pending
+  baseline debt per `~/apps` policy.

@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.InlineTextContent
-import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,9 +44,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.Placeholder
-import androidx.compose.ui.text.PlaceholderVerticalAlign
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,7 +69,6 @@ fun HomeScreen(controller: LauncherController) {
     val zone = TimeZone.getDefault()
     val clock = formatClock(now, zone, DateFormat.is24HourFormat(context))
     val dateBattery = formatDateBattery(now, zone, controller.batteryPercent)
-    val charging = controller.batteryCharging
     val swipeThreshold = with(density) { 48.dp.toPx() }
     val drawerThreshold = with(density) { 56.dp.toPx() }
     var tearing by remember { mutableStateOf(false) }
@@ -235,7 +229,6 @@ fun HomeScreen(controller: LauncherController) {
                         controller = controller,
                         clock = clock,
                         dateBattery = dateBattery,
-                        charging = charging,
                         weatherTemp = weatherTemp,
                         weatherDescription = weatherDescription,
                         screenText = screenText,
@@ -246,7 +239,6 @@ fun HomeScreen(controller: LauncherController) {
                         controller = controller,
                         clock = clock,
                         dateBattery = dateBattery,
-                        charging = charging,
                         weatherTemp = weatherTemp,
                         weatherDescription = weatherDescription,
                         screenText = screenText,
@@ -385,7 +377,6 @@ private fun SideTopBlock(
     controller: LauncherController,
     clock: String,
     dateBattery: String,
-    charging: Boolean,
     weatherTemp: String,
     weatherDescription: String,
     screenText: String,
@@ -403,7 +394,6 @@ private fun SideTopBlock(
         Row(Modifier.fillMaxWidth()) {
             DateBatteryText(
                 dateBattery = dateBattery,
-                charging = charging,
                 onClick = { controller.openCalendarApp() },
                 maxLines = 2,
                 modifier = Modifier.weight(1f).alignByBaseline(),
@@ -470,7 +460,6 @@ private fun ClockText(
 @Composable
 private fun DateBatteryText(
     dateBattery: String,
-    charging: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     textAlign: TextAlign = TextAlign.Start,
@@ -483,41 +472,8 @@ private fun DateBatteryText(
             role = Role.Button
             contentDescription = openCalendar
         }
-    if (!charging) {
-        Text(
-            text = dateBattery,
-            color = Ink,
-            fontSize = StillTokens.SecondaryLineSize,
-            lineHeight = StillTokens.SecondaryLineHeight,
-            maxLines = maxLines,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = textAlign,
-            modifier = modifier.then(tapModifier),
-        )
-        return
-    }
-    val chargingLabel = stringResource(R.string.charging)
-    val text = remember(dateBattery, chargingLabel) {
-        buildAnnotatedString {
-            append(dateBattery)
-            append(" ")
-            appendInlineContent("charging_bolt", chargingLabel)
-        }
-    }
-    val inlineContent = mapOf(
-        "charging_bolt" to InlineTextContent(
-            Placeholder(
-                width = 12.sp,
-                height = 15.sp,
-                placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
-            ),
-        ) {
-            ChargingBoltGlyph(Modifier.fillMaxSize())
-        },
-    )
     Text(
-        text = text,
-        inlineContent = inlineContent,
+        text = dateBattery,
         color = Ink,
         fontSize = StillTokens.SecondaryLineSize,
         lineHeight = StillTokens.SecondaryLineHeight,
@@ -598,7 +554,6 @@ private fun CenterTopBlock(
     controller: LauncherController,
     clock: String,
     dateBattery: String,
-    charging: Boolean,
     weatherTemp: String,
     weatherDescription: String,
     screenText: String,
@@ -615,7 +570,6 @@ private fun CenterTopBlock(
         Spacer(Modifier.height(10.dp))
         DateBatteryText(
             dateBattery = dateBattery,
-            charging = charging,
             onClick = { controller.openCalendarApp() },
             textAlign = TextAlign.Center,
             maxLines = 2,

@@ -44,6 +44,11 @@ data class SettingsSnapshot(
     val drawerAutoKeyboard: Boolean = true,
     val starPromptDone: Boolean = false,
     val starPromptNextAt: Long = 0L,
+    val reviewEnabled: Boolean = false,
+    val reviewEnabledAt: Long = 0L,
+    val reviewTrackingSince: Long = 0L,
+    val reviewLastSampleAt: Long = 0L,
+    val reviewRecords: Map<String, ReviewRecord> = emptyMap(),
 )
 
 class SettingsStore(private val context: Context) {
@@ -83,6 +88,13 @@ class SettingsStore(private val context: Context) {
         // Schema v6 additions (honor-based repo star reminder).
         val STAR_PROMPT_DONE = booleanPreferencesKey("star_prompt_done")
         val STAR_PROMPT_NEXT_AT = longPreferencesKey("star_prompt_next_at")
+
+        // Schema v7 additions (opt-in app review; additive, defaults off/absent).
+        val REVIEW_ENABLED = booleanPreferencesKey("review_enabled")
+        val REVIEW_ENABLED_AT = longPreferencesKey("review_enabled_at")
+        val REVIEW_TRACKING_SINCE = longPreferencesKey("review_tracking_since")
+        val REVIEW_LAST_SAMPLE_AT = longPreferencesKey("review_last_sample_at")
+        val REVIEW_STATE = stringPreferencesKey("review_state")
     }
 
     suspend fun load(): SettingsSnapshot {
@@ -123,6 +135,11 @@ class SettingsStore(private val context: Context) {
             drawerAutoKeyboard = prefs[Keys.DRAWER_AUTO_KEYBOARD] ?: true,
             starPromptDone = prefs[Keys.STAR_PROMPT_DONE] ?: false,
             starPromptNextAt = prefs[Keys.STAR_PROMPT_NEXT_AT] ?: 0L,
+            reviewEnabled = prefs[Keys.REVIEW_ENABLED] ?: false,
+            reviewEnabledAt = prefs[Keys.REVIEW_ENABLED_AT] ?: 0L,
+            reviewTrackingSince = prefs[Keys.REVIEW_TRACKING_SINCE] ?: 0L,
+            reviewLastSampleAt = prefs[Keys.REVIEW_LAST_SAMPLE_AT] ?: 0L,
+            reviewRecords = AppReviewCodec.decode(prefs[Keys.REVIEW_STATE]),
         )
     }
 
@@ -289,7 +306,10 @@ class SettingsStore(private val context: Context) {
         }
     }
 
-    suspend fun setHiddenApps(hidden: Set<String>) {
+    suspend fun setHiddenApps(
+        hidden: Set<String>,
+        reviewRecords: Map<String, ReviewRecord>? = null,
+    ) {
         context.stillDataStore.edit { prefs ->
             prefs[Keys.SCHEMA] = SCHEMA_VERSION
             if (hidden.isEmpty()) {
@@ -297,6 +317,7 @@ class SettingsStore(private val context: Context) {
             } else {
                 prefs[Keys.HIDDEN_APPS] = AppPrefsCodec.encodeHidden(hidden)
             }
+            if (reviewRecords != null) writeReviewState(prefs, reviewRecords)
         }
     }
 
@@ -425,6 +446,7 @@ class SettingsStore(private val context: Context) {
         swipeRight: GestureTarget,
         homeApps: List<String>,
         shortcuts: List<StoredShortcut>?,
+        reviewRecords: Map<String, ReviewRecord>? = null,
     ) {
         context.stillDataStore.edit { prefs ->
             prefs[Keys.SCHEMA] = SCHEMA_VERSION
@@ -439,6 +461,7 @@ class SettingsStore(private val context: Context) {
             if (shortcuts != null) {
                 prefs[Keys.SHORTCUTS] = ShortcutCodec.encode(shortcuts)
             }
+            if (reviewRecords != null) writeReviewState(prefs, reviewRecords)
         }
     }
 
@@ -450,6 +473,7 @@ class SettingsStore(private val context: Context) {
         orders: Map<String, List<String>>,
         swipeLeft: GestureTarget,
         swipeRight: GestureTarget,
+        reviewRecords: Map<String, ReviewRecord> = emptyMap(),
     ) {
         context.stillDataStore.edit { prefs ->
             prefs[Keys.SCHEMA] = SCHEMA_VERSION
@@ -475,11 +499,66 @@ class SettingsStore(private val context: Context) {
             }
             prefs[Keys.SWIPE_LEFT] = GestureCodec.encode(swipeLeft)
             prefs[Keys.SWIPE_RIGHT] = GestureCodec.encode(swipeRight)
+            writeReviewState(prefs, reviewRecords)
+        }
+    }
+
+    /** Opt-in/opt-out: off deletes every review record and timestamp, never touching hidden apps. */
+    suspend fun setReviewEnabled(enabled: Boolean, now: Long) {
+        context.stillDataStore.edit { prefs ->
+            prefs[Keys.SCHEMA] = SCHEMA_VERSION
+            if (enabled) {
+                prefs[Keys.REVIEW_ENABLED] = true
+                prefs[Keys.REVIEW_ENABLED_AT] = now
+                prefs[Keys.REVIEW_TRACKING_SINCE] = now
+                prefs.remove(Keys.REVIEW_LAST_SAMPLE_AT)
+                prefs.remove(Keys.REVIEW_STATE)
+            } else {
+                listOf(
+                    Keys.REVIEW_ENABLED,
+                    Keys.REVIEW_ENABLED_AT,
+                    Keys.REVIEW_TRACKING_SINCE,
+                    Keys.REVIEW_LAST_SAMPLE_AT,
+                    Keys.REVIEW_STATE,
+                ).forEach { prefs.remove(it) }
+            }
+        }
+    }
+
+    suspend fun setReviewRecords(records: Map<String, ReviewRecord>) {
+        context.stillDataStore.edit { prefs ->
+            prefs[Keys.SCHEMA] = SCHEMA_VERSION
+            writeReviewState(prefs, records)
+        }
+    }
+
+    suspend fun applyReviewSample(
+        trackingSince: Long,
+        lastSampleAt: Long,
+        records: Map<String, ReviewRecord>,
+    ) {
+        context.stillDataStore.edit { prefs ->
+            prefs[Keys.SCHEMA] = SCHEMA_VERSION
+            prefs[Keys.REVIEW_TRACKING_SINCE] = trackingSince
+            prefs[Keys.REVIEW_LAST_SAMPLE_AT] = lastSampleAt
+            writeReviewState(prefs, records)
+        }
+    }
+
+    private fun writeReviewState(
+        prefs: androidx.datastore.preferences.core.MutablePreferences,
+        records: Map<String, ReviewRecord>,
+    ) {
+        val cleaned = records.filterValues { !it.isEmpty }
+        if (cleaned.isEmpty()) {
+            prefs.remove(Keys.REVIEW_STATE)
+        } else {
+            prefs[Keys.REVIEW_STATE] = AppReviewCodec.encode(cleaned)
         }
     }
 
     companion object {
-        const val SCHEMA_VERSION = 6
+        const val SCHEMA_VERSION = 7
         private const val SEPARATOR = "\n"
 
         fun encodeList(values: List<String>): String = values.joinToString(SEPARATOR)

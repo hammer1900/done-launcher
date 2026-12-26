@@ -13,7 +13,6 @@
     <string name="open_clock">Open clock app</string>
     <string name="open_calendar">Open calendar app</string>
     <string name="back">Back</string>
-    <string name="charging">Charging</string>
     <string name="lock_unavailable_hint">Enable Done lock service in Accessibility settings to double-tap lock.</string>
     <string name="role_lost_hint">Done is not your home app. Set it as default to use Home.</string>
     <string name="dismiss">Dismiss</string>
@@ -43,7 +42,7 @@
     <string name="action_choose_apps">Choose apps</string>
     <string name="home_apps_selected">%1$d selected</string>
     <string name="home_apps_none">None selected</string>
-    <string name="privacy_text">Only weather leaves the device: rounded approximate coordinates are sent to Open-Meteo to fetch the forecast; nothing else is transmitted or collected.</string>
+    <string name="privacy_text">Only weather leaves the device: rounded approximate coordinates are sent to Open-Meteo to fetch the forecast. With app review on, Done keeps last-opened times on this device; turning review off deletes them. Nothing else is sent anywhere.</string>
     <string name="privacy_links_notice">Links open in external apps, which have their own privacy policies.</string>
     <string name="weather_attribution">Weather data by Open-Meteo (CC-BY 4.0)</string>
     <string name="join_discord">Join the community on Discord</string>
@@ -59,7 +58,7 @@
     <string name="usage_access_manual_fallback">Open Settings &gt; Apps &gt; Special app access &gt; Usage access and allow Done.</string>
     <string name="location_services_off">Turn on Location in system settings, or leave weather off.</string>
     <string name="lock_service_explanation">Turns off the screen when you double-tap empty Home. Reads nothing, collects nothing.</string>
-    <string name="usage_access_explanation">Reads your app usage on this device only to show today\'s screen time.</string>
+    <string name="usage_access_explanation">Reads your app usage on this device only to show today\'s screen time and, with app review on, when apps were last opened.</string>
     <string name="weather_location_explanation">Uses approximate location, rounded before sending, only to fetch the forecast.</string>
     <string name="location_rationale">Allow approximate location so Done can show local weather. Rounded coordinates are sent to Open-Meteo; nothing else leaves your device.</string>
 
@@ -302,4 +301,47 @@
     <string name="delete_category_title">Delete %1$s?</string>
     <string name="delete_category_body">Apps in %1$s will move to Other or back to Automatic.</string>
     <string name="delete">Delete</string>
+
+    <!-- App review (schema v7, opt-in Settings > Apps) -->
+    <string name="review_apps">Review apps</string>
+    <string name="review_apps_off">Off</string>
+    <string name="review_apps_none">None to review</string>
+    <string name="review_apps_usage_off">Usage access off</string>
+    <plurals name="review_apps_count">
+        <item quantity="one">%1$d to review</item>
+        <item quantity="other">%1$d to review</item>
+    </plurals>
+    <string name="review_off_explainer">Review looks at apps you haven\'t opened in a while, using Usage access on this device only.</string>
+    <string name="review_off_reassurance">Nothing is hidden, removed or changed unless you choose. Nothing leaves this device.</string>
+    <string name="review_turn_on">Turn on</string>
+    <string name="review_turn_off_note">You can turn this off any time.</string>
+    <string name="review_turn_off">Turn off</string>
+    <string name="review_helper">Apps not opened in a while. Tap one to decide.</string>
+    <string name="review_list_footnote">Done only knows what Usage access reports. Hidden apps still count in screen time; review checks hidden apps again after 30 days.</string>
+    <string name="review_warmup_heading">Review is on</string>
+    <string name="review_warmup_body">Apps will appear here once they\'ve gone unopened long enough.</string>
+    <string name="review_empty_heading">Nothing to review</string>
+    <string name="review_empty_body">No apps have gone unopened long enough to review.</string>
+    <string name="review_usage_off_heading">Usage access is off</string>
+    <string name="review_usage_off_body">Review can\'t see when apps were last opened, so no apps are listed. Nothing has been changed.</string>
+    <plurals name="review_meta_last_used">
+        <item quantity="one">Not opened in %1$d day</item>
+        <item quantity="other">Not opened in %1$d days</item>
+    </plurals>
+    <plurals name="review_meta_since_install">
+        <item quantity="one">Not opened since install · %1$d day</item>
+        <item quantity="other">Not opened since install · %1$d days</item>
+    </plurals>
+    <plurals name="review_meta_no_opens_seen">
+        <item quantity="one">No opens seen · %1$d day</item>
+        <item quantity="other">No opens seen · %1$d days</item>
+    </plurals>
+    <string name="review_meta_still_hidden">Still hidden · %1$s</string>
+    <string name="review_action_not_now">Not now</string>
+    <string name="review_action_keep_hidden">Keep hidden</string>
+    <string name="review_action_not_now_desc">Not now: %1$s</string>
+    <string name="review_action_hide_desc">Hide app: %1$s</string>
+    <string name="review_action_uninstall_desc">Uninstall: %1$s</string>
+    <string name="review_action_keep_hidden_desc">Keep hidden: %1$s</string>
+    <string name="review_action_show_desc">Show app: %1$s</string>
 </resources>

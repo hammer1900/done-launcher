@@ -55,7 +55,7 @@ Done is an independent, clean-room Android launcher under **GPL-3.0-or-later**. 
 
 **Home**
 - Pure black, white type, thin line icons. Left / Center / Right alignment.
-- Clock, date and battery (with a thin charging bolt while charging); keyless Open-Meteo weather with a cached last reading; today's screen time computed on-device.
+- Clock, date and battery; keyless Open-Meteo weather with a cached last reading; today's screen time computed on-device.
 - Up to five Home apps as text labels; up to four Right shortcuts (Camera/Settings/Phone by default) with a picker of 16 line icons each.
 - Tap the clock, date or weather to open the system clock, calendar or weather app. Long-press any app or shortcut for its action card (remove, replace, reorder).
 
@@ -63,6 +63,7 @@ Done is an independent, clean-room Android launcher under **GPL-3.0-or-later**. 
 - Swipe up on empty Home. Search every app by its real or renamed label; a lone match auto-launches while typing (toggleable).
 - Category chips in your order, or a plain flat list. Custom categories with stable IDs, a drag-reorder editor, manual app order inside each category, and inline rename/delete.
 - Long-press an app: rename inline, hide, change category, uninstall. Hidden apps are restorable from Settings › Apps › Hidden apps.
+- Optional app review (Settings › Apps): opt-in list of drawer apps not opened in a while, using existing Usage access on-device. Nothing changes unless you choose: Not now, Hide app or Uninstall; turning review off deletes its records.
 
 **Gestures & Notes**
 - Swipe left/right on empty Home: Off, Notes, or any app (defaults: Notes, Camera). Swipe up opens the drawer; double-tap locks via a minimal in-process accessibility service that reads no screen content.
@@ -87,12 +88,12 @@ The only thing that leaves your phone is the weather:
 |---|---|
 | `INTERNET` | Weather only, from Open-Meteo, with coordinates rounded to 0.1° (~11 km). Coordinates are never stored — only temperature, weather code and fetch time. |
 | `ACCESS_COARSE_LOCATION` | Approximate location for that weather fetch. |
-| `PACKAGE_USAGE_STATS` | Today's screen time, worked out on-device. |
+| `PACKAGE_USAGE_STATS` | Today's screen time, worked out on-device; with opt-in app review, also last-opened times kept on-device (deleted when review is turned off). |
 | `SET_WALLPAPER` | Only if you choose a wallpaper in Setup or Settings. |
 | `REQUEST_DELETE_PACKAGES` | Opens Android's own uninstall confirmation. |
 | Accessibility service | Double-tap lock only. Reads no screen content, collects nothing, is not a device admin. |
 
-No `QUERY_ALL_PACKAGES`; no device-admin receiver. Settings live in Preferences DataStore (schema v6, [`docs/v2-persistence.md`](docs/v2-persistence.md)), Notes in a separate app-private `notes.json`, and Android backup is disabled (`allowBackup=false`).
+No `QUERY_ALL_PACKAGES`; no device-admin receiver. Settings live in Preferences DataStore (schema v7, [`docs/v2-persistence.md`](docs/v2-persistence.md)), Notes in a separate app-private `notes.json`, and Android backup is disabled (`allowBackup=false`).
 
 ## Community
 
@@ -100,7 +101,7 @@ Questions, bug reports and feedback: join the [Done Discord](https://discord.gg/
 
 ## Status
 
-Stable **v1.0.1** (package `io.github.hammer1900.done`, Android 9+). Feature-complete; future releases are fixes and polish — Done will not be filled with bloat. Verification detail: [`docs/releases/v1.0.1.md`](docs/releases/v1.0.1.md).
+Stable **v1.0.1** (package `io.github.hammer1900.done`, Android 9+). Feature-complete for daily use; future releases are fixes, polish and small focused improvements — Done will not be filled with bloat. Verification detail: [`docs/releases/v1.0.1.md`](docs/releases/v1.0.1.md).
 
 <details>
 <summary><strong>For developers — build &amp; project layout</strong></summary>
@@ -112,7 +113,7 @@ Prerequisites: JDK 21, Android SDK platform 36 + build-tools 36, and `local.prop
 # Debug APK: app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Stack: Kotlin 2.2.20, Jetpack Compose (BOM 2026.01.01), AGP 8.13.2, Gradle 8.14.7 wrapper, compile/target SDK 36, minSdk 28, single `:app` module, 65 JVM unit tests.
+Stack: Kotlin 2.2.20, Jetpack Compose (BOM 2026.01.01), AGP 8.13.2, Gradle 8.14.7 wrapper, compile/target SDK 36, minSdk 28, single `:app` module, 83 JVM unit tests.
 
 - `app/src/main/java/io/github/hammer1900/done/` — activity, data models/codecs/DataStore, system helpers (weather, usage stats, location, lock service, wallpaper, package resolver), Compose UI screens.
 - `app/src/main/res/` — strings, theme, launch icon (Stop Point mark), Poppins Regular font.

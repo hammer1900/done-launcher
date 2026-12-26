@@ -13,8 +13,9 @@ data class NoteItem(
     val done: Boolean = false,
 )
 
+/** Stored newest-first; displayed oldest-first within active, then done notes. */
 fun orderedNotes(notes: List<NoteItem>): List<NoteItem> =
-    notes.filter { !it.done } + notes.filter { it.done }
+    notes.filter { !it.done }.asReversed() + notes.filter { it.done }.asReversed()
 
 sealed interface NotesLoadResult {
     data class Success(val notes: List<NoteItem>) : NotesLoadResult

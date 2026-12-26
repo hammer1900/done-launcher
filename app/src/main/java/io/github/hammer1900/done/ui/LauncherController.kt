@@ -16,6 +16,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.hammer1900.done.R
 import io.github.hammer1900.done.data.AppCategory
+import io.github.hammer1900.done.data.AppReviewLogic
+import io.github.hammer1900.done.data.ReviewApp
+import io.github.hammer1900.done.data.ReviewRecord
 import io.github.hammer1900.done.data.AppCategoryDef
 import io.github.hammer1900.done.data.CategoryIds
 import io.github.hammer1900.done.data.CategoryLogic
@@ -38,11 +41,11 @@ import io.github.hammer1900.done.data.ShortcutKind
 import io.github.hammer1900.done.data.StoredShortcut
 import io.github.hammer1900.done.data.WeatherReading
 import io.github.hammer1900.done.data.batteryPercent
-import io.github.hammer1900.done.data.isBatteryCharging
 import io.github.hammer1900.done.data.MAX_APP_LABEL_LENGTH
 import io.github.hammer1900.done.data.appLabelOverride
 import io.github.hammer1900.done.data.normalizedAppLabelInput
 import io.github.hammer1900.done.data.validateCategoryName
+import io.github.hammer1900.done.system.LastUsedSample
 import io.github.hammer1900.done.system.LocationProvider
 import io.github.hammer1900.done.system.PackageResolver
 import io.github.hammer1900.done.system.ScreenLockService
@@ -57,6 +60,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.Collator
 import java.util.Locale
+import java.util.TimeZone
 import java.util.UUID
 
 enum class StillScreen {
@@ -78,6 +82,7 @@ enum class StillScreen {
     CATEGORIES,
     CATEGORY_APPS,
     REPLACE_PICKER,
+    REVIEW_APPS,
 }
 
 sealed interface ReplaceTarget {
@@ -133,8 +138,6 @@ class LauncherController(
         private set
     var batteryPercent by mutableStateOf<Int?>(null)
         private set
-    var batteryCharging by mutableStateOf(false)
-        private set
     var fontFamily by mutableStateOf(FontFamilyOption.SYSTEM)
         private set
     var fontSize by mutableStateOf(FontSizeOption.DEFAULT)
@@ -179,6 +182,15 @@ class LauncherController(
         private set
     var notesLoadError by mutableStateOf(false)
         private set
+    var reviewEnabled by mutableStateOf(false)
+        private set
+    var reviewView by mutableStateOf(AppReviewLogic.ReviewView(warmingUp = false, items = emptyList()))
+        private set
+
+    val reviewItems: List<AppReviewLogic.ReviewItem>
+        get() = reviewView.items
+    val reviewWarmingUp: Boolean
+        get() = reviewView.warmingUp
 
     private var rawLauncherApps: List<LauncherApp> = emptyList()
     private var customLabels by mutableStateOf<Map<String, String>>(emptyMap())
@@ -192,6 +204,12 @@ class LauncherController(
     private var pickerParent = StillScreen.SETUP
     private var iconPickerParent = StillScreen.HOME
     private var notesLoaded = false
+    private var reviewEnabledAt = 0L
+    private var reviewTrackingSince = 0L
+    private var reviewLastSampleAt = 0L
+    private var reviewRecords: Map<String, ReviewRecord> = emptyMap()
+    private var reviewAccessLost = false
+    private var reviewSampling = false
 
     val homeApps: List<LauncherApp>
         get() {
@@ -244,6 +262,13 @@ class LauncherController(
         drawerAutoKeyboard = snapshot.drawerAutoKeyboard
         starPromptDone = snapshot.starPromptDone
         starPromptNextAt = snapshot.starPromptNextAt
+        reviewEnabled = snapshot.reviewEnabled
+        reviewEnabledAt = snapshot.reviewEnabledAt
+        reviewTrackingSince = snapshot.reviewTrackingSince
+        reviewLastSampleAt = snapshot.reviewLastSampleAt
+        reviewRecords = snapshot.reviewRecords
+        reviewAccessLost = false
+        reviewSampling = false
 
         refreshPermissions()
         refreshBattery()
@@ -296,6 +321,7 @@ class LauncherController(
     fun refreshClock() {
         nowMillis = System.currentTimeMillis()
         refreshBattery()
+        if (reviewEnabled) refreshReviewDerived()
     }
 
     fun refreshBattery() {
@@ -303,24 +329,31 @@ class LauncherController(
             val intent = appContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
             val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
-            val status = intent?.getIntExtra(
-                BatteryManager.EXTRA_STATUS,
-                BatteryManager.BATTERY_STATUS_UNKNOWN,
-            ) ?: BatteryManager.BATTERY_STATUS_UNKNOWN
-            val plugged = intent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
-            val percent = batteryPercent(level, scale)
-            batteryPercent = percent
-            batteryCharging = isBatteryCharging(percent, status, plugged)
+            batteryPercent = batteryPercent(level, scale)
         } catch (_: Exception) {
             batteryPercent = null
-            batteryCharging = false
         }
     }
 
     fun refreshPermissions() {
         hasLocationPermission = LocationProvider.hasCoarsePermission(appContext)
         locationServicesOn = LocationProvider.isLocationEnabled(appContext)
+        val hadUsageAccess = hasUsageAccess
         hasUsageAccess = UsageStatsReader.hasAccess(appContext)
+        if (initialized && reviewEnabled) {
+            when {
+                hadUsageAccess && !hasUsageAccess -> {
+                    reviewAccessLost = true
+                }
+                !hadUsageAccess && hasUsageAccess -> {
+                    // First grant or re-grant: re-baseline from now, never age a gap.
+                    reviewTrackingSince = System.currentTimeMillis()
+                    reviewLastSampleAt = 0L
+                    reviewAccessLost = true
+                    refreshReviewDerived()
+                }
+            }
+        }
         lockEnabled = ScreenLockService.isEnabled(appContext)
         isDefaultLauncher = PackageResolver.isDefaultHome(appContext)
         if (isDefaultLauncher) roleHintDismissed = false
@@ -345,12 +378,14 @@ class LauncherController(
         )
         val prunedLeft = pruneGestureTarget(swipeLeft, rawComponents, prunedHidden)
         val prunedRight = pruneGestureTarget(swipeRight, rawComponents, prunedHidden)
+        val prunedReview = AppReviewLogic.pruneRecords(reviewRecords, rawComponents)
         if (prunedLabels != customLabels ||
             prunedHidden != hiddenComponents ||
             prunedOverrides != categoryOverrides ||
             prunedOrders != categoryAppOrders ||
             prunedLeft != swipeLeft ||
-            prunedRight != swipeRight
+            prunedRight != swipeRight ||
+            prunedReview != reviewRecords
         ) {
             customLabels = prunedLabels
             hiddenComponents = prunedHidden
@@ -358,6 +393,7 @@ class LauncherController(
             categoryAppOrders = prunedOrders
             swipeLeft = prunedLeft
             swipeRight = prunedRight
+            reviewRecords = prunedReview
             settingsStore.applyPackageCleanup(
                 labels = prunedLabels,
                 hidden = prunedHidden,
@@ -365,10 +401,13 @@ class LauncherController(
                 orders = prunedOrders,
                 swipeLeft = prunedLeft,
                 swipeRight = prunedRight,
+                reviewRecords = prunedReview,
             )
         }
         rawLauncherApps = loaded
         applyDerived()
+        refreshReviewDerived()
+        maybeSampleReview()
     }
 
     private fun buildDisplayApps(
@@ -446,6 +485,7 @@ class LauncherController(
                 scope.launch { settingsStore.setShortcuts(pruned) }
             }
         }
+        refreshReviewDerived()
     }
 
     fun refreshWeather() {
@@ -607,6 +647,14 @@ class LauncherController(
     }
 
     fun closeHiddenApps() {
+        screen = StillScreen.LAUNCHER_SETTINGS
+    }
+
+    fun openReviewApps() {
+        screen = StillScreen.REVIEW_APPS
+    }
+
+    fun closeReviewApps() {
         screen = StillScreen.LAUNCHER_SETTINGS
     }
 
@@ -1011,15 +1059,172 @@ class LauncherController(
         return placements
     }
 
+    fun refreshReviewDerived() {
+        if (!reviewEnabled) {
+            reviewView = AppReviewLogic.ReviewView(warmingUp = false, items = emptyList())
+            return
+        }
+        val now = if (nowMillis > 0L) nowMillis else System.currentTimeMillis()
+        val apps = rawLauncherApps.map { app ->
+            ReviewApp(
+                component = app.component,
+                packageName = app.packageName,
+                label = customLabels[app.component] ?: app.label,
+                firstInstallTime = app.firstInstallTime,
+            )
+        }
+        reviewView = AppReviewLogic.evaluate(
+            apps = apps,
+            hidden = hiddenComponents,
+            enabledAt = reviewEnabledAt,
+            trackingSince = reviewTrackingSince,
+            records = reviewRecords,
+            now = now,
+            zone = TimeZone.getDefault(),
+        )
+    }
+
+    fun appForComponent(component: String): LauncherApp? {
+        val app = rawLauncherApps.firstOrNull { it.component == component } ?: return null
+        return app.copy(
+            label = customLabels[app.component] ?: app.label,
+            originalLabel = app.label,
+        )
+    }
+
+    private fun validReviewRecords(records: Map<String, ReviewRecord>): Map<String, ReviewRecord> =
+        AppReviewLogic.pruneRecords(records, rawLauncherApps.map { it.component }.toSet())
+
+    private fun updateReviewRecords(updated: Map<String, ReviewRecord>) {
+        val pruned = validReviewRecords(updated)
+        if (pruned == reviewRecords) return
+        reviewRecords = pruned
+        refreshReviewDerived()
+        scope.launch { settingsStore.setReviewRecords(pruned) }
+    }
+
+    fun enableReview() {
+        if (reviewEnabled) return
+        val now = System.currentTimeMillis()
+        reviewEnabled = true
+        reviewEnabledAt = now
+        reviewTrackingSince = now
+        reviewLastSampleAt = 0L
+        reviewRecords = emptyMap()
+        reviewAccessLost = false
+        refreshPermissions()
+        refreshReviewDerived()
+        scope.launch {
+            settingsStore.setReviewEnabled(true, now)
+            maybeSampleReview()
+        }
+    }
+
+    fun disableReview() {
+        if (!reviewEnabled) return
+        val now = System.currentTimeMillis()
+        reviewEnabled = false
+        reviewEnabledAt = 0L
+        reviewTrackingSince = 0L
+        reviewLastSampleAt = 0L
+        reviewRecords = emptyMap()
+        reviewAccessLost = false
+        reviewSampling = false
+        refreshReviewDerived()
+        scope.launch { settingsStore.setReviewEnabled(false, now) }
+    }
+
+    fun snoozeReview(component: String) {
+        if (!reviewEnabled) return
+        if (rawLauncherApps.none { it.component == component }) return
+        val now = System.currentTimeMillis()
+        val existing = reviewRecords[component] ?: ReviewRecord()
+        updateReviewRecords(
+            reviewRecords + (component to existing.copy(snoozeUntil = now + AppReviewLogic.SNOOZE_MS)),
+        )
+    }
+
+    private fun maybeSampleReview() {
+        if (!initialized || !reviewEnabled || reviewSampling || !hasUsageAccess) return
+        val now = System.currentTimeMillis()
+        if (!reviewAccessLost && AppReviewLogic.isThrottled(reviewLastSampleAt, now)) return
+        val trackingReset = reviewAccessLost ||
+            reviewLastSampleAt == 0L ||
+            AppReviewLogic.needsTrackingReset(reviewLastSampleAt, now)
+        val trackingSince = if (trackingReset) now else maxOf(reviewTrackingSince, reviewEnabledAt)
+        reviewSampling = true
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                UsageStatsReader.sampleLastUsed(appContext, sinceMillis = trackingSince)
+            }
+            reviewSampling = false
+            if (!reviewEnabled) return@launch
+            when (result) {
+                LastUsedSample.Unavailable -> {
+                    reviewAccessLost = true
+                    refreshPermissions()
+                    refreshReviewDerived()
+                }
+                is LastUsedSample.Available -> {
+                    val sampleNow = System.currentTimeMillis()
+                    val apps = rawLauncherApps.map { app ->
+                        ReviewApp(
+                            component = app.component,
+                            packageName = app.packageName,
+                            label = customLabels[app.component] ?: app.label,
+                            firstInstallTime = app.firstInstallTime,
+                        )
+                    }
+                    val merged = AppReviewLogic.mergeObserved(
+                        apps = apps,
+                        records = reviewRecords,
+                        observedByPackage = result.lastUsedByPackage,
+                        trackingSince = trackingSince,
+                        now = now,
+                    )
+                    val pruned = validReviewRecords(merged)
+                    reviewTrackingSince = trackingSince
+                    reviewLastSampleAt = sampleNow
+                    reviewRecords = pruned
+                    reviewAccessLost = false
+                    refreshReviewDerived()
+                    settingsStore.applyReviewSample(trackingSince, sampleNow, pruned)
+                }
+            }
+        }
+    }
+
     fun hideApp(component: String) {
+        hideAppInternal(component, fromReview = false)
+    }
+
+    fun hideReviewApp(component: String) {
+        if (!reviewEnabled) return
+        hideAppInternal(component, fromReview = true)
+    }
+
+    private fun hideAppInternal(component: String, fromReview: Boolean) {
         if (rawLauncherApps.none { it.component == component }) return
         if (component in hiddenComponents) return
+        val now = System.currentTimeMillis()
         val updatedHidden = hiddenComponents + component
         val updatedLeft = io.github.hammer1900.done.data.GestureCodec.clearApp(swipeLeft, component)
         val updatedRight = io.github.hammer1900.done.data.GestureCodec.clearApp(swipeRight, component)
         hiddenComponents = updatedHidden
         swipeLeft = updatedLeft
         swipeRight = updatedRight
+        val updatedReview = if (fromReview) {
+            val existing = reviewRecords[component] ?: ReviewRecord()
+            validReviewRecords(
+                reviewRecords + (component to existing.copy(
+                    hiddenAt = now,
+                    snoozeUntil = now + AppReviewLogic.SNOOZE_MS,
+                )),
+            )
+        } else {
+            reviewRecords
+        }
+        reviewRecords = updatedReview
 
         val visible = buildDisplayApps(rawLauncherApps, customLabels, updatedHidden)
         val visibleComponents = visible.map { it.component }.toSet()
@@ -1038,6 +1243,7 @@ class LauncherController(
                 swipeRight = updatedRight,
                 homeApps = updatedHome,
                 shortcuts = updatedCustomShortcuts,
+                reviewRecords = if (fromReview) updatedReview else null,
             )
         }
     }
@@ -1045,9 +1251,11 @@ class LauncherController(
     fun restoreApp(component: String) {
         if (component !in hiddenComponents) return
         val updated = hiddenComponents - component
+        val updatedReview = reviewRecords - component
         hiddenComponents = updated
+        reviewRecords = updatedReview
         applyDerived()
-        scope.launch { settingsStore.setHiddenApps(updated) }
+        scope.launch { settingsStore.setHiddenApps(updated, reviewRecords = updatedReview) }
     }
 
     fun canUninstall(app: LauncherApp): Boolean =

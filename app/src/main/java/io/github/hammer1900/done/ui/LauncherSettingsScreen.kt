@@ -135,6 +135,15 @@ fun LauncherSettingsScreen(
             controller.hiddenApps.size,
         )
     }
+    val reviewAppsSummary = when {
+        !controller.reviewEnabled -> stringResource(R.string.review_apps_off)
+        !controller.hasUsageAccess -> stringResource(R.string.review_apps_usage_off)
+        controller.reviewItems.isEmpty() -> stringResource(R.string.review_apps_none)
+        else -> {
+            val count = controller.reviewItems.size
+            pluralStringResource(R.plurals.review_apps_count, count, count)
+        }
+    }
     val alignmentLabel = when (controller.homeAlignment) {
         HomeAlignment.LEFT -> stringResource(R.string.alignment_left)
         HomeAlignment.CENTER -> stringResource(R.string.alignment_center)
@@ -178,6 +187,7 @@ fun LauncherSettingsScreen(
     val doubleTapLockLabel = stringResource(R.string.double_tap_lock)
     val homeAppsLabel = stringResource(R.string.home_apps)
     val hiddenAppsLabel = stringResource(R.string.hidden_apps)
+    val reviewAppsLabel = stringResource(R.string.review_apps)
     val categoryViewLabel = stringResource(R.string.category_view)
     val categoryViewValue = if (controller.drawerCategoryView == CategoryView.NONE) {
         stringResource(R.string.category_view_none)
@@ -286,6 +296,15 @@ fun LauncherSettingsScreen(
             keywords = listOf("hidden", "hide", "restore", "show app", "apps"),
         ),
         SettingsSearchItem(
+            id = "review_apps",
+            group = groupApps,
+            label = reviewAppsLabel,
+            value = "",
+            keywords = listOf(
+                "review", "unused", "unopened", "opened", "last used", "cleanup", "snooze",
+            ),
+        ),
+        SettingsSearchItem(
             id = "category_view",
             group = groupApps,
             label = categoryViewLabel,
@@ -353,6 +372,7 @@ fun LauncherSettingsScreen(
         showGroup(
             "home_apps",
             "hidden_apps",
+            "review_apps",
             "category_view",
             "edit_categories",
             "drawer_auto_keyboard",
@@ -502,6 +522,13 @@ fun LauncherSettingsScreen(
                         title = hiddenAppsLabel,
                         value = hiddenAppsSummary,
                         onClick = { controller.openHiddenApps() },
+                    )
+                }
+                if (show("review_apps")) {
+                    AtlasRow(
+                        title = reviewAppsLabel,
+                        value = reviewAppsSummary,
+                        onClick = { controller.openReviewApps() },
                     )
                 }
                 if (show("category_view")) {
