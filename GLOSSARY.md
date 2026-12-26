@@ -152,9 +152,9 @@ without changing values directly; returning from a pushed screen keeps the
 query. Groups: **Layout** (Home alignment, Right shortcuts), **Appearance**
 (Font family, Font size, Wallpaper, Status bar), **Gestures** (Swipe left,
 Swipe right, Double-tap lock status/enable), **Apps** (Home apps, Hidden
-apps, Review apps, Category view, Edit categories, Auto keyboard, Auto-launch
-single match — Review apps added schema v7; the three drawer rows implemented
-2026-12-21),
+apps, Review apps, Category view, Edit categories, Auto keyboard, Alphabet
+index, Auto-launch single match — Review apps added schema v7; the three
+drawer rows implemented 2026-12-21; Alphabet index added schema v8),
 **Permissions & setup** (Default launcher, Usage access, Weather
 location), **Privacy & credits** (privacy text, external-links notice, Open-Meteo attribution,
 Poppins OFL notice, Read font licence, GPL notice, `Join the community on
@@ -184,9 +184,10 @@ hairline outline).
 **Fonts**
 Font family choice System default / Poppins; font size presets `0.8x`–`1.4x`
 in 0.1 steps (default `1.0x`), applied as a multiplier on system-scaled sp
-app-wide including clock, weather, Settings and Notes. Icons fixed-dp. System
-accessibility font scale is never reduced; worst case 200% × max preset tested
-at 320dp. Poppins bundled unmodified under SIL OFL 1.1 (Copyright 2020 The
+app-wide including clock, weather, Settings and Notes. Icons fixed-dp; the
+A–Z rail letters and its press-only letter preview are fixed-dp exceptions so
+the index stays usable and unclipped. System accessibility font scale is never
+reduced; worst case 200% × max preset tested at 320dp. Poppins bundled unmodified under SIL OFL 1.1 (Copyright 2020 The
 Poppins Project Authors) with OFL text in assets and attribution in notices and
 Privacy & credits; font files stay under OFL, not GPL.
 
@@ -250,11 +251,50 @@ hidden/legacy only). Chips (2026-12-21 round): horizontal full-bleed row after
 the search hairline, starting 20dp from the left and clipping at the right
 screen edge, 8dp gaps, content-sized pills max 132dp single-line ellipsized,
 unselected `#1E1E1E` tonal pills, selected white pill/black text, 48dp touch
-targets; `All apps` fixed first, then non-empty categories in Categories editor
-order. Selecting a chip filters the list to that category in its manual app
-order, clears any search query, and is session-only (resets to All apps on
-open; if the category becomes empty/deleted the drawer falls back to All
-apps); None hides the chips row. Long-press opens the app action card. When
+targets; `All apps` fixed first, then the system `New` chip when non-empty,
+then non-empty categories in Categories editor order. Selecting a chip filters
+the list to that category in its manual app order, clears any search query,
+cancels a pending auto-launch and scrolls to top, and is session-only (resets
+to All apps on open; if the category becomes empty/deleted or `New` becomes
+empty the drawer falls back to All apps); None hides the chips row and also
+drops the selection to All apps, so returning to Chips starts on All apps.
+**New** (drawer chip, 2026-12-26): derived subset filter, no persisted state —
+visible apps with `firstInstallTime > 0`, `0 <= now - firstInstallTime < 48 h`
+and no explicit `category_overrides` entry (including an explicit Other);
+rows newest install first then drawer label order; the app also stays in
+`All apps` and its category chip. Choosing a category removes it from New at
+once; resetting to Automatic re-enters New while inside 48 h; hidden and
+uninstalled apps are excluded; a reinstall usually loses its overrides on
+package refresh and is New again within 48 h (a surviving override excludes
+it); deleting a category clears its overrides so recent apps re-enter New
+within 48 h; installs made before this update inside the 48 h window appear
+as New; clock skew (`firstInstallTime > now` or ≤ 0) is not New; updates do
+not reset the timer. Accepted limitation: if Done is not running as launcher
+and is not opened within 48 h, the window is missed (no receiver/alarm/state).
+Distinct from **Review apps** (opt-in, Settings-only, 30/60-day thresholds)
+and never shown in Settings. Category name `New` is reserved.
+**A–Z rail** (fast-scroll index, 2026-12-26; schema v8 polish): right-edge
+overlay band shown only on alphabetical lists — `All apps` in Chips view and
+`Category view = None` — with empty query, the Auto-keyboard first attempt
+finished, IME down, no floating card open, list actually scrollable, ≥2 letter
+buckets and **Alphabet index** on; hidden on `New`, category chips, while
+searching, while the IME is up and when Alphabet index is off. Buckets use the
+displayed label's first code point folded by NFKD + stripped marks + uppercase
+(else `#`); `#` (Other names) is first and maps to its first row even if
+non-contiguous; non-Latin locales may show only `#` (known English-only v2
+limit). Touch or drag jumps the list to the first app of that bucket; visible
+letters are equally spaced by slot (first and last included; tight heights draw
+an evenly distributed subset), and touching a drawn letter selects that letter
+while positions between drawn slots interpolate skipped buckets. Pressing or
+dragging shows a 48dp tonal letter preview with the active letter (fixed-dp,
+hidden from accessibility; the earlier "no bubble" rule is reversed and this is
+never a notification badge); active rail letter white; no section headings
+(list stays flat); 48dp overlay with matching row end inset and
+`systemGestureExclusion`; rail ends above the keyboard button when it shows;
+every bucket (including skipped ones) has a semantic button with content
+description (`Jump to %1$s`, `Other names`); drag primary, tap secondary, no
+TalkBack pass claim.
+Long-press opens the app action card. When
 **Auto-launch single match** is on (Settings › Apps, default on), search
 narrowing to exactly one partial match auto-launches it after a 350 ms pause
 (continued typing cancels; multiple matches never launch); off restores
@@ -264,7 +304,9 @@ auto-launch; dismissal never re-arms it until the query changes again.
 
 **App categories**
 Built-in categories `Games`, `Social`, `Productivity`, `Media`, `Other` plus
-user-created custom categories (implemented 2026-12-21;
+user-created custom categories (the name `New` is reserved for the drawer's
+system chip: inline error `That name is reserved.`; a pre-existing category
+named New remains); (implemented 2026-12-21;
 schema v4 stores stable category IDs — built-ins keep theirs, renaming is
 display-only; schema v5 adds `category_app_orders`). Auto placement maps Android `ApplicationInfo.category`
 (API 26+) to built-in IDs; no language/Chinese chip; no label/package
@@ -294,10 +336,12 @@ no Done.
 **Category view**
 Drawer organisation setting, only `Chips` (default) or `None` (schema v5;
 List is a hidden legacy stored value that decodes/renders as Chips). Chips =
-horizontal chip row (`All apps` + non-empty categories in editor order) above
-a flat A–Z list or the selected category's manual order. None = one flat A–Z
-list by display label and no chips row. Search always covers all apps
-regardless of view/chip and ignores the selected chip while non-empty. Set in
+horizontal chip row (`All apps`, then `New` when non-empty, then non-empty
+categories in editor order) above a flat A–Z list or the selected category's
+manual order/New install order. None = one flat A–Z list by display label and
+no chips row (still gets the keyboard button and A–Z rail when eligible, never
+the New chip). Search always covers all apps regardless of view/chip and
+ignores the selected chip while non-empty. Set in
 the ⋮ drawer settings card (Chips/None pills, applies immediately) and
 mirrored in Settings › Apps (Chips/None ChoiceDialog).
 
@@ -311,9 +355,20 @@ system-bar + display-cutout insets only (no IME) so they stay centred while the
 keyboard dismisses (no recenter jerk). Query text is preserved; dismissing a
 card never refocuses the search field or re-shows the IME even with Auto
 keyboard on; Back closes only the card and leaves the drawer open. Inline
-rename is the only IME-aware card state (centres above the keyboard). Set in
-the ⋮ drawer settings card and mirrored in Settings › Apps beside Auto-launch
-single match (which is unaffected).
+rename is the only IME-aware card state (centres above the keyboard). **Floating
+keyboard button** (2026-12-26): bottom-right thin-line glyph, 48dp target,
+square `Void` backing, `Open keyboard` content description, press feedback;
+shown while the drawer is open, the Auto-keyboard first attempt has completed,
+the IME is not visible and no floating card/inline rename is open (Chips and
+None); tapping focuses the search field and requests the IME without changing
+query, chip or scroll (opens only, never toggles); hidden while the IME/search
+is up; after card dismissal it may appear but never re-shows the IME itself.
+Visibility follows IME visibility, not focus (hardware keyboards may leave the
+button showing harmlessly). Set in the ⋮ drawer settings card and mirrored in
+Settings › Apps beside Auto-launch single match (which is unaffected).
+**Alphabet index** (schema v8, default on) is the separate A–Z rail toggle in
+the same two places; the rail waits for the Auto-keyboard first attempt and
+hides while the IME is visible, so it never flashes or fights the keyboard.
 
 **Rename**
 Custom launcher label per component, displayed everywhere in Still (drawer,
@@ -379,7 +434,7 @@ Hide contract is unchanged and never auto-unhides.
 
 **App review**
 Opt-in, Settings-only watch for drawer apps not opened for a while (Settings ›
-Apps › Review apps; schema v7; English-only). Off by default; no sampling or
+Apps › Review apps; schema v7/v8; English-only). Off by default; no sampling or
 record writes happen before `Turn on`; it uses the existing Usage access and
 never appears outside Settings (no badges, popups, notifications or Home/drawer
 changes). Choices are `Not now` (snoozes review 30 days), `Hide app` (the
@@ -390,21 +445,29 @@ hidden` for another 30 days, `Show app` via Hidden apps, or `Uninstall`), and
 the row is omitted and `This app can't be uninstalled.` explains). Manual Hide
 from the drawer never enters review; an observed open elsewhere clears review
 timers/snooze without unhiding; nothing auto-unhides or restores placements.
-Opt-out `Turn off` deletes all review records/timestamps without touching
-hidden apps. Done only claims what Usage access reports: effective tracking
-starts at opt-in/first sample (reset on >72 h gap, clock rollback or access
-re-grant); 7-day grace shows no rows (`Review is on` warm-up); apps installed
-after tracking with no observed open surface at 30 days (`Not opened since
-install · N days`); everything else surfaces at 60 days since last observed
-open (`Not opened in N days`) or tracking start (`No opens seen · N days`).
-Worst first (days descending, then label); local calendar days; no "opened
-once" tier; Done itself excluded; work profiles out of scope. Missing or
-revoked Usage access shows `Usage access is off` and writes nothing, never a
-stale count; `Open usage access` keeps the existing manual fallback. One static
-Settings-search row (label `Review apps`, keywords `review, unused, unopened,
-opened, last used, cleanup, snooze`); app rows and the live count stay out of
-search. On-device records only (last-opened times, snooze/hidden timers);
-pruned in package cleanup; turn-off deletes them.
+`Review after` (schema v8) offers 30/60/90-day presets (default 60) for the
+last-used and no-opens-seen thresholds, shown only while review is on with
+Usage access; changing it re-evaluates stored data only (no sample, no timer
+changes). New-app threshold stays 30 days, grace 7 days, snooze and hidden
+re-check 30 days. Hidden-return ignores the threshold and shows true days.
+Opt-out `Turn off` asks for confirmation (`Turn off Review apps?`; records and
+snoozes on this device are deleted, hidden apps stay hidden and won't be
+checked again), deletes all review records/timestamps without touching hidden
+apps, and keeps the threshold preference. Done only claims what Usage access
+reports: effective tracking starts at opt-in/first sample (reset on >72 h gap,
+clock rollback or access re-grant); 7-day grace shows no rows (`Review is on`
+warm-up); apps installed after tracking with no observed open surface at 30
+days (`Not opened since install · N days`); everything else surfaces at the
+chosen threshold since last observed open (`Not opened in N days`) or tracking
+start (`No opens seen · N days`). Worst first (days descending, then label);
+local calendar days; no "opened once" tier; Done itself excluded; work profiles
+out of scope. Missing or revoked Usage access shows `Usage access is off` and
+writes nothing, never a stale count; `Open usage access` keeps the existing
+manual fallback. One static Settings-search row (label `Review apps`, keywords
+`review, unused, unopened, opened, last used, cleanup, snooze, threshold,
+days`); app rows and the live count stay out of search. On-device records only
+(last-opened times, snooze/hidden timers); pruned in package cleanup; turn-off
+deletes them (threshold preference kept).
 
 **Uninstall**
 System confirmation flow opened from the action sheet (`ACTION_DELETE`,

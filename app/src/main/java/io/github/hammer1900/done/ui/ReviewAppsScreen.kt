@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,13 +16,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +34,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,6 +53,13 @@ fun ReviewAppsScreen(controller: LauncherController) {
     val resources = LocalResources.current
     var selected by remember { mutableStateOf<AppReviewLogic.ReviewItem?>(null) }
     var hideConfirm by remember { mutableStateOf<Pair<AppReviewLogic.ReviewItem, LauncherApp>?>(null) }
+    var thresholdDialogOpen by rememberSaveable { mutableStateOf(false) }
+    var turnOffConfirm by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(controller.reviewItems) {
+        val current = selected ?: return@LaunchedEffect
+        if (controller.reviewItems.none { it.component == current.component }) selected = null
+    }
 
     Column(
         modifier = Modifier
@@ -67,20 +79,26 @@ fun ReviewAppsScreen(controller: LauncherController) {
                 ReviewOffContent(onTurnOn = { controller.enableReview() })
             }
             !controller.hasUsageAccess -> {
-                ReviewUsageOffContent(controller)
+                ReviewUsageOffContent(controller, onTurnOff = { turnOffConfirm = true })
             }
             controller.reviewWarmingUp -> {
                 ReviewMessage(
                     heading = stringResource(R.string.review_warmup_heading),
                     body = stringResource(R.string.review_warmup_body),
-                    onTurnOff = { controller.disableReview() },
+                    onTurnOff = { turnOffConfirm = true },
+                    thresholdRow = {
+                        ReviewThresholdRow(controller) { thresholdDialogOpen = true }
+                    },
                 )
             }
             controller.reviewItems.isEmpty() -> {
                 ReviewMessage(
                     heading = stringResource(R.string.review_empty_heading),
                     body = stringResource(R.string.review_empty_body),
-                    onTurnOff = { controller.disableReview() },
+                    onTurnOff = { turnOffConfirm = true },
+                    thresholdRow = {
+                        ReviewThresholdRow(controller) { thresholdDialogOpen = true }
+                    },
                 )
             }
             else -> {
@@ -124,10 +142,46 @@ fun ReviewAppsScreen(controller: LauncherController) {
                     lineHeight = 19.sp,
                     modifier = Modifier.padding(top = 16.dp),
                 )
-                ReviewTurnOffAction(onClick = { controller.disableReview() })
+                Spacer(Modifier.height(12.dp))
+                ReviewThresholdRow(controller) { thresholdDialogOpen = true }
+                ReviewTurnOffAction(onClick = { turnOffConfirm = true })
             }
         }
         Spacer(Modifier.height(24.dp))
+    }
+
+    if (thresholdDialogOpen) {
+        ChoiceDialog(
+            title = stringResource(R.string.review_threshold_title),
+            helper = stringResource(R.string.review_threshold_helper),
+            options = AppReviewLogic.THRESHOLD_DAYS_OPTIONS.map { days ->
+                ChoiceOption(
+                    key = days.toString(),
+                    label = pluralStringResource(R.plurals.review_threshold_days, days, days),
+                    selected = controller.reviewThresholdDays == days,
+                )
+            },
+            onSelect = { key ->
+                key.toIntOrNull()?.let { controller.updateReviewThresholdDays(it) }
+                thresholdDialogOpen = false
+            },
+            onDismiss = { thresholdDialogOpen = false },
+            hideStatusBar = controller.hideStatusBar,
+        )
+    }
+
+    if (turnOffConfirm) {
+        ConfirmDialog(
+            title = stringResource(R.string.review_turn_off_confirm_title),
+            body = stringResource(R.string.review_turn_off_confirm_body),
+            confirmLabel = stringResource(R.string.review_turn_off),
+            onConfirm = {
+                turnOffConfirm = false
+                controller.disableReview()
+            },
+            onDismiss = { turnOffConfirm = false },
+            hideStatusBar = controller.hideStatusBar,
+        )
     }
 
     selected?.let { item ->
@@ -245,7 +299,10 @@ private fun ReviewOffContent(onTurnOn: () -> Unit) {
 }
 
 @Composable
-private fun ReviewUsageOffContent(controller: LauncherController) {
+private fun ReviewUsageOffContent(
+    controller: LauncherController,
+    onTurnOff: () -> Unit,
+) {
     Spacer(Modifier.height(8.dp))
     Text(
         text = stringResource(R.string.review_usage_off_heading),
@@ -274,7 +331,7 @@ private fun ReviewUsageOffContent(controller: LauncherController) {
             lineHeight = 17.sp,
         )
     }
-    ReviewTurnOffAction(onClick = { controller.disableReview() })
+    ReviewTurnOffAction(onClick = onTurnOff)
 }
 
 @Composable
@@ -282,6 +339,7 @@ private fun ReviewMessage(
     heading: String,
     body: String,
     onTurnOff: () -> Unit,
+    thresholdRow: (@Composable () -> Unit)? = null,
 ) {
     Spacer(Modifier.height(8.dp))
     Text(
@@ -297,7 +355,51 @@ private fun ReviewMessage(
         fontSize = 15.sp,
         lineHeight = 24.sp,
     )
+    if (thresholdRow != null) {
+        Spacer(Modifier.height(18.dp))
+        thresholdRow()
+    }
     ReviewTurnOffAction(onClick = onTurnOff)
+}
+
+@Composable
+private fun ReviewThresholdRow(
+    controller: LauncherController,
+    onOpen: () -> Unit,
+) {
+    val value = pluralStringResource(
+        R.plurals.review_threshold_days,
+        controller.reviewThresholdDays,
+        controller.reviewThresholdDays,
+    )
+    val description = stringResource(R.string.review_threshold_desc, value)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .quietClickable { onOpen() }
+            .semantics {
+                role = Role.Button
+                contentDescription = description
+            }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.review_threshold_title),
+            color = Ink,
+            fontSize = 16.sp,
+            lineHeight = 22.sp,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = value,
+            color = Muted,
+            fontSize = 15.sp,
+            lineHeight = 21.sp,
+        )
+    }
 }
 
 @Composable

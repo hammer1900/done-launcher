@@ -315,10 +315,12 @@ fun DrawerSettingsCardDialog(
     categoryView: CategoryView,
     categoryCount: Int,
     autoKeyboard: Boolean,
+    alphabetIndex: Boolean,
     hideStatusBar: Boolean,
     onCategoryViewChange: (CategoryView) -> Unit,
     onEditCategories: () -> Unit,
     onAutoKeyboardChange: (Boolean) -> Unit,
+    onAlphabetIndexChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     FloatingCardDialog(
@@ -454,6 +456,43 @@ fun DrawerSettingsCardDialog(
             Spacer(Modifier.height(3.dp))
             Text(
                 text = stringResource(R.string.auto_keyboard_explanation),
+                color = Muted,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            )
+        }
+        val alphabetIndexDescription = stringResource(R.string.alphabet_index)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = alphabetIndex,
+                    role = Role.Switch,
+                    onValueChange = onAlphabetIndexChange,
+                )
+                .semantics { contentDescription = alphabetIndexDescription }
+                .padding(vertical = 8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.alphabet_index),
+                    color = Ink,
+                    fontSize = 18.sp,
+                    lineHeight = 24.sp,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(12.dp))
+                StillPillSwitch(
+                    checked = alphabetIndex,
+                    animationLabel = "drawer-alphabet-index-switch",
+                )
+            }
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = stringResource(R.string.alphabet_index_explanation),
                 color = Muted,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,

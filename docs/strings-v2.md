@@ -86,7 +86,7 @@ values (all lowercase, matched as normalized substrings).
 | Double-tap lock | `lock, double tap, screen off, accessibility` |
 | Home apps | `home, apps, labels, choose, selected` |
 | Hidden apps | `hidden, hide, restore, show app, apps` |
-| Review apps | `review, unused, unopened, opened, last used, cleanup, snooze` (row value is static/blank in search; live count and app rows excluded) |
+| Review apps | `review, unused, unopened, opened, last used, cleanup, snooze, threshold, days` (row value is static/blank in search; live count and app rows excluded) |
 | Default launcher | `launcher, home, default` |
 | Usage access | `usage, screen time, permission, access` |
 | Weather location | `weather, location, forecast, permission` |
@@ -94,6 +94,7 @@ values (all lowercase, matched as normalized substrings).
 | Category view | `drawer, category, categories, view, none, chips, chips row, filter` |
 | Edit categories | `drawer, category, categories, edit, custom, rename, delete, apps` |
 | Auto keyboard | `drawer, keyboard, search, focus, auto, open` |
+| Alphabet index | `drawer, alphabet, index, a-z, letters, rail` |
 
 ## Right shortcuts
 
@@ -173,7 +174,7 @@ Layout (design decision: not inlined). Screen title and row label are both
 | Hidden apps empty state | `No hidden apps` |
 | Restore action | `Show app` |
 | Restore control content description | `Show %1$s` (display label) |
-| Review apps row (schema v7) | `Review apps` — value `Off`, `%1$d to review` (plural), `None to review`, or `Usage access off`; opens the Review apps screen |
+| Review apps row (schema v7/v8) | `Review apps` — value `Off`, `%1$d to review` (plural), `None to review`, or `Usage access off`; opens the Review apps screen |
 | Auto-launch row | `Auto-launch single match` with value `On` / `Off` (Settings › Apps; default on) |
 | Auto-launch explanation | `In the app drawer, when search matches one app it opens by itself. Turn off to choose the app yourself.` |
 | Auto-launch switch content description | `Auto-launch the only matching app in the drawer` |
@@ -250,13 +251,29 @@ schema v5 round); List view is hidden/legacy only and decodes as Chips.
 | Category view pills | `Chips` (default), `None`; selected = white pill/black text; pill tap applies immediately and closes the card |
 | Chip bar content description | `App categories` |
 | First chip | `All apps` (fixed first; not reorderable) |
-| Following chips | Non-empty categories in Categories editor order (custom names as entered) |
+| New chip | `New` (system chip, fixed directly after `All apps`, shown only when ≥1 visible app is New; newest install first; not a category, never in the Categories editor) |
+| Following chips | Non-empty categories in Categories editor order (custom names as entered; category name `New` is reserved) |
 | Chip content description | Live label with selected/tab state; content chips max 132dp single-line ellipsized, 8dp gaps, row starts 20dp in and clips at right screen edge |
-| Chip selection | Session-only; resets to All apps on open; tapping a chip clears the search query; empty/deleted selected category falls back to All apps |
-| None view | Flat A–Z list by display label; no chips row |
+| Chip selection | Session-only; resets to All apps on open; tapping a chip clears the search query, cancels pending auto-launch and scrolls to top; empty/deleted selected category or empty `New` falls back to All apps |
+| None view | Flat A–Z list by display label; no chips row; selection resets to All apps (returning to Chips starts on All apps) |
 | Chips view | Selected chip filters list to that category (manual app order); All apps is A–Z |
 | Search scope | Always all apps regardless of active chip; existing `Search apps` / `No apps` strings; non-empty query shows global results and ignores selected chip |
 | Auto-launch | Card/chip opens cancel pending timer; dismissal never re-arms until query changes |
+
+## Drawer round (2026-12-26): New chip, keyboard button, A–Z rail
+
+New copy tokens implemented in `strings.xml` (code hygiene; no accessibility
+claim). The original drawer round added no Settings rows/search entries/keys;
+the schema v8 follow-up below adds the `Alphabet index` row/key and the rail
+letter preview. No permissions or network.
+
+| Context | Copy |
+| --- | --- |
+| New chip label | `New` (system chip; semantics same label, selected/tab state) |
+| Keyboard button content description | `Open keyboard` (floating 48dp thin-line keyboard glyph, no visible label; shown while drawer open, IME down, no card open; tap focuses search + opens IME, opens only) |
+| A–Z rail letter content description | `Jump to %1$s` (e.g. `Jump to W`; shown on alphabetical `All apps` / `None` while search is empty and IME is down) |
+| A–Z rail `#` content description | `Other names` (`#` sorts first on the rail; covers digits, symbols and non-Latin names) |
+| Reserved category name error | `That name is reserved.` (inline; blocks a new/renamed category called `New` case/diacritic-insensitively) |
 
 ## Drawer app action card (locked 2026-12-21)
 
@@ -323,10 +340,15 @@ hidden/legacy-only.
 | Auto keyboard label | `Auto keyboard` |
 | Auto keyboard explanation | `Keyboard opens with the drawer.` |
 | Auto keyboard switch content description | `Auto keyboard` (state On/Off); default on; toggling applies immediately in place |
+| Alphabet index label | `Alphabet index` |
+| Alphabet index explanation | `Letters for jumping through the full app list.` |
+| Alphabet index switch content description | `Alphabet index` (state On/Off); default on; toggling applies immediately in place; mirrored in Settings › Apps |
 | Cancel | `Cancel` |
-| None view | Flat A–Z list by display label; no headings, no chips |
+| None view | Flat A–Z list by display label; no headings, no chips row; still gets the keyboard button and the A–Z rail when eligible (never the New chip) |
 | Chips view | Chips row above filtered/flat list; legacy stored List renders as Chips and is not selectable |
-| Search scope | Always all apps regardless of Category view/chip |
+| Search scope | Always all apps regardless of Category view/chip; includes New apps |
+| Keyboard button | Floating `Open keyboard` button bottom-right; visible while the drawer is open with the IME down and no floating card/inline rename open; tap focuses search and opens the IME (opens only; query/chip/scroll preserved); appears after card dismissal but never re-shows the IME itself |
+| A–Z rail | Right-edge fast-scroll index on alphabetical `All apps` and `None` only while query is empty, the Auto-keyboard first attempt has finished and the IME is down; letters present in the current displayed-label list, `#` (Other names) first for digits/non-Latin; touch/drag jumps to first app of that letter; equal visual spacing with slot-based touch mapping; a 48dp tonal letter preview shows the active letter only while pressing/dragging (hidden from accessibility); hidden on New, category chips, while searching, when Alphabet index is off, and while the IME is up |
 | Card/IME behavior | Opening the card clears search focus and hides IME; card uses non-IME insets so it does not recenter while keyboard dismisses; query preserved; dismissal never refocuses or re-shows keyboard; Back closes card only |
 
 ## Edit categories screen (locked 2026-12-21)
@@ -375,6 +397,7 @@ place; the app list pauses while editing. Back/Cancel discards.
 | Delete action | `Delete` (shown only while renaming; absent for `Other` and for a just-created unsaved category) |
 | Blank-name error | `Give the category a name.` (inline; stays in edit mode) |
 | Duplicate-name error | `A category with that name already exists.` (inline; case/diacritic-insensitive against other categories) |
+| Reserved-name error | `That name is reserved.` (inline; `New` is reserved for the drawer's system chip) |
 | Length error | `Use 24 characters or fewer.` (inline) |
 | Delete confirmation (non-empty only) | Title `Delete %1$s?`; body `Apps in %1$s will move to Other or back to Automatic.`; actions `Delete` / `Cancel`; confirmed delete returns to the Categories list |
 | Delete empty category | No confirmation; deletes immediately and returns to the Categories list |
@@ -384,11 +407,11 @@ place; the app list pauses while editing. Back/Cancel discards.
 See Apps table above. `Show app` restores the app; no confirmation needed, and
 clears any app-review record for that component.
 
-## App review (opt-in, schema v7)
+## App review (opt-in, schema v7/v8)
 
 All copy lives in `strings.xml`; the screen is reached only from Settings ›
 Apps › Review apps. No new permissions/network/background work; records stay
-on-device and opt-out deletes them.
+on-device and opt-out deletes them (the chosen threshold preference is kept).
 
 | Context | Copy |
 | --- | --- |
@@ -399,11 +422,14 @@ on-device and opt-out deletes them.
 | Off note | `You can turn this off any time.` |
 | List helper | `Apps not opened in a while. Tap one to decide.` |
 | List footnote | `Done only knows what Usage access reports. Hidden apps still count in screen time; review checks hidden apps again after 30 days.` |
-| List meta (observed open, 60-day tier) | `Not opened in %1$d days` (plural) |
-| List meta (installed after tracking, no observed open, 30-day tier) | `Not opened since install · %1$d days` (plural) |
-| List meta (no observed open since tracking start, 60-day tier) | `No opens seen · %1$d days` (plural) |
+| List meta (observed open, chosen threshold) | `Not opened in %1$d days` (plural) |
+| List meta (installed after tracking, no observed open, fixed 30-day tier) | `Not opened since install · %1$d days` (plural) |
+| List meta (no observed open since tracking start, chosen threshold) | `No opens seen · %1$d days` (plural) |
 | Hidden-return prefix | `Still hidden · %1$s` |
-| Turn off action | `Turn off` (muted text action; deletes review records/timestamps, never unhides) |
+| Turn off action | `Turn off` (muted text action; opens confirmation dialog) |
+| Turn off confirmation | Title `Turn off Review apps?`; body `Done's review records and snoozes on this device will be deleted. Hidden apps stay hidden and won't be checked again.`; actions `Turn off` / `Cancel`; Cancel/Back/scrim change nothing; confirm deletes review records/timestamps and never unhides |
+| Review after row | `Review after` — value `%1$d days` (pluralised; presets 30/60/90, default 60); shown only when review is on and Usage access is granted (warm-up, empty, list); content description `Review after: %1$s` |
+| Review after dialog | Title `Review after`; helper `Apps not opened for this long appear in review. New apps you haven't opened still appear after 30 days.`; options `30 days`, `60 days`, `90 days` (current marked selected); tap applies immediately and closes; Cancel/back/scrim change nothing |
 | Warm-up heading / body | `Review is on` / `Apps will appear here once they've gone unopened long enough.` |
 | True empty heading / body | `Nothing to review` / `No apps have gone unopened long enough to review.` |
 | Usage access off heading / body | `Usage access is off` / `Review can't see when apps were last opened, so no apps are listed. Nothing has been changed.` |
@@ -411,7 +437,7 @@ on-device and opt-out deletes them.
 | Action card — visible row | `Not now` (snoozes review 30 days), `Hide app` (existing indefinite hide, placement confirmation when needed), `Uninstall` (only if canUninstall), muted `Cancel`; no hairlines; when Uninstall is unavailable omit it and show `This app can't be uninstalled.` |
 | Action card — still-hidden row | `Keep hidden` (snooze recheck 30 days), `Show app` (existing restore, clears review state), `Uninstall` (if canUninstall), muted `Cancel` |
 | Per-app action content descriptions | `Not now: %1$s`, `Hide app: %1$s`, `Uninstall: %1$s`, `Keep hidden: %1$s`, `Show app: %1$s` |
-| Thresholds / state | 7-day grace after effective tracking start; 30 days for apps installed after start with no observed open; 60 days otherwise; 30-day snooze and hidden re-check; worst first (days desc, label tiebreak); no "opened once" tier; never label on missing access/gap; use elsewhere clears review timers without unhiding; manual Hide never enters review; never auto-unhides |
+| Thresholds / state | 7-day grace after effective tracking start; 30 days for apps installed after start with no observed open (fixed); chosen `Review after` preset 30/60/90 days (default 60) for last-used and no-opens-seen; 30-day snooze and hidden re-check (fixed); hidden-return ignores the threshold and shows true days; worst first (days desc, label tiebreak); no "opened once" tier; never label on missing access/gap; use elsewhere clears review timers without unhiding; manual Hide never enters review; never auto-unhides; changing the preset re-evaluates stored data only |
 
 ## Notes (built-in, opened by swipe target)
 

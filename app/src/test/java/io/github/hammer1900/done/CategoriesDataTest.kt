@@ -106,7 +106,7 @@ class CategoriesDataTest {
 
     @Test
     fun schemaDefaultsKeepAutoKeyboardOnAndCategoryViewChips() {
-        assertEquals(7, SettingsStore.SCHEMA_VERSION)
+        assertEquals(8, SettingsStore.SCHEMA_VERSION)
         assertEquals(CategoryView.CHIPS, CategoryView.fromStorage(null))
         assertEquals(CategoryView.CHIPS, CategoryView.fromStorage("bogus"))
         assertEquals(CategoryView.CHIPS, CategoryView.fromStorage("list"))

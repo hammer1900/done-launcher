@@ -63,7 +63,7 @@ Done is an independent, clean-room Android launcher under **GPL-3.0-or-later**. 
 - Swipe up on empty Home. Search every app by its real or renamed label; a lone match auto-launches while typing (toggleable).
 - Category chips in your order, or a plain flat list. Custom categories with stable IDs, a drag-reorder editor, manual app order inside each category, and inline rename/delete.
 - Long-press an app: rename inline, hide, change category, uninstall. Hidden apps are restorable from Settings › Apps › Hidden apps.
-- Optional app review (Settings › Apps): opt-in list of drawer apps not opened in a while, using existing Usage access on-device. Nothing changes unless you choose: Not now, Hide app or Uninstall; turning review off deletes its records.
+- Optional app review (Settings › Apps): opt-in list of drawer apps not opened in a while, using existing Usage access on-device, with a 30/60/90-day `Review after` window. Nothing changes unless you choose: Not now, Hide app or Uninstall; turning review off deletes its records.
 
 **Gestures & Notes**
 - Swipe left/right on empty Home: Off, Notes, or any app (defaults: Notes, Camera). Swipe up opens the drawer; double-tap locks via a minimal in-process accessibility service that reads no screen content.
@@ -93,7 +93,7 @@ The only thing that leaves your phone is the weather:
 | `REQUEST_DELETE_PACKAGES` | Opens Android's own uninstall confirmation. |
 | Accessibility service | Double-tap lock only. Reads no screen content, collects nothing, is not a device admin. |
 
-No `QUERY_ALL_PACKAGES`; no device-admin receiver. Settings live in Preferences DataStore (schema v7, [`docs/v2-persistence.md`](docs/v2-persistence.md)), Notes in a separate app-private `notes.json`, and Android backup is disabled (`allowBackup=false`).
+No `QUERY_ALL_PACKAGES`; no device-admin receiver. Settings live in Preferences DataStore (schema v8, [`docs/v2-persistence.md`](docs/v2-persistence.md)), Notes in a separate app-private `notes.json`, and Android backup is disabled (`allowBackup=false`).
 
 ## Community
 
@@ -113,14 +113,14 @@ Prerequisites: JDK 21, Android SDK platform 36 + build-tools 36, and `local.prop
 # Debug APK: app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Stack: Kotlin 2.2.20, Jetpack Compose (BOM 2026.01.01), AGP 8.13.2, Gradle 8.14.7 wrapper, compile/target SDK 36, minSdk 28, single `:app` module, 83 JVM unit tests.
+Stack: Kotlin 2.2.20, Jetpack Compose (BOM 2026.01.01), AGP 8.13.2, Gradle 8.14.7 wrapper, compile/target SDK 36, minSdk 28, single `:app` module, 102 JVM unit tests.
 
 - `app/src/main/java/io/github/hammer1900/done/` — activity, data models/codecs/DataStore, system helpers (weather, usage stats, location, lock service, wallpaper, package resolver), Compose UI screens.
 - `app/src/main/res/` — strings, theme, launch icon (Stop Point mark), Poppins Regular font.
 - `website/` — the GitHub Pages site (`index.html`, `style.css`); deploys via `.github/workflows/pages.yml`.
 - `docs/marketing/` — README/website screenshots and the 1280×640 social preview (`social-preview.html` is its source).
 - `docs/strings.md`, `docs/strings-v2.md` — user-facing copy decks (all copy lives in `res/values/strings.xml`).
-- `docs/v2-persistence.md` — DataStore schema v6 keys, migration and cleanup rules.
+- `docs/v2-persistence.md` — DataStore schema v8 keys, migration and cleanup rules.
 - `docs/design/verification-release-v1.0.0/` — cropped release-check screenshots the marketing shots are derived from.
 - `GLOSSARY.md` — product vocabulary; `docs/state.md` — decisions and verification debt.
 

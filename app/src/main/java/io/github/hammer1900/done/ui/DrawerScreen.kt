@@ -7,18 +7,27 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -26,10 +35,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -37,42 +48,58 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.hammer1900.done.R
 import io.github.hammer1900.done.data.AppCategoryDef
 import io.github.hammer1900.done.data.CategoryView
+import io.github.hammer1900.done.data.DrawerBucket
+import io.github.hammer1900.done.data.DrawerChipSelection
+import io.github.hammer1900.done.data.DrawerIndexLogic
 import io.github.hammer1900.done.data.HidePlacement
 import io.github.hammer1900.done.data.LauncherApp
+import io.github.hammer1900.done.data.NewAppLogic
 import io.github.hammer1900.done.data.appMatchesSearch
 import io.github.hammer1900.done.data.findUniqueExactAppMatch
 import io.github.hammer1900.done.data.findUniqueSearchMatch
 import io.github.hammer1900.done.data.joinNatural
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DrawerScreen(controller: LauncherController) {
     BackHandler { controller.closeDrawer() }
@@ -80,32 +107,70 @@ fun DrawerScreen(controller: LauncherController) {
     val resources = LocalResources.current
 
     var query by remember { mutableStateOf("") }
-    var selectedCategoryId by remember(controller.drawerSession) { mutableStateOf<String?>(null) }
+    var selection by remember(controller.drawerSession) {
+        mutableStateOf<DrawerChipSelection>(DrawerChipSelection.All)
+    }
     var actionApp by remember { mutableStateOf<LauncherApp?>(null) }
     var categoryApp by remember { mutableStateOf<LauncherApp?>(null) }
     var hideConfirmApp by remember { mutableStateOf<LauncherApp?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
     var autoLaunchBlocked by remember { mutableStateOf(false) }
+    var autoKeyboardAttempted by remember { mutableStateOf(!controller.drawerAutoKeyboard) }
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     val visibleApps = controller.launcherApps
     val searching = query.isNotEmpty()
     val chipsVisible = controller.drawerCategoryView != CategoryView.NONE
     val availableCategories = controller.categories.filter { category ->
         visibleApps.any { controller.categoryIdFor(it.component) == category.id }
     }
-
-    LaunchedEffect(availableCategories.map { it.id }, selectedCategoryId) {
-        if (selectedCategoryId != null && availableCategories.none { it.id == selectedCategoryId }) {
-            selectedCategoryId = null
-        }
+    val validCategoryIds = availableCategories.map { it.id }.toSet()
+    val newNow = remember(controller.drawerSession, controller.launcherApps) {
+        System.currentTimeMillis()
     }
+    val newApps = NewAppLogic.newApps(visibleApps, newNow) { component ->
+        controller.hasCategoryOverride(component)
+    }
+    val effectiveSelection = NewAppLogic.effectiveSelection(
+        selection = selection,
+        view = controller.drawerCategoryView,
+        hasNewApps = newApps.isNotEmpty(),
+        validCategoryIds = validCategoryIds,
+    )
 
     val apps = when {
         searching -> visibleApps.filter { appMatchesSearch(it, query) }
-        selectedCategoryId != null -> controller.orderedCategoryApps(selectedCategoryId!!)
+        effectiveSelection == DrawerChipSelection.New -> newApps
+        effectiveSelection is DrawerChipSelection.Category ->
+            controller.orderedCategoryApps(effectiveSelection.id)
         else -> visibleApps
+    }
+    val alphabetical = NewAppLogic.isAlphabeticalList(
+        selection = effectiveSelection,
+        view = controller.drawerCategoryView,
+        query = query,
+        hasNewApps = newApps.isNotEmpty(),
+        validCategoryIds = validCategoryIds,
+    )
+    val buckets = remember(apps, alphabetical) {
+        if (alphabetical) DrawerIndexLogic.buckets(apps.map { it.label }) else emptyList()
+    }
+    val canScroll by remember {
+        derivedStateOf { listState.canScrollForward || listState.canScrollBackward }
+    }
+
+    LaunchedEffect(effectiveSelection) {
+        if (effectiveSelection != selection) {
+            selection = effectiveSelection
+            listState.scrollToItem(0)
+        }
+    }
+    LaunchedEffect(controller.drawerCategoryView) {
+        if (selection != DrawerChipSelection.All) selection = DrawerChipSelection.All
+        listState.scrollToItem(0)
     }
 
     val autoLaunchMatch = if (controller.drawerAutoLaunch && searching && !autoLaunchBlocked) {
@@ -132,6 +197,7 @@ fun DrawerScreen(controller: LauncherController) {
             focusRequester.requestFocus()
             keyboard?.show()
         }
+        autoKeyboardAttempted = true
     }
 
     val openCard: (LauncherApp) -> Unit = { app ->
@@ -140,6 +206,11 @@ fun DrawerScreen(controller: LauncherController) {
         autoLaunchBlocked = true
         actionApp = app
     }
+
+    val imeVisible = WindowInsets.isImeVisible
+    val anyCardOpen = actionApp != null || categoryApp != null ||
+        hideConfirmApp != null || settingsOpen
+    val keyboardButtonVisible = autoKeyboardAttempted && !imeVisible && !anyCardOpen
 
     Column(
         modifier = Modifier
@@ -213,38 +284,73 @@ fun DrawerScreen(controller: LauncherController) {
             Spacer(Modifier.height(4.dp))
             CategoryChips(
                 categories = availableCategories,
-                selectedCategoryId = selectedCategoryId,
-                onSelect = { id ->
-                    selectedCategoryId = id
+                selection = effectiveSelection,
+                hasNewApps = newApps.isNotEmpty(),
+                onSelect = { selected ->
+                    selection = selected
                     if (query.isNotEmpty()) query = ""
                     autoLaunchBlocked = false
+                    scope.launch { listState.scrollToItem(0) }
                 },
             )
             Spacer(Modifier.height(4.dp))
         } else {
             Spacer(Modifier.height(8.dp))
         }
-        if (apps.isEmpty()) {
-            Text(
-                text = stringResource(R.string.no_apps),
-                color = Muted,
-                fontSize = 18.sp,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
-            )
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 20.dp),
-            ) {
-                items(apps, key = { it.component }) { app ->
-                    DrawerRow(
-                        app = app,
-                        onClick = {
-                            controller.closeDrawer()
-                            controller.launchApp(app)
-                        },
-                        onLongClick = { openCard(app) },
-                    )
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+        ) {
+            val railVisible = alphabetical && controller.drawerAlphabetIndex &&
+                autoKeyboardAttempted && !imeVisible && !anyCardOpen &&
+                buckets.size >= 2 && canScroll && maxHeight >= 96.dp
+            if (apps.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.no_apps),
+                    color = Muted,
+                    fontSize = 18.sp,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
+                )
+            } else {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(start = 20.dp, end = if (railVisible) 68.dp else 20.dp),
+                    contentPadding = PaddingValues(bottom = 64.dp),
+                ) {
+                    items(apps, key = { it.component }) { app ->
+                        DrawerRow(
+                            app = app,
+                            onClick = {
+                                controller.closeDrawer()
+                                controller.launchApp(app)
+                            },
+                            onLongClick = { openCard(app) },
+                        )
+                    }
                 }
+            }
+            if (railVisible) {
+                DrawerRail(
+                    buckets = buckets,
+                    onJump = { index -> scope.launch { listState.scrollToItem(index) } },
+                    reserveBottomForButton = keyboardButtonVisible,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxHeight()
+                        .width(48.dp),
+                )
+            }
+            if (keyboardButtonVisible) {
+                DrawerKeyboardButton(
+                    onClick = {
+                        focusRequester.requestFocus()
+                        keyboard?.show()
+                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 16.dp, bottom = 16.dp),
+                )
             }
         }
     }
@@ -254,6 +360,7 @@ fun DrawerScreen(controller: LauncherController) {
             categoryView = controller.drawerCategoryView,
             categoryCount = controller.categories.size,
             autoKeyboard = controller.drawerAutoKeyboard,
+            alphabetIndex = controller.drawerAlphabetIndex,
             hideStatusBar = controller.hideStatusBar,
             onCategoryViewChange = { controller.updateDrawerCategoryView(it) },
             onEditCategories = {
@@ -261,6 +368,7 @@ fun DrawerScreen(controller: LauncherController) {
                 controller.openCategories(fromSettings = false)
             },
             onAutoKeyboardChange = { controller.updateDrawerAutoKeyboard(it) },
+            onAlphabetIndexChange = { controller.updateDrawerAlphabetIndex(it) },
             onDismiss = { settingsOpen = false },
         )
     }
@@ -384,8 +492,9 @@ fun DrawerScreen(controller: LauncherController) {
 @Composable
 private fun CategoryChips(
     categories: List<AppCategoryDef>,
-    selectedCategoryId: String?,
-    onSelect: (String?) -> Unit,
+    selection: DrawerChipSelection,
+    hasNewApps: Boolean,
+    onSelect: (DrawerChipSelection) -> Unit,
 ) {
     val rowDescription = stringResource(R.string.app_categories)
     Row(
@@ -399,14 +508,21 @@ private fun CategoryChips(
     ) {
         CategoryChip(
             label = stringResource(R.string.category_all_apps),
-            isSelected = selectedCategoryId == null,
-            onClick = { onSelect(null) },
+            isSelected = selection == DrawerChipSelection.All,
+            onClick = { onSelect(DrawerChipSelection.All) },
         )
+        if (hasNewApps) {
+            CategoryChip(
+                label = stringResource(R.string.category_new),
+                isSelected = selection == DrawerChipSelection.New,
+                onClick = { onSelect(DrawerChipSelection.New) },
+            )
+        }
         categories.forEach { category ->
             CategoryChip(
                 label = category.name,
-                isSelected = selectedCategoryId == category.id,
-                onClick = { onSelect(category.id) },
+                isSelected = (selection as? DrawerChipSelection.Category)?.id == category.id,
+                onClick = { onSelect(DrawerChipSelection.Category(category.id)) },
             )
         }
     }
@@ -462,6 +578,175 @@ private fun CategoryChip(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+    }
+}
+
+@Composable
+private fun DrawerKeyboardButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val description = stringResource(R.string.open_keyboard)
+    Box(
+        modifier = modifier
+            .size(StillTokens.MinimumTouchTarget)
+            .systemGestureExclusion()
+            .background(Void)
+            .quietClickable { onClick() }
+            .semantics {
+                role = Role.Button
+                contentDescription = description
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        KeyboardGlyph(iconSize = 24.dp)
+    }
+}
+
+@Composable
+private fun DrawerRail(
+    buckets: List<DrawerBucket>,
+    onJump: (Int) -> Unit,
+    reserveBottomForButton: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val letterSize = with(density) { 11.dp.toSp() }
+    val letterLineHeight = with(density) { 14.dp.toSp() }
+    val previewSize = with(density) { 26.dp.toSp() }
+    val previewLineHeight = with(density) { 30.dp.toSp() }
+    val hashDescription = stringResource(R.string.drawer_index_hash)
+    var activeIndex by remember(buckets) { mutableStateOf<Int?>(null) }
+    val latestBuckets by rememberUpdatedState(buckets)
+    val latestOnJump by rememberUpdatedState(onJump)
+    val bottomPadding = if (reserveBottomForButton) 76.dp else 16.dp
+    BoxWithConstraints(
+        modifier = modifier
+            .systemGestureExclusion()
+            .padding(top = 4.dp, bottom = bottomPadding)
+            .pointerInput(Unit) {
+                fun jumpTo(y: Float) {
+                    val current = latestBuckets
+                    if (current.isEmpty()) return
+                    val maxLabels = (size.height / density.density / 16f).toInt().coerceAtLeast(1)
+                    val shown = DrawerIndexLogic.railSlots(current.size, maxLabels)
+                    val index = DrawerIndexLogic.bucketIndexAt(
+                        y = y,
+                        height = size.height.toFloat(),
+                        count = current.size,
+                        shownIndices = shown,
+                    )
+                    if (activeIndex != index) {
+                        activeIndex = index
+                        latestOnJump(current[index].firstIndex)
+                    }
+                }
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    down.consume()
+                    jumpTo(down.position.y)
+                    try {
+                        drag(down.id) { change ->
+                            change.consume()
+                            jumpTo(change.position.y)
+                        }
+                    } finally {
+                        activeIndex = null
+                    }
+                }
+            },
+    ) {
+        val usableHeight = maxHeight
+        val count = buckets.size
+        val maxLabels = (usableHeight / 16.dp).toInt().coerceAtLeast(1)
+        val shownIndices = DrawerIndexLogic.railSlots(count, maxLabels)
+        val slotCount = shownIndices.size
+        val labelHeight = 14.dp
+        val labelSpan = (usableHeight - labelHeight).coerceAtLeast(0.dp)
+        val active = activeIndex
+        val activeLabel = active?.let { buckets.getOrNull(it)?.label }
+        val activeDescription = when {
+            activeLabel == null -> null
+            activeLabel == "#" -> hashDescription
+            else -> activeLabel
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .semantics {
+                    if (activeDescription != null) stateDescription = activeDescription
+                },
+        ) {
+            buckets.forEachIndexed { index, bucket ->
+                val shownSlot = shownIndices.indexOf(index)
+                val fraction = if (shownSlot >= 0) {
+                    if (slotCount <= 1) 0f else shownSlot.toFloat() / (slotCount - 1)
+                } else {
+                    DrawerIndexLogic.slotFractionForBucket(index, shownIndices)
+                }
+                val y = labelSpan * fraction
+                val label = bucket.label
+                val description = if (label == "#") {
+                    hashDescription
+                } else {
+                    stringResource(R.string.drawer_index_jump, label)
+                }
+                val isShown = shownSlot >= 0
+                Text(
+                    text = label,
+                    color = when {
+                        !isShown -> Color.Transparent
+                        index == active -> Ink
+                        else -> Ink.copy(alpha = 0.45f)
+                    },
+                    fontSize = letterSize,
+                    lineHeight = letterLineHeight,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .offset(y = y)
+                        .width(48.dp)
+                        .semantics {
+                            role = Role.Button
+                            contentDescription = description
+                            onClick {
+                                latestOnJump(bucket.firstIndex)
+                                true
+                            }
+                        },
+                )
+            }
+            if (active != null && active in buckets.indices) {
+                val label = buckets[active].label
+                val fraction = DrawerIndexLogic.slotFractionForBucket(active, shownIndices)
+                val center = labelHeight / 2 + labelSpan * fraction
+                val badgeSize = 48.dp
+                val top = (center - badgeSize / 2).coerceIn(
+                    0.dp,
+                    (usableHeight - badgeSize).coerceAtLeast(0.dp),
+                )
+                Box(
+                    modifier = Modifier
+                        .offset(y = top)
+                        .size(badgeSize)
+                        .clip(CircleShape)
+                        .background(OrionContainer)
+                        .clearAndSetSemantics {},
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = label,
+                        color = Ink,
+                        fontSize = previewSize,
+                        lineHeight = previewLineHeight,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }

@@ -34,7 +34,7 @@ object AppReviewCodec {
     fun encode(records: Map<String, ReviewRecord>): String {
         val entries = records.entries
             .filter { it.key.isNotBlank() && !it.value.isEmpty }
-            .sortedBy { it.key }
+            .sortedWith(evictionOrder())
             .take(MAX_ENTRIES)
         return entries.joinToString(separator = ",", prefix = "{", postfix = "}") { (component, record) ->
             val fields = ArrayList<String>(3)
@@ -75,6 +75,18 @@ object AppReviewCodec {
         val millis = d.toLong()
         return millis.takeIf { it > 0L }
     }
+
+    /**
+     * Eviction order for the 1,000-entry cap: keep entries with active
+     * snooze/hidden timers first, then keep the oldest last-used records
+     * (the ones most likely to surface), dropping the most recently used first.
+     */
+    fun evictionOrder(): Comparator<Map.Entry<String, ReviewRecord>> =
+        compareBy<Map.Entry<String, ReviewRecord>> {
+            if (it.value.snoozeUntil != null || it.value.hiddenAt != null) 0 else 1
+        }
+            .thenBy { it.value.lastUsedAt ?: Long.MAX_VALUE }
+            .thenBy { it.key }
 }
 
 /**
@@ -85,6 +97,8 @@ object AppReviewLogic {
     const val DAY_MS = 24L * 60L * 60L * 1000L
     const val GRACE_MS = 7L * DAY_MS
     const val NEW_APP_THRESHOLD_MS = 30L * DAY_MS
+    const val DEFAULT_THRESHOLD_DAYS = 60
+    val THRESHOLD_DAYS_OPTIONS = listOf(30, 60, 90)
     const val LAST_USED_THRESHOLD_MS = 60L * DAY_MS
     const val SNOOZE_MS = 30L * DAY_MS
     const val SAMPLE_THROTTLE_MS = 6L * 60L * 60L * 1000L
@@ -92,6 +106,10 @@ object AppReviewLogic {
     const val SAMPLE_LOOKBACK_MS = 7L * DAY_MS
     const val USAGE_STATS_WINDOW_MS = 62L * DAY_MS
     const val MAX_RECORDS = AppReviewCodec.MAX_ENTRIES
+
+    /** Only the three presets are valid; absent/malformed/unknown falls back to 60. */
+    fun normalizeThresholdDays(days: Int?): Int =
+        if (days != null && days in THRESHOLD_DAYS_OPTIONS) days else DEFAULT_THRESHOLD_DAYS
 
     enum class MetaKind { LAST_USED, SINCE_INSTALL, NO_OPENS_SEEN }
 
@@ -120,6 +138,7 @@ object AppReviewLogic {
         records: Map<String, ReviewRecord>,
         now: Long,
         zone: TimeZone,
+        thresholdDays: Int = DEFAULT_THRESHOLD_DAYS,
     ): ReviewView {
         val effectiveStart = maxOf(enabledAt, trackingSince)
         if (effectiveStart <= 0L || now < effectiveStart) {
@@ -128,6 +147,7 @@ object AppReviewLogic {
         if (now < effectiveStart + GRACE_MS) {
             return ReviewView(warmingUp = true, items = emptyList())
         }
+        val thresholdMs = normalizeThresholdDays(thresholdDays) * DAY_MS
         val items = ArrayList<ReviewItem>()
         for (app in apps) {
             val record = records[app.component] ?: ReviewRecord()
@@ -151,7 +171,7 @@ object AppReviewLogic {
             val installedAfterTracking = app.firstInstallTime > effectiveStart && app.firstInstallTime <= now
             when {
                 observed != null -> {
-                    if (now >= observed + LAST_USED_THRESHOLD_MS) {
+                    if (now >= observed + thresholdMs) {
                         items += ReviewItem(
                             component = app.component,
                             label = app.label,
@@ -173,7 +193,7 @@ object AppReviewLogic {
                     }
                 }
                 else -> {
-                    if (now >= effectiveStart + LAST_USED_THRESHOLD_MS) {
+                    if (now >= effectiveStart + thresholdMs) {
                         items += ReviewItem(
                             component = app.component,
                             label = app.label,
@@ -266,7 +286,10 @@ object AppReviewLogic {
             component in validComponents && !record.isEmpty
         }
         if (filtered.size <= MAX_RECORDS) return filtered
-        return filtered.entries.sortedBy { it.key }.take(MAX_RECORDS).associate { it.key to it.value }
+        return filtered.entries
+            .sortedWith(AppReviewCodec.evictionOrder())
+            .take(MAX_RECORDS)
+            .associate { it.key to it.value }
     }
 
     fun daysBetween(fromMillis: Long, toMillis: Long, zone: TimeZone): Int {

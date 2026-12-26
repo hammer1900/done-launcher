@@ -206,6 +206,12 @@ fun LauncherSettingsScreen(
     } else {
         stringResource(R.string.drawer_auto_launch_off)
     }
+    val alphabetIndexLabel = stringResource(R.string.alphabet_index)
+    val alphabetIndexValue = if (controller.drawerAlphabetIndex) {
+        stringResource(R.string.drawer_auto_launch_on)
+    } else {
+        stringResource(R.string.drawer_auto_launch_off)
+    }
     val drawerAutoLaunchLabel = stringResource(R.string.drawer_auto_launch)
     val drawerAutoLaunchValue = if (controller.drawerAutoLaunch) {
         stringResource(R.string.drawer_auto_launch_on)
@@ -302,6 +308,7 @@ fun LauncherSettingsScreen(
             value = "",
             keywords = listOf(
                 "review", "unused", "unopened", "opened", "last used", "cleanup", "snooze",
+                "threshold", "days",
             ),
         ),
         SettingsSearchItem(
@@ -324,6 +331,13 @@ fun LauncherSettingsScreen(
             label = autoKeyboardLabel,
             value = autoKeyboardValue,
             keywords = listOf("drawer", "keyboard", "search", "focus", "auto", "open"),
+        ),
+        SettingsSearchItem(
+            id = "drawer_alphabet_index",
+            group = groupApps,
+            label = alphabetIndexLabel,
+            value = alphabetIndexValue,
+            keywords = listOf("drawer", "alphabet", "index", "a-z", "letters", "rail"),
         ),
         SettingsSearchItem(
             id = "drawer_auto_launch",
@@ -376,6 +390,7 @@ fun LauncherSettingsScreen(
             "category_view",
             "edit_categories",
             "drawer_auto_keyboard",
+            "drawer_alphabet_index",
             "drawer_auto_launch",
         ),
         showGroup("default_launcher", "usage_access", "weather_location"),
@@ -547,6 +562,9 @@ fun LauncherSettingsScreen(
                 }
                 if (show("drawer_auto_keyboard")) {
                     AtlasDrawerAutoKeyboardRow(controller)
+                }
+                if (show("drawer_alphabet_index")) {
+                    AtlasDrawerAlphabetIndexRow(controller)
                 }
                 if (show("drawer_auto_launch")) {
                     AtlasDrawerAutoLaunchRow(controller)
@@ -1020,6 +1038,18 @@ private fun AtlasDrawerAutoKeyboardRow(controller: LauncherController) {
         explanation = stringResource(R.string.auto_keyboard_explanation),
         switchContentDescription = stringResource(R.string.auto_keyboard),
         animationLabel = "drawer-auto-keyboard-switch",
+    )
+}
+
+@Composable
+private fun AtlasDrawerAlphabetIndexRow(controller: LauncherController) {
+    AtlasSwitchRow(
+        title = stringResource(R.string.alphabet_index),
+        checked = controller.drawerAlphabetIndex,
+        onCheckedChange = { controller.updateDrawerAlphabetIndex(it) },
+        explanation = stringResource(R.string.alphabet_index_explanation),
+        switchContentDescription = stringResource(R.string.alphabet_index),
+        animationLabel = "drawer-alphabet-index-switch",
     )
 }
 

@@ -157,6 +157,7 @@ class LauncherController(
     var drawerCategoryView by mutableStateOf(CategoryView.DEFAULT)
         private set
     var drawerAutoKeyboard by mutableStateOf(true)
+    var drawerAlphabetIndex by mutableStateOf(true)
         private set
     var starPromptDone by mutableStateOf(false)
         private set
@@ -183,6 +184,7 @@ class LauncherController(
     var notesLoadError by mutableStateOf(false)
         private set
     var reviewEnabled by mutableStateOf(false)
+    var reviewThresholdDays by mutableStateOf(AppReviewLogic.DEFAULT_THRESHOLD_DAYS)
         private set
     var reviewView by mutableStateOf(AppReviewLogic.ReviewView(warmingUp = false, items = emptyList()))
         private set
@@ -260,6 +262,7 @@ class LauncherController(
         drawerAutoLaunch = snapshot.drawerAutoLaunch
         drawerCategoryView = snapshot.drawerCategoryView
         drawerAutoKeyboard = snapshot.drawerAutoKeyboard
+        drawerAlphabetIndex = snapshot.drawerAlphabetIndex
         starPromptDone = snapshot.starPromptDone
         starPromptNextAt = snapshot.starPromptNextAt
         reviewEnabled = snapshot.reviewEnabled
@@ -267,6 +270,7 @@ class LauncherController(
         reviewTrackingSince = snapshot.reviewTrackingSince
         reviewLastSampleAt = snapshot.reviewLastSampleAt
         reviewRecords = snapshot.reviewRecords
+        reviewThresholdDays = snapshot.reviewThresholdDays
         reviewAccessLost = false
         reviewSampling = false
 
@@ -804,6 +808,20 @@ class LauncherController(
         scope.launch { settingsStore.setDrawerAutoKeyboard(enabled) }
     }
 
+    fun updateDrawerAlphabetIndex(enabled: Boolean) {
+        drawerAlphabetIndex = enabled
+        scope.launch { settingsStore.setDrawerAlphabetIndex(enabled) }
+    }
+
+    /** Re-evaluates stored review data only; never samples or changes timers. */
+    fun updateReviewThresholdDays(days: Int) {
+        val normalized = AppReviewLogic.normalizeThresholdDays(days)
+        if (normalized == reviewThresholdDays) return
+        reviewThresholdDays = normalized
+        refreshReviewDerived()
+        scope.launch { settingsStore.setReviewThresholdDays(normalized) }
+    }
+
     private fun defaultCategoriesFromResources(): List<AppCategoryDef> = listOf(
         AppCategoryDef(CategoryIds.GAMES, appContext.getString(R.string.category_games)),
         AppCategoryDef(CategoryIds.SOCIAL, appContext.getString(R.string.category_social)),
@@ -887,6 +905,10 @@ class LauncherController(
 
     fun categoryOverrideIdFor(component: String): String? =
         categoryOverrides[component]?.takeIf { id -> categories.any { it.id == id } }
+
+    /** Any explicit override entry, including an explicit Other override. */
+    fun hasCategoryOverride(component: String): Boolean =
+        categoryOverrides.containsKey(component)
 
     fun categoryIdFor(component: String): String {
         val overrideId = categoryOverrideIdFor(component)
@@ -1081,6 +1103,7 @@ class LauncherController(
             records = reviewRecords,
             now = now,
             zone = TimeZone.getDefault(),
+            thresholdDays = reviewThresholdDays,
         )
     }
 

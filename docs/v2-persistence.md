@@ -1,4 +1,4 @@
-# Done — persistence contract (schema v7, 2026-12-26)
+# Done — persistence contract (schema v8, 2026-12-26)
 
 Status: schema v2 implemented for **v0.2/v0.3** in `SettingsStore.kt`.
 **Schema v3 + Notes file store (v0.4) implemented in source 2026-12-21**
@@ -13,7 +13,9 @@ implemented in source 2026-12-22** — additive reminder keys with initial
 two-day delay; see schema v6 section below. **Schema v7 (opt-in app review:
 additive review-enable/tracking/sample keys + `review_state` JSON, never
 overloading `hidden_apps`) implemented in source 2026-12-26** — see schema v7
-section below.
+section below. **Schema v8 (review threshold preset + A–Z rail toggle)
+implemented in source 2026-12-26** — additive preference keys only; see schema
+v8 section below.
 Preferences DataStore `still_settings` only; no Room; `allowBackup=false`,
 `fullBackupContent=false`, empty data extraction rules. Corruption handler
 replaces the settings file with empty preferences (fresh-like); Notes must not
@@ -21,11 +23,12 @@ use this fallback.
 
 ## Migration
 
-- Schema key: `schema_version` (int), current **7** (v2/v3 history below; v4/v5/v6/v7 in their sections).
-- Fresh install (no schema key, no legacy keys): write `schema_version=7`,
+- Schema key: `schema_version` (int), current **8** (v2/v3 history below; v4/v5/v6/v7/v8 in their sections).
+- Fresh install (no schema key, no legacy keys): write `schema_version=8`,
   `drawer_category_view=chips`, and `star_prompt_next_at=now+2 days`; defaults
   apply (`wallpaper_flow_done=false`, categories absent = built-ins,
-  `drawer_auto_keyboard` absent = `true`).
+  `drawer_auto_keyboard` absent = `true`, `review_threshold_days` absent = 60,
+  `drawer_alphabet_index` absent = `true`).
 - Schema v5 → v6: set `schema_version=6`; if `star_prompt_next_at` is absent,
   set it to `now + 2 days` (no immediate prompt after upgrade); preserve all
   other keys.
@@ -34,6 +37,11 @@ use this fallback.
   absent); preserve all other keys. Older builds meeting schema 7 tolerate
   unknown keys without wiping them; downgrade-loss of unknown review keys is
   tolerated (no corruption fallback).
+- Schema v7 → v8: set `schema_version=8`; write no new preference keys
+  (absent defaults: `review_threshold_days=60`, `drawer_alphabet_index=true`);
+  preserve all other keys. Older builds meeting schema 8 tolerate unknown keys
+  without wiping them; a later write by an older build restamps its own schema
+  number (existing downgrade behavior).
 - Schema v1 (or legacy v1 keys present with no schema): set
   `schema_version=2`; set `wallpaper_flow_done=true` so existing installs do
   not get the new first-run wallpaper prompt; preserve home apps, setup seen,
@@ -47,7 +55,7 @@ use this fallback.
 
 | Key | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `schema_version` | Int | 7 | Written on every setter; migration as above + schema v3/v4/v5/v6/v7 sections |
+| `schema_version` | Int | 8 | Written on every setter; migration as above + schema v3/v4/v5/v6/v7/v8 sections |
 | `home_apps` | String | seeded | Unchanged v1 newline-separated component list; max 5 |
 | `setup_seen` | Boolean | false | Set true when Setup closes |
 | `weather_temp_c` | Int | none | Weather cache only, unchanged v1 |
@@ -70,11 +78,13 @@ use this fallback.
 | `drawer_auto_keyboard` | Boolean | true | Schema v4; absent/older installs default to true (keyboard opens with drawer) |
 | `star_prompt_done` | Boolean | false | Schema v6; true once `Star on GitHub` succeeds locally (honor-based; no GitHub verification), stops reminders |
 | `star_prompt_next_at` | Long | now + 2 days on fresh/v6 migration | Schema v6 epoch-ms due time for the star reminder; `Later`/dismiss writes `now + 20 days`; 0/missing never fires |
-| `review_enabled` | Boolean | false | Schema v7 opt-in app review; absent/false = off; opt-out removes key and all review records/timestamps |
+| `review_enabled` | Boolean | false | Schema v7 opt-in app review; absent/false = off; opt-out removes key and all review records/timestamps (the threshold preference is kept) |
 | `review_enabled_at` | Long | 0/absent | Schema v7 epoch-ms opt-in time; removed on opt-out |
 | `review_tracking_since` | Long | 0/absent | Schema v7 effective tracking baseline; `max(review_enabled_at, review_tracking_since)` is the earliest claim; reset on first sample, >72 h sample gap, clock rollback, or access re-grant |
 | `review_last_sample_at` | Long | 0/absent | Schema v7 last successful sample (6 h throttle; 72 h gap guard); removed on opt-out |
-| `review_state` | String | absent = empty | Schema v7 JSON object `{"component":{"lastUsedAt":ms,"snoozeUntil":ms,"hiddenAt":ms}}`; all fields optional, entry-local decode, cap 1,000 components, pruned on package cleanup; never overloads `hidden_apps` |
+| `review_state` | String | absent = empty | Schema v7 JSON object `{"component":{"lastUsedAt":ms,"snoozeUntil":ms,"hiddenAt":ms}}`; all fields optional, entry-local decode, cap 1,000 components (eviction keeps timer entries first, then oldest `lastUsedAt`), pruned on package cleanup; never overloads `hidden_apps` |
+| `review_threshold_days` | Int | 60 | Schema v8 review window preset: only `30`, `60`, `90`; absent/wrong-typed/other → 60; kept across `Turn off`; read through guarded helper |
+| `drawer_alphabet_index` | Boolean | true | Schema v8 A–Z rail toggle; absent/wrong-typed → true; mirrored in Settings › Apps and the drawer settings card |
 
 ### v0.3 cleanup rules
 
@@ -359,8 +369,34 @@ storage/media (`PickVisualMedia`/SAF), no `QUERY_ALL_PACKAGES`, no device-admin.
   reinstall starts fresh because the record is gone. `Uninstall` is offered
   only when `canUninstall` is true.
 - **Tests:** JVM `V7DataTest` (codec round-trip, malformed entry-local decode,
-  blank/empty drop, 1,000 cap, schema 7) and `AppReviewLogicTest` (grace,
-  30/60-day thresholds, snooze, hidden return, manual-hide exclusion, observed
+  blank/empty drop, 1,000 cap) and `AppReviewLogicTest` (grace,
+  threshold presets, snooze, hidden return, manual-hide exclusion, observed
   merge/clear timer, stale/future/rollback guards, throttle/gap guards, local
   calendar days, pruning/cap). Device fixture/smoke checks remain pending
   baseline debt per `~/apps` policy.
+
+## Schema v8 (review threshold + A–Z rail toggle — implemented in source 2026-12-26)
+
+- Additive only: `review_threshold_days` (Int, default 60, whitelist
+  `{30,60,90}`) and `drawer_alphabet_index` (Boolean, default true). No
+  changes to `hidden_apps` or `review_state` shapes.
+- **Migration:** v7 → v8 writes only `schema_version=8`; fresh installs write
+  `schema_version=8`; all existing keys are preserved. Wrong-typed values under
+  either new key name are caught and read as the default (no crash, no eager
+  default write). Unknown newer schema remains tolerated.
+- **Review threshold:** `Review after` presets 30/60/90 days (default 60)
+  apply to `LAST_USED` and `NO_OPENS_SEEN` only; new-app threshold stays 30
+  days, grace 7 days, snooze 30 days, hidden re-check 30 days, sample throttle
+  6 h and gap guard 72 h stay fixed. Changing the preset re-evaluates stored
+  data only (no sample, no timestamp/snooze changes). `Turn off` still deletes
+  the five v7 review data keys and never unhides; `review_threshold_days`
+  survives as a preference. The 62-day usage-stats window is unchanged;
+  cold-start observations older than it fall back to `NO_OPENS_SEEN` from the
+  effective start, and a >72 h gap re-baselines never-observed counts.
+- **A–Z rail toggle:** `drawer_alphabet_index` off hides the rail and restores
+  the 20dp list end padding; default on. Rail visibility also waits for the
+  Auto-keyboard first attempt and hides while the IME is visible.
+- **Tests:** JVM `V8DataTest` (schema 8, preset whitelist/fallback, snapshot
+  defaults, wrong-typed guarded reads, eviction policy) plus updated
+  `AppReviewLogicTest` / `NewAppAndIndexTest`; device smoke/phone pass remain
+  pending baseline debt per `~/apps` policy.

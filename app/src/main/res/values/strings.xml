@@ -270,6 +270,10 @@
     <string name="category_view_chips">Chips</string>
     <string name="app_categories">App categories</string>
     <string name="category_all_apps">All apps</string>
+    <string name="category_new">New</string>
+    <string name="open_keyboard">Open keyboard</string>
+    <string name="drawer_index_jump">Jump to %1$s</string>
+    <string name="drawer_index_hash">Other names</string>
     <string name="edit_categories">Edit categories</string>
     <plurals name="categories_count">
         <item quantity="one">%1$d category</item>
@@ -277,6 +281,8 @@
     </plurals>
     <string name="auto_keyboard">Auto keyboard</string>
     <string name="auto_keyboard_explanation">Keyboard opens with the drawer.</string>
+    <string name="alphabet_index">Alphabet index</string>
+    <string name="alphabet_index_explanation">Letters for jumping through the full app list.</string>
     <string name="categories_title">Categories</string>
     <string name="categories_helper">Tap a category to edit its apps. Hold the grip to reorder.</string>
     <string name="new_category">New category</string>
@@ -297,6 +303,7 @@
     <string name="category_apps_tab_all">All apps (%1$d)</string>
     <string name="category_name_blank_error">Give the category a name.</string>
     <string name="category_name_duplicate_error">A category with that name already exists.</string>
+    <string name="category_name_reserved_error">That name is reserved.</string>
     <string name="category_name_length_error">Use 24 characters or fewer.</string>
     <string name="delete_category_title">Delete %1$s?</string>
     <string name="delete_category_body">Apps in %1$s will move to Other or back to Automatic.</string>
@@ -316,6 +323,15 @@
     <string name="review_turn_on">Turn on</string>
     <string name="review_turn_off_note">You can turn this off any time.</string>
     <string name="review_turn_off">Turn off</string>
+    <string name="review_turn_off_confirm_title">Turn off Review apps?</string>
+    <string name="review_turn_off_confirm_body">Done\'s review records and snoozes on this device will be deleted. Hidden apps stay hidden and won\'t be checked again.</string>
+    <string name="review_threshold_title">Review after</string>
+    <string name="review_threshold_helper">Apps not opened for this long appear in review. New apps you haven\'t opened still appear after 30 days.</string>
+    <string name="review_threshold_desc">Review after: %1$s</string>
+    <plurals name="review_threshold_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
     <string name="review_helper">Apps not opened in a while. Tap one to decide.</string>
     <string name="review_list_footnote">Done only knows what Usage access reports. Hidden apps still count in screen time; review checks hidden apps again after 30 days.</string>
     <string name="review_warmup_heading">Review is on</string>

@@ -54,7 +54,7 @@ enum class CategoryView(val storageValue: String) {
     }
 }
 
-enum class CategoryNameError { BLANK, TOO_LONG, DUPLICATE }
+enum class CategoryNameError { BLANK, TOO_LONG, RESERVED, DUPLICATE }
 
 const val MAX_CATEGORY_NAME_LENGTH = 24
 
@@ -67,6 +67,7 @@ fun validateCategoryName(
     if (trimmed.isEmpty()) return CategoryNameError.BLANK
     if (trimmed.length > MAX_CATEGORY_NAME_LENGTH) return CategoryNameError.TOO_LONG
     val normalized = normalizeSearch(trimmed).trim()
+    if (normalized == normalizeSearch("New").trim()) return CategoryNameError.RESERVED
     if (existing.any { it.id != ignoreId && normalizeSearch(it.name).trim() == normalized }) {
         return CategoryNameError.DUPLICATE
     }

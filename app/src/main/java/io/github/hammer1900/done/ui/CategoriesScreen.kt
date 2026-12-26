@@ -378,6 +378,7 @@ fun CategoryAppsScreen(controller: LauncherController) {
     val errorText = when (error) {
         CategoryNameError.BLANK -> stringResource(R.string.category_name_blank_error)
         CategoryNameError.TOO_LONG -> stringResource(R.string.category_name_length_error)
+        CategoryNameError.RESERVED -> stringResource(R.string.category_name_reserved_error)
         CategoryNameError.DUPLICATE -> stringResource(R.string.category_name_duplicate_error)
         null -> null
     }

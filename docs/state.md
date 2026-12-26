@@ -4,12 +4,14 @@ Last updated: 2026-12-26. Current source stage: unreleased next-update work
 implemented in the working tree on top of published v1.0.1 — **schema v7
 opt-in app review** (`Settings › Apps › Review apps`, M1–M8), **charging-bolt
 removal** (no charging indication anywhere), **Notes keyboard fix**
-(`MainActivity` `adjustResize`) and **oldest-first Notes display order**.
-Green gate 2026-12-26: 83 JVM tests, lint 0 errors / 10 pre-existing warnings;
-debug + signed release test APKs built (not tagged/released; store channels
-parked). Decisions and verification are in the 2026-12-26 sections below;
-remaining release-matrix/phone debt and the next-thread New-app chip proposal
-are recorded there too.
+(`MainActivity` `adjustResize`), **oldest-first Notes display order**, the
+**drawer round** (New chip, floating keyboard button, A–Z rail), and the
+**schema v8 round** (Review after presets, A–Z rail polish + Alphabet index
+toggle, Turn off confirmation). Green gate 2026-12-26 after schema v8: 102 JVM
+tests, lint 0 errors / 10 pre-existing warnings; debug APK built (not
+tagged/released; store channels parked). Decisions and verification are in the
+2026-12-26 sections below; remaining release-matrix/phone debt is recorded
+there too.
 
 ## Logged for next update — unused-app review + remove charging bolt (2026-12-22)
 
@@ -1446,28 +1448,201 @@ hidden-app return card); notes in `docs/design/unused-app-review.md`.
 - Rebuilt debug + signed release test APKs after this fix (not a release/tag).
 
 
+## Decision — Drawer round: New chip, keyboard button, A–Z rail (2026-12-26)
+
+Owner requested all three as drawer polish; **scope boundary (owner-settled,
+grilled):** no new Settings rows/toggles, no search-registry/keyword entries,
+no persisted keys (schema stays v7), no permissions/network/new dependency,
+no Home presence, no badges/dots/counts. Copy tokens added: `New`,
+`Open keyboard`, `Jump to %1$s`, `Numbers and symbols`,
+`That name is reserved.` (strings.xml + docs/strings-v2.md + GLOSSARY; code
+hygiene, no accessibility claim). **Superseded in part by the schema v8 round
+below:** `#` description is `Other names`, the rail has a press-only letter
+preview (the earlier no-bubble rule is reversed), equal spacing, Auto-keyboard
+attempt/IME gating, and an `Alphabet index` toggle. Two web grills ran
+2026-12-26: Claude build grill + Qwen domain grill; both reports verified
+locally and reconciled below.
+
+### New chip (implemented)
+
+- `New` is a system chip fixed directly after `All apps` when ≥1 visible app
+  is New; app stays in `All apps` and its category chip; **New** = visible apps
+  with `firstInstallTime > 0`, `0 <= now - firstInstallTime < 48 h` (exactly
+  48 h out, exactly now in) and **no `category_overrides` entry** (including
+  an explicit Other override, regardless of which surface wrote it). Rows
+  newest install first (stable sort of already label-sorted visible list;
+  equal times keep label order). `now` taken once per
+  (`drawerSession`, `launcherApps`) pair. Pure logic: `data/NewAppLogic.kt`.
+- Session selection is typed (`DrawerChipSelection`: All / New /
+  Category(id)); chip tap clears query, cancels pending auto-launch and
+  scrolls the hoisted `LazyListState` to top; selection resets to All apps on
+  drawer reopen, on switching to Category view None (returning to Chips starts
+  on All apps), on category delete/empty or when New becomes empty (falls back
+  to All apps + resets top). Search still matches all visible apps including
+  New; rail hidden while searching. Long-press opens the standard action card.
+- Category change removes from New immediately; reset to Automatic re-enters
+  within 48 h; hidden/uninstalled excluded and recomputed live; category
+  delete clears its overrides so those apps re-enter New within 48 h; uninstall
+  pruning usually removes overrides on refresh so a reinstall is New again
+  within 48 h (only a surviving override excludes it); pre-update installs
+  inside 48 h appear as New; clock skew (`firstInstallTime > now` or ≤ 0) is
+  not New; updates don't reset; bulk restore/new phone can mark many apps New;
+  accepted limitation: Done not run as launcher for 48 h misses the window
+  (no receiver/alarm/state). Distinct from Review apps (opt-in Settings-only
+  30/60-day windows). Category name `New` reserved (`That name is reserved.`;
+  case/diacritic-insensitive; pre-existing category named New remains).
+- Accepted calm/no-badge tension: text-only chip, no count/dot/badge styling,
+  no persistence, no "mark as seen".
+
+### Keyboard button + A–Z rail (implemented)
+
+- **Keyboard button:** bottom-right thin-line `KeyboardGlyph` (LineIcons),
+  square `Void` backing, 48dp target, `Open keyboard` description, press
+  feedback, `systemGestureExclusion()`; shown iff drawer open + Auto-keyboard
+  first attempt finished (no 190 ms flash) + `!WindowInsets.isImeVisible` +
+  no card/inline rename open (Chips and None alike). Tap focuses search +
+  requests IME, leaving query/chip/scroll/autoLaunchBlocked untouched; opens
+  only; hidden while IME up; after card dismissal it may appear but never
+  re-shows the IME itself. Visibility follows IME, not focus. List gets 64dp
+  bottom content padding; button sits 16dp from end/bottom above safeDrawing.
+- **A–Z rail:** 48dp right-edge overlay band with `systemGestureExclusion()`,
+  row end padding 48dp while visible (LazyColumn end 68dp), band ends above
+  keyboard button when visible (bottom padding 76dp else 16dp). Shown iff
+  alphabetical list (`All apps` or `None`, query empty, IME down, no card),
+  list actually scrolls, ≥2 buckets, area height ≥96dp. `DrawerIndexLogic`:
+  bucket first code point by NFKD + strip marks + uppercase ROOT → A–Z else
+  `#`; `#` first and targets its first list index (non-contiguous groups keep
+  first index; non-Latin locales may show only `#`). Fixed-dp letters
+  (non-scaling); tight height draws every nth label while drag maps all
+  buckets; per-letter content descriptions (`Jump to %1$s`, `Numbers and
+  symbols`) + semantic click; active letter white; no bubble/headings; drag
+  on touch-down using `rememberUpdatedState`, `scrollToItem` only on bucket
+  change; active highlight state local to rail composable.
+
+### Grill reconciliation (local fact-check)
+
+- **Rejected as stale (already in working tree):** Claude #3 `adjustResize`
+  is already set on MainActivity (Notes keyboard fix); Claude #5
+  `firstInstallTime` is already in `LauncherApp`, read in PackageResolver and
+  populated by LauncherController. Qwen's "public baseline lacks Review apps"
+  is expected (unpushed schema v7 working tree).
+- **Conflict resolved:** Claude #14 (allow a custom category named New with
+  typed selection) vs Qwen #12 (reserve New) → **reserve New** with inline
+  `That name is reserved.`; pre-existing New categories remain (two New chips
+  possible only in that edge).
+- **Accepted:** typed selection + None effective-All fix; boundary/skew/
+  override-including-Other rule; live derived membership; stable sort;
+  hoisted list + scroll top on chip/view change; IME-based button visibility
+  with auto-attempt suppression; square backing + bottom padding; rail #
+  first/non-contiguous, NFKD bucketing, fixed-dp, stride draw, 48dp overlay +
+  gesture exclusion, non-scrolling/≥2-bucket/short-height hide, IME-down rail
+  rule; semantic letters; new copy tokens and docs updated; schema v7
+  unchanged; zero new keys/permissions/network.
+- **Docs updated:** `docs/strings-v2.md`, `GLOSSARY.md`,
+  `docs/design/new-app-chip.md`, this section.
+
+**FigCraft:** `docs/design/new-app-chip.figcraft`
+(+ `~/Documents/ArtCraft/Agents/FigCraft/still/new-app-chip.figcraft`) and
+`docs/design/new-app-chip/00-board.png` (M1–M7 + settled rules).
+
+**Green gate (2026-12-26):** `./gradlew --no-daemon testDebugUnitTest
+lintDebug assembleDebug` passed: 92 JVM tests (9 new in
+`NewAppAndIndexTest.kt`), lint 0 errors, debug APK built.
+
+**Emulator check (2026-12-26, API 36 `u36` x86_64, debug APK, demo/system
+apps):** observed drawer opens with Auto keyboard on (New chip second after All
+apps; keyboard up hides rail + keyboard button); tapping New selects it and
+lists install-new apps; tapping All apps returns; dismissing keyboard shows
+rail (present letters C F G M P S T U W) + `Open keyboard` button; rail tap to
+C jumps to top, tap/drag to W scrolls to end-clamped bottom; `Open keyboard`
+focuses search + shows IME and hides rail/button; Category view None removes
+chips row, keeps rail + button, selection resets to All apps and returning to
+Chips selects All apps; Change category on a New app (Calendar → Games) removes
+it from New immediately and adds the Games chip while the app stays in All
+apps. Not exercised in this pass: 320dp/200% canary, 800dp landscape, API 28,
+`zh-CN` locale, Auto keyboard Off explicit, card-dismissal button appearance,
+physical-phone gesture-nav pass, refreshed screenshot assets.
+
+**Signed test build + physical phone handoff (2026-12-26):** signed release
+APK rebuilt with the release key (`CN=Done Launcher`, cert SHA-256
+`9c888749…2141`, permissions unchanged), SHA-256
+`4054ccdf56935be0ef450ffcf96b8ffdb483f264f10c3e8f7c03ff2a246bcf86`,
+versionCode 3 / versionName 1.0.1 (not tagged/released). Phone pass hygiene:
+recorded TECNO colour target `com.android.server.accessibility/Daltonizer` /
+mode 1, cleared target, confirmed daltonizer 0, raised timeout `30000` →
+`3600000`, restored both at session end (target/mode back, timeout 30000).
+**Backup note:** attempted `adb backup` before install; Done has
+`allowBackup=false`, so the archive was 47 bytes/empty (no settings exported —
+misdescribed as a backup at the time; lesson: check before claiming). Safety
+was in-place signed update over the prior release (same cert, data preserved)
+plus saved old APK `/tmp/opencode/phone-done-base.apk` (SHA-256
+`91027680dbeff702505859063d9af3b77b56dfa74d2ba059bd862cb7838085ec`) for
+rollback. Installed `adb install -r` on the TECNO KJ6 (Android 13 / API 33)
+with existing data intact; launched Done and opened the drawer: new build runs
+and shows `All apps · New · Games · Chinese` chips (custom categories
+preserved). Only the drawer/chip presence was observed on the phone; keyboard
+button, rail tap/drag, cards and gesture-nav were not exercised there.
+
+## Decision — schema v8 round: Review after, A–Z rail polish, Turn off confirm (2026-12-26)
+
+Owner-approved polish after two web grills (Claude build + Qwen/DeepSeek
+domain; reports reconciled locally below). **What we build:** (1) `Review
+after` presets 30/60/90 days (default 60) in Review apps, shown only when
+review is on with Usage access, re-evaluating stored data only; new-app
+threshold stays 30 days, grace/snooze/hidden re-check/throttle/gap guard stay
+fixed; `Turn off` keeps the threshold preference. (2) A–Z rail: slot-based
+equal spacing with touch mapping to drawn letters and skipped buckets reachable
+between them; 48dp tonal letter preview while pressing/dragging using existing
+`OrionContainer` token inside the reserved gutter; rail waits for the
+Auto-keyboard first attempt and hides while IME is visible (not gated on the
+raw setting, so default users keep the rail when the keyboard is down); new
+`Alphabet index` toggle (default on) in Settings › Apps and the drawer settings
+card; `#` description becomes `Other names`; every bucket exposed semantically
+and preview hidden from accessibility; fixed-dp rail/preview exception
+documented. (3) `Turn off` confirmation dialog (`Turn off Review apps?` /
+records and snoozes deleted, hidden apps stay hidden and won't be checked
+again). Schema v8 additive keys `review_threshold_days` (guarded read,
+whitelist `{30,60,90}` else 60) and `drawer_alphabet_index` (guarded read,
+default true); v7→v8 migration writes only `schema_version=8`; eviction keeps
+timer entries first then oldest `lastUsedAt`. **Deliberately left out:**
+custom day values (presets only), changing the 62-day usage window, changing
+the 72h gap guard, new colours/dependencies/instrumented tests, and FigCraft
+board (metrics settled in code with existing tokens). **Overruled / adjusted:**
+domain #1 + build #17 (hide rail on raw Auto keyboard setting would make it
+invisible by default and break hardware-keyboard users) → attempt-window + IME
+gating; build #3 (lazy schema stamp) → keep repo's existing eager migration
+pattern; domain #14 (scale preview letter) → fixed-dp rail/preview exception to
+avoid clipping at 200% × 1.4; domain #3 (usage copy) already updated in working
+tree; build #6 cap eviction implemented as timer-first/oldest-lastUsed; build
+#13 race already guarded by `if (!reviewEnabled) return@launch` after the IO
+sample. **Docs updated:** `docs/v2-persistence.md`, `docs/strings-v2.md`,
+`GLOSSARY.md`, `README.md`, this section. **Verification:** green gate passed
+(102 JVM tests, lint 0 errors / 10 pre-existing warnings); signed release test
+APK built (`CN=Done Launcher`, cert SHA-256 `9c888749…2141`, permissions
+unchanged, SHA-256 `9df456b6193002733dc56815982b1db54c5e950d410f5871e9a07cca14609b3f`,
+versionCode 3 / 1.0.1) and installed over the owner's phone build 2026-12-26
+23:11 (data preserved: Home FlClash/ClevCalc/WeChat, review warm-up intact;
+drawer rail shows `Other names` and equal 61px label top gaps; hygiene
+recorded `Daltonizer`/mode 1, cleared/restored and timeout 30000→3600000→30000).
+Remaining pending baseline debt: API 28/36 emulator smoke, 320dp/200% and 800dp
+canaries, Y/Z before/after cropped screenshot kept, and refreshed drawer
+screenshots; no release/tag/push.
+
 ## Open for next thread — proposal queue (2026-12-26)
 
-### 1. New-app chip in the drawer (owner idea, NOT grilled/implemented yet)
+### 1. Drawer round + schema v8 follow-up (New chip, keyboard button, A–Z rail)
 
-Owner (2026-12-26): newly installed apps go into a temporary **`New`** chip
-directly beside `All apps`; the chip disappears after ~1–2 days and the app
-then shows in `All apps`, where the user can keep it or move it to their own
-category. Nothing is designed, mocked, grilled or coded yet. Open choices to
-settle with owner/grills before FigCraft + two web grills + code:
-- While new: only in `New` (+ still searchable) with exclusion from `All apps`
-  and category chips, or also in `All apps`/its category meanwhile?
-- Timer: 48 h from `firstInstallTime` (no new state; installed time may be
-  missed if Done isn't opened) vs 48 h from first seen by Done (needs schema
-  state; never missed)?
-- Chip visibility/order: show only when ≥1 new app; `All apps · New ·
-  categories`; selection resets to `All apps` on reopen; sort newest first?
-- `Category view = None` (chips hidden): force `New` chip while new apps
-  exist, pin them, or keep hidden?
-- Does `Change category` while new take effect immediately (removing from
-  `New`) or after expiry?
-- Hidden/restored/uninstalled/updated apps, multi-user/profile, clock skew,
-  search behavior, 320dp/200% chip row, copy deck/glossary/schema impact.
+Implemented 2026-12-26; signed test build pushed to owner's phone 2026-12-26
+in place (data preserved; drawer chips observed; schema v8 build installed
+23:11 / SHA-256 `9df456b6…09b3f`, phone rail shows `Other names` and equal
+label gaps). See decision sections above. Pending release QA: keyboard pass at
+1.0/2.0 (IME show/Back/re-show, Auto keyboard on/off, action and settings
+cards), 320dp/200% canary on API 28+35 (chip row with New, rail letters,
+letter preview, keyboard button, Review after/Turn off dialogs), 800dp
+landscape, `zh-CN`/`en-US` locale check, insets API 35/36, physical-phone
+gesture-nav pass for the bottom-right controls, cropped Y/Z before/after
+screenshot, and refresh drawer store screenshots before any tag. No
+tag/release without explicit owner ask.
 
 ### 2. Notes follow-ups (owner feedback 2026-12-26)
 
@@ -1492,6 +1667,6 @@ settle with owner/grills before FigCraft + two web grills + code:
   debt.
 - Store channels (Zapstore, Orion, F-Droid, Play) remain parked; development
   only until owner reopens.
-- Working-tree changes from 2026-12-26 are committed locally only; origin/main
+- 2026-12-26 changes are committed locally only (see `git log`); origin/main
   is still behind (docs/plan/mockups + this release-candidate code not pushed)
   — push only with explicit owner permission.

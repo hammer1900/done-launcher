@@ -3,17 +3,11 @@ package io.github.hammer1900.done
 
 import io.github.hammer1900.done.data.AppReviewCodec
 import io.github.hammer1900.done.data.ReviewRecord
-import io.github.hammer1900.done.data.SettingsStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class V7DataTest {
-
-    @Test
-    fun schemaVersionIsSeven() {
-        assertEquals(7, SettingsStore.SCHEMA_VERSION)
-    }
 
     @Test
     fun codecRoundTripsRecordsAndDropsEmptyEntries() {

@@ -49,6 +49,8 @@ data class SettingsSnapshot(
     val reviewTrackingSince: Long = 0L,
     val reviewLastSampleAt: Long = 0L,
     val reviewRecords: Map<String, ReviewRecord> = emptyMap(),
+    val reviewThresholdDays: Int = AppReviewLogic.DEFAULT_THRESHOLD_DAYS,
+    val drawerAlphabetIndex: Boolean = true,
 )
 
 class SettingsStore(private val context: Context) {
@@ -95,6 +97,10 @@ class SettingsStore(private val context: Context) {
         val REVIEW_TRACKING_SINCE = longPreferencesKey("review_tracking_since")
         val REVIEW_LAST_SAMPLE_AT = longPreferencesKey("review_last_sample_at")
         val REVIEW_STATE = stringPreferencesKey("review_state")
+
+        // Schema v8 additions (review threshold preference + A–Z rail toggle).
+        val REVIEW_THRESHOLD_DAYS = intPreferencesKey("review_threshold_days")
+        val DRAWER_ALPHABET_INDEX = booleanPreferencesKey("drawer_alphabet_index")
     }
 
     suspend fun load(): SettingsSnapshot {
@@ -140,6 +146,8 @@ class SettingsStore(private val context: Context) {
             reviewTrackingSince = prefs[Keys.REVIEW_TRACKING_SINCE] ?: 0L,
             reviewLastSampleAt = prefs[Keys.REVIEW_LAST_SAMPLE_AT] ?: 0L,
             reviewRecords = AppReviewCodec.decode(prefs[Keys.REVIEW_STATE]),
+            reviewThresholdDays = readReviewThresholdDays(prefs),
+            drawerAlphabetIndex = readDrawerAlphabetIndex(prefs),
         )
     }
 
@@ -404,6 +412,13 @@ class SettingsStore(private val context: Context) {
         }
     }
 
+    suspend fun setDrawerAlphabetIndex(enabled: Boolean) {
+        context.stillDataStore.edit { prefs ->
+            prefs[Keys.SCHEMA] = SCHEMA_VERSION
+            prefs[Keys.DRAWER_ALPHABET_INDEX] = enabled
+        }
+    }
+
     suspend fun setStarPromptDone(done: Boolean) {
         context.stillDataStore.edit { prefs ->
             prefs[Keys.SCHEMA] = SCHEMA_VERSION
@@ -532,6 +547,13 @@ class SettingsStore(private val context: Context) {
         }
     }
 
+    suspend fun setReviewThresholdDays(days: Int) {
+        context.stillDataStore.edit { prefs ->
+            prefs[Keys.SCHEMA] = SCHEMA_VERSION
+            prefs[Keys.REVIEW_THRESHOLD_DAYS] = AppReviewLogic.normalizeThresholdDays(days)
+        }
+    }
+
     suspend fun applyReviewSample(
         trackingSince: Long,
         lastSampleAt: Long,
@@ -558,11 +580,28 @@ class SettingsStore(private val context: Context) {
     }
 
     companion object {
-        const val SCHEMA_VERSION = 7
+        const val SCHEMA_VERSION = 8
         private const val SEPARATOR = "\n"
 
         fun encodeList(values: List<String>): String = values.joinToString(SEPARATOR)
         fun decodeList(value: String): List<String> =
             value.split(SEPARATOR).filter { it.isNotBlank() }
+
+        /** Wrong-typed values under the same key name fall back to the default. */
+        fun readReviewThresholdDays(prefs: Preferences): Int =
+            AppReviewLogic.normalizeThresholdDays(
+                try {
+                    prefs[Keys.REVIEW_THRESHOLD_DAYS]
+                } catch (_: ClassCastException) {
+                    null
+                },
+            )
+
+        fun readDrawerAlphabetIndex(prefs: Preferences): Boolean =
+            try {
+                prefs[Keys.DRAWER_ALPHABET_INDEX] ?: true
+            } catch (_: ClassCastException) {
+                true
+            }
     }
 }

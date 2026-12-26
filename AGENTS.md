@@ -32,9 +32,12 @@ problems are found — no feature bloat. `v1.0.1` is published as the GitHub
 latest release (`io.github.hammer1900.done`); `v0.5.0-beta.1` remains as a
 superseded pre-release for reference (no in-place upgrade between packages).
 Unreleased next-update source (2026-12-26, in the working tree): schema v7
-opt-in app review, charging-bolt removal, Notes keyboard/order fixes; see
-`docs/state.md` and the 2026-12-26 sections before touching them. Next thread
-has an ungrilled New-app chip proposal queued in `docs/state.md`.
+opt-in app review, charging-bolt removal, Notes keyboard/order fixes, drawer
+round (New chip, floating keyboard button, A–Z side rail), and schema v8 round
+(`Review after` 30/60/90-day presets, equal-spaced A–Z rail with press-only
+letter preview, `Alphabet index` toggle, `Turn off Review apps?` confirmation);
+see `docs/state.md` and the 2026-12-26 sections before touching them. Release
+QA debt is queued in `docs/state.md`.
 Detail, decisions and verification debt: [`docs/state.md`](docs/state.md);
 release records: [`docs/releases/v1.0.1.md`](docs/releases/v1.0.1.md),
 [`docs/releases/v1.0.0.md`](docs/releases/v1.0.0.md) and
@@ -65,12 +68,12 @@ release records: [`docs/releases/v1.0.1.md`](docs/releases/v1.0.1.md),
 - Prereqs: JDK 21, Android SDK platform 36 + build-tools 36, and
   `local.properties` with `sdk.dir`.
 - Green gate: `./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug`
-  (current: 83 JVM tests, lint 0 errors/10 existing warnings).
+  (current: 102 JVM tests, lint 0 errors/10 existing warnings).
 - APK: `app/build/outputs/apk/debug/app-debug.apk`.
 - A signed `assembleRelease` needs the signing material below; without it the
   release variant is unsigned. Delete `app/build/outputs/apk/release/` first:
   the signed and unsigned output share `app-release.apk`.
-- Persistence: Preferences DataStore only, schema version 6 (no Room/
+- Persistence: Preferences DataStore only, schema version 8 (no Room/
   WorkManager/OkHttp/material-icons-extended). Contract and migration rules:
   `docs/v2-persistence.md`; corruption fallback empties settings. Notes use
   separate app-private `filesDir/notes.json` with atomic writes and never
@@ -135,7 +138,7 @@ release records: [`docs/releases/v1.0.1.md`](docs/releases/v1.0.1.md),
   `SET_WALLPAPER`, `REQUEST_DELETE_PACKAGES`, `PACKAGE_USAGE_STATS`, plus
   AndroidX's signature `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`;
   `allowBackup=false`.
-- Test data: seeded older-schema DataStore (schema v7; migrations in
+- Test data: seeded older-schema DataStore (schema v8; migrations in
   `docs/v2-persistence.md`), plus corrupt/empty settings and `notes.json`
   fixtures; generated demo data only for screenshots.
 
@@ -205,8 +208,10 @@ identities with the same signing key.
   long-press Launcher settings, swipe-up drawer; long-press Home app/shortcut
   cards (`HomeActionDialogs.kt`), Replace picker (`ReplacePickerScreen.kt`).
 - `ui/DrawerScreen.kt` — searchable app list with lone-match auto-launch
-  (Settings › Apps toggle), restored Chips/None category view (List
-  hidden/legacy), drawer ⋮ settings card, long-press app action card;
+  (Settings › Apps toggle), New chip, floating keyboard button, restored
+  Chips/None category view (List hidden/legacy), equal-spaced A–Z rail with
+  press-only letter preview and `Alphabet index` toggle, drawer ⋮ settings
+  card, long-press app action card;
   `DrawerDialogs.kt` floating app card / inline rename / drawer settings card;
   `FloatingCard.kt` shared card/field/checkbox primitives; `Reorder.kt`
   shared drag-grip reorder with accessibility Move up/Move down actions;
@@ -218,7 +223,8 @@ identities with the same signing key.
   `ShortcutIconPickerScreen.kt` (searchable `Choose icon` grid/list, shared
   token→drawable/label table in `ShortcutIcons.kt`),
   `HiddenAppsScreen.kt`, `ReviewAppsScreen.kt` (opt-in app review: list,
-  action card, usage-access/off/warm-up/empty states), `HomeAlignmentScreen.kt`,
+  `Review after` presets, `Turn off` confirmation, action card,
+  usage-access/off/warm-up/empty states), `HomeAlignmentScreen.kt`,
   `WallpaperScreen.kt`, `FontLicenceScreen.kt`, `NotesScreen.kt`, `SettingsCommon.kt`
   (floating Choice/Confirm), `SetupScreen.kt` — settings/notes/first-run
   surfaces.
@@ -229,8 +235,9 @@ identities with the same signing key.
   Phosphor Light shortcut icons (MIT, see `THIRD_PARTY_NOTICES.md`); no
   charging indicator (removed 2026-12-26; status bar is hidden by default).
 - `data/` — `Models.kt` (app/category/font/alignment/shortcut/gesture models),
-  `SettingsStore.kt` (schema v7), `AppReview.kt` (`ReviewRecord`,
-  `AppReviewCodec`, `AppReviewLogic` thresholds/state/pruning),
+  `SettingsStore.kt` (schema v8), `AppReview.kt` (`ReviewRecord`,
+  `AppReviewCodec`, `AppReviewLogic` threshold presets/state/pruning),
+  `NewAppLogic`, `DrawerIndexLogic` (A–Z buckets, rail slots/touch mapping),
   `StarPromptLogic`, `CategoryCodec`, `CategoryLogic`,
   `CategoryOrderCodec` (`category_app_orders`),
   `ShortcutCodec`, `GestureCodec`,

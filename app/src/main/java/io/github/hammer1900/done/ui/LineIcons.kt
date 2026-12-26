@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -224,6 +226,47 @@ fun SearchGlyph(modifier: Modifier = Modifier, iconSize: Dp = 22.dp) {
             Ink,
             Offset(c.x + r * 0.72f, c.y + r * 0.72f),
             Offset(w * 0.86f, h * 0.86f),
+            stroke.width,
+            StrokeCap.Round,
+        )
+    }
+}
+
+@Composable
+fun KeyboardGlyph(modifier: Modifier = Modifier, iconSize: Dp = 24.dp) {
+    Canvas(modifier.size(iconSize)) {
+        val w = size.width
+        val h = size.height
+        val stroke = Stroke(
+            width = size.minDimension * 0.075f,
+            cap = StrokeCap.Round,
+            join = StrokeJoin.Round,
+        )
+        val left = w * 0.08f
+        val top = h * 0.18f
+        val width = w * 0.84f
+        val height = h * 0.64f
+        drawRoundRect(
+            color = Ink,
+            topLeft = Offset(left, top),
+            size = Size(width, height),
+            cornerRadius = CornerRadius(w * 0.12f, w * 0.12f),
+            style = stroke,
+        )
+        for (i in 0..2) {
+            val x = left + width * (0.26f + i * 0.24f)
+            drawLine(
+                Ink,
+                Offset(x, top + height * 0.38f),
+                Offset(x + width * 0.06f, top + height * 0.38f),
+                stroke.width,
+                StrokeCap.Round,
+            )
+        }
+        drawLine(
+            Ink,
+            Offset(left + width * 0.32f, top + height * 0.68f),
+            Offset(left + width * 0.68f, top + height * 0.68f),
             stroke.width,
             StrokeCap.Round,
         )
