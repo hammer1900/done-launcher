@@ -20,26 +20,24 @@ empty, and the SDK adb must be pinned — read
 - Repo: <https://github.com/hammer1900/done-launcher> (renamed from
   `hammer1900/still`; old slug redirects) · Licence: **GPL-3.0-or-later** ·
   minSdk 28, compile/target SDK 36.
-- Current release: `v1.0.1` (versionCode 3), signed GitHub latest release
+- Current release: `v1.1.0` (versionCode 4), signed GitHub latest release
   under package `io.github.hammer1900.done`. `v0.5.0-beta.1` (versionCode 1,
   old package `io.github.hammer1900.still`) is kept untouched as a
   historical superseded pre-release; see `docs/state.md`.
 
 ## Status
 
-Stable `v1.0.1`: feature-complete; future releases are fixes and polish when
-problems are found — no feature bloat. `v1.0.1` is published as the GitHub
-latest release (`io.github.hammer1900.done`); `v0.5.0-beta.1` remains as a
-superseded pre-release for reference (no in-place upgrade between packages).
-Unreleased next-update source (2026-12-26, in the working tree): schema v7
-opt-in app review, charging-bolt removal, Notes keyboard/order fixes, drawer
-round (New chip, floating keyboard button, A–Z side rail), and schema v8 round
-(`Review after` 30/60/90-day presets, equal-spaced A–Z rail with press-only
-letter preview, `Alphabet index` toggle, `Turn off Review apps?` confirmation);
-see `docs/state.md` and the 2026-12-26 sections before touching them. Release
-QA debt is queued in `docs/state.md`.
+Stable `v1.1.0`: feature-complete for daily use; future releases are fixes,
+polish and small focused improvements — no feature bloat. `v1.1.0` is
+published as the GitHub latest release (`io.github.hammer1900.done`); it
+ships drawer round (New chip, floating keyboard button, A–Z rail), opt-in
+Review apps (30/60/90-day window), charging-bolt removal and Notes fixes
+(schema v8). `v0.5.0-beta.1` remains as a superseded pre-release for
+reference (no in-place upgrade between packages). Orion store submission was
+reopened 2026-12-27; other store channels remain parked.
 Detail, decisions and verification debt: [`docs/state.md`](docs/state.md);
-release records: [`docs/releases/v1.0.1.md`](docs/releases/v1.0.1.md),
+release records: [`docs/releases/v1.1.0.md`](docs/releases/v1.1.0.md),
+[`docs/releases/v1.0.1.md`](docs/releases/v1.0.1.md),
 [`docs/releases/v1.0.0.md`](docs/releases/v1.0.0.md) and
 [`docs/releases/v0.5.0-beta.1.md`](docs/releases/v0.5.0-beta.1.md).
 

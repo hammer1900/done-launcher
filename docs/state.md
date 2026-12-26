@@ -1,17 +1,35 @@
 # Done — state & decision record
 
-Last updated: 2026-12-26. Current source stage: unreleased next-update work
-implemented in the working tree on top of published v1.0.1 — **schema v7
-opt-in app review** (`Settings › Apps › Review apps`, M1–M8), **charging-bolt
-removal** (no charging indication anywhere), **Notes keyboard fix**
-(`MainActivity` `adjustResize`), **oldest-first Notes display order**, the
-**drawer round** (New chip, floating keyboard button, A–Z rail), and the
-**schema v8 round** (Review after presets, A–Z rail polish + Alphabet index
-toggle, Turn off confirmation). Green gate 2026-12-26 after schema v8: 102 JVM
-tests, lint 0 errors / 10 pre-existing warnings; debug APK built (not
-tagged/released; store channels parked). Decisions and verification are in the
-2026-12-26 sections below; remaining release-matrix/phone debt is recorded
-there too.
+Last updated: 2026-12-27. Current release: **v1.1.0** (versionCode 4) —
+schema v7 opt-in app review (`Settings › Apps › Review apps`), schema v8
+follow-up (`Review after` 30/60/90-day presets, equal-spaced A–Z rail with
+press-only letter preview, `Alphabet index` toggle, `Turn off Review apps?`
+confirmation), drawer round (New chip, floating keyboard button, A–Z rail),
+charging-bolt removal, Notes `adjustResize` + oldest-first display.
+Released 2026-12-27 as GitHub latest; see `docs/releases/v1.1.0.md`. Green
+gate on release source: 102 JVM tests, lint 0 errors / 10 pre-existing
+warnings; Tier 2 emulator QA passed on API 28 and 36 (details in release
+record). Store channels: **Orion reopened** for submission; Zapstore, F-Droid
+and Google Play remain parked. Decisions and verification are in the
+2026-12-26/27 sections below; remaining QA debt is recorded there too.
+
+## Decision — release v1.1.0 + Orion reopen + page refresh (2026-12-27)
+
+Owner asked to ship the latest source first, then adjust the GitHub page
+using the phone screenshots. Version bumped to v1.1.0 (versionCode 4); signed
+release APK verified, QA run (release record), pushed/tagged. Orion submission
+is reopened; the admin notice's stricter rules were noted — use real device
+captures, keep the repo truthful, never fabricate history/users, and do not
+claim untested coverage. Marketing/README/website use live-phone captures
+(`home-v110`, `drawer-v110`, `settings-v110`, `review-v110`), refreshed social
+preview and a 512×512 Stop Point icon at
+`fastlane/metadata/android/en-US/images/icon.png` for Orion. Old v1.0.1
+screenshots remain in `docs/marketing/` for history; design mockups under
+`docs/design/` are not used as store screenshots. Phone screenshot session:
+TECNO KJ6, generated demo not needed (owner approved real Home/drawer
+captures); colour-correction shortcut target/mode and `screen_off_timeout`
+restored. With screenshots chosen, the remaining Orion issue submission is
+the next step after owner review.
 
 ## Logged for next update — unused-app review + remove charging bolt (2026-12-22)
 
