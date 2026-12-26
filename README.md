@@ -27,12 +27,20 @@
 
 <p align="center">
   <img src="docs/marketing/home-v110.png" alt="Done Home: clock, date, battery, weather, screen time and app labels as plain words" width="24%">
-  <img src="docs/marketing/drawer-v110.png" alt="Done drawer: search, All apps, New and category chips, plain-text app list and A–Z rail" width="24%">
-  <img src="docs/marketing/settings-v110.png" alt="Done Settings: searchable groups for Layout, Appearance and Gestures" width="24%">
+  <img src="docs/marketing/new-chip-v110.png" alt="Done drawer with the New chip selected, showing newly installed apps as plain words" width="24%">
+  <img src="docs/marketing/drawer-v110.png" alt="Done drawer: search, All apps, New and category chips, plain-text app list, A–Z rail and keyboard button" width="24%">
   <img src="docs/marketing/review-v110.png" alt="Done Review apps: 30, 60 and 90 day review window choices" width="24%">
 </p>
 
 <p align="center"><sub>Home screen from a live phone. Done v1.1.0 — formerly Still.</sub></p>
+
+## New in v1.1.0
+
+- **Review apps** (Settings › Apps): opt-in list of drawer apps not opened in 30, 60 or 90 days, using on-device Usage access. Keep, hide or uninstall only when you choose; turning review off deletes its records.
+- **New chip**: apps installed in the last 48 hours get their own drawer chip, newest first — without being pulled out of a category.
+- **A–Z rail**: touch or drag a letter to jump through the full app list; pressing shows the letter. `Alphabet index` turns it off in Settings.
+- **Keyboard button & drawer switches**: the floating keyboard button reopens search; `Auto keyboard`, `Auto-launch single match` and `Alphabet index` share one Apps settings group.
+- **Notes & polish**: Notes opens above the keyboard and lists oldest first; the charging bolt is gone from Home.
 
 ---
 
