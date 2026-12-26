@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/marketing/social-preview-v101.png" alt="Done — Unlock. Do the thing. Done." width="100%">
+  <img src="docs/marketing/social-preview-v110.png" alt="Done — Unlock. Do the thing. Done." width="100%">
 </p>
 
 <h1 align="center">done▪</h1>
@@ -26,12 +26,13 @@
 </p>
 
 <p align="center">
-  <img src="docs/marketing/home-v101.png" alt="Done Home: time, date, battery, weather, screen time, Phone and Messages as words, shortcuts as line icons" width="24.5%">
-  <img src="docs/marketing/drawer.png" alt="Done drawer: search field, category pills, apps listed as plain text" width="31%">
-  <img src="docs/marketing/settings.png" alt="Done Settings: searchable groups for Layout, Appearance and Gestures" width="31%">
+  <img src="docs/marketing/home-v110.png" alt="Done Home: clock, date, battery, weather, screen time and app labels as plain words" width="24%">
+  <img src="docs/marketing/drawer-v110.png" alt="Done drawer: search, All apps, New and category chips, plain-text app list and A–Z rail" width="24%">
+  <img src="docs/marketing/settings-v110.png" alt="Done Settings: searchable groups for Layout, Appearance and Gestures" width="24%">
+  <img src="docs/marketing/review-v110.png" alt="Done Review apps: 30, 60 and 90 day review window choices" width="24%">
 </p>
 
-<p align="center"><sub>Home screen from a live phone. Done v1.0.1 — formerly Still.</sub></p>
+<p align="center"><sub>Home screen from a live phone. Done v1.1.0 — formerly Still.</sub></p>
 
 ---
 
@@ -60,7 +61,7 @@ Done is an independent, clean-room Android launcher under **GPL-3.0-or-later**. 
 - Tap the clock, date or weather to open the system clock, calendar or weather app. Long-press any app or shortcut for its action card (remove, replace, reorder).
 
 **Drawer & categories**
-- Swipe up on empty Home. Search every app by its real or renamed label; a lone match auto-launches while typing (toggleable).
+- Swipe up on empty Home. Search every app by its real or renamed label; a lone match auto-launches while typing (toggleable). New installs get a `New` chip for 48 hours; the A–Z rail jumps through the full list (press shows the letter), and a floating keyboard button reopens search.
 - Category chips in your order, or a plain flat list. Custom categories with stable IDs, a drag-reorder editor, manual app order inside each category, and inline rename/delete.
 - Long-press an app: rename inline, hide, change category, uninstall. Hidden apps are restorable from Settings › Apps › Hidden apps.
 - Optional app review (Settings › Apps): opt-in list of drawer apps not opened in a while, using existing Usage access on-device, with a 30/60/90-day `Review after` window. Nothing changes unless you choose: Not now, Hide app or Uninstall; turning review off deletes its records.
@@ -78,7 +79,7 @@ Done is an independent, clean-room Android launcher under **GPL-3.0-or-later**. 
 2. **Make Done your default home app.** Done's first-run Setup walks you through it (or: Android Settings → Apps → Default apps → Home app).
 3. **Pick your five apps.** Done suggests Phone and Messages to start. Everything else stays one swipe away.
 
-> **Upgrading from the Still beta?** `v0.5.0-beta.1` used the old package `io.github.hammer1900.still` and cannot update in place — its settings and Notes don't transfer. Copy any Notes to keep (Notes has Copy / Copy all), install Done v1.0.1, set it as default, then uninstall the old beta. Same signing key; the beta stays online as a superseded pre-release.
+> **Upgrading from the Still beta?** `v0.5.0-beta.1` used the old package `io.github.hammer1900.still` and cannot update in place — its settings and Notes don't transfer. Copy any Notes to keep (Notes has Copy / Copy all), install Done v1.1.0, set it as default, then uninstall the old beta. Same signing key; the beta stays online as a superseded pre-release.
 
 ## Privacy & permissions
 
@@ -101,7 +102,7 @@ Questions, bug reports and feedback: join the [Done Discord](https://discord.gg/
 
 ## Status
 
-Stable **v1.0.1** (package `io.github.hammer1900.done`, Android 9+). Feature-complete for daily use; future releases are fixes, polish and small focused improvements — Done will not be filled with bloat. Verification detail: [`docs/releases/v1.0.1.md`](docs/releases/v1.0.1.md).
+Stable **v1.1.0** (package `io.github.hammer1900.done`, Android 9+). Feature-complete for daily use; future releases are fixes, polish and small focused improvements — Done will not be filled with bloat. Verification detail: [`docs/releases/v1.1.0.md`](docs/releases/v1.1.0.md).
 
 <details>
 <summary><strong>For developers — build &amp; project layout</strong></summary>
