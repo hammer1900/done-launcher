@@ -28,8 +28,9 @@ screenshots remain in `docs/marketing/` for history; design mockups under
 `docs/design/` are not used as store screenshots. Phone screenshot session:
 TECNO KJ6, generated demo not needed (owner approved real Home/drawer
 captures); colour-correction shortcut target/mode and `screen_off_timeout`
-restored. With screenshots chosen, the remaining Orion issue submission is
-the next step after owner review.
+restored. Orion submission issue **#5556** opened 2026-12-27
+(`App Submission [1 App] - Done Launcher`, release tier `releaseKeyword:
+"apk"`); leave the thread alone, no bump or second submission.
 
 ## Logged for next update — unused-app review + remove charging bolt (2026-12-22)
 
