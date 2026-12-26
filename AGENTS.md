@@ -33,9 +33,9 @@ published as the GitHub latest release (`io.github.hammer1900.done`); it
 ships drawer round (New chip, floating keyboard button, A–Z rail), opt-in
 Review apps (30/60/90-day window), charging-bolt removal and Notes fixes
 (schema v8). `v0.5.0-beta.1` remains as a superseded pre-release for
-reference (no in-place upgrade between packages). Orion store submission
-issue **#5556** opened 2026-12-27 (pending approval); other store channels
-remain parked.
+reference (no in-place upgrade between packages). Orion issue #5556 was
+withdrawn and closed 2026-12-27 at owner request; no store submission is
+open. Other store channels remain parked.
 Detail, decisions and verification debt: [`docs/state.md`](docs/state.md);
 release records: [`docs/releases/v1.1.0.md`](docs/releases/v1.1.0.md),
 [`docs/releases/v1.0.1.md`](docs/releases/v1.0.1.md),
