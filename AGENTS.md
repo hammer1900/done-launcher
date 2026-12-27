@@ -34,8 +34,9 @@ ships drawer round (New chip, floating keyboard button, A–Z rail), opt-in
 Review apps (30/60/90-day window), charging-bolt removal and Notes fixes
 (schema v8). `v0.5.0-beta.1` remains as a superseded pre-release for
 reference (no in-place upgrade between packages). Orion issue #5556 was
-withdrawn and closed 2026-12-27 at owner request; no store submission is
-open. Other store channels remain parked.
+withdrawn and closed 2026-12-27 at owner request. **Zapstore:** live since
+2026-12-26 as `io.github.hammer1900.done` 1.1.0 (versionCode 4),
+indexer-managed. F-Droid and Google Play remain parked.
 Detail, decisions and verification debt: [`docs/state.md`](docs/state.md);
 release records: [`docs/releases/v1.1.0.md`](docs/releases/v1.1.0.md),
 [`docs/releases/v1.0.1.md`](docs/releases/v1.0.1.md),
@@ -178,21 +179,25 @@ identities with the same signing key.
   live in `docs/marketing/`; the Home marketing shot uses generated demo
   time/weather over the real v1.0.0 capture — originals stay in
   `docs/design/verification-release-v1.0.0/`.
-- **GitHub releases:** live, `v1.0.0` latest stable
+- **GitHub releases:** live, `v1.1.0` latest stable
   (`io.github.hammer1900.done`). `v0.5.0-beta.1` pre-release (old package
   `io.github.hammer1900.still`) is kept untouched as historical/superseded.
-- **Orion:** not submitted yet; `releaseKeyword` must be `"apk"`. A GitHub
-  release does not submit it and needs no Orion action. Process and JSON
+- **Orion:** submission issue #5556 opened and withdrawn/closed 2026-12-27 at
+  owner request; no open submission. Do not open Orion issues or launch the
+  Orion Store client without a fresh explicit owner ask. Process and JSON
   template: `../store-submission.md`; cross-app rules: `../AGENTS.md`.
-  Submission/edit only with an explicit ask.
-- **Zapstore:** parked (owner, 2026-12-26) — no onboarding or submission
-  while work is development-only; reopen only on explicit owner ask. For
-  later: next app in the onboarding queue after ChatSweep (playbook
-  `../zapstore.md`), signing keystore `~/.android/still.jks`; no fastlane
-  folder, so define the icon, screenshots, description and tags explicitly in
-  `zapstore.yaml`. Keystore files, `.env` and passwords stay private
-  (`chmod 600`, gitignored, never commit or print).
-- **F-Droid / Google Play:** not attempted (and parked with the above).
+- **Zapstore:** live since 2026-12-26 as `io.github.hammer1900.done`, 1.1.0
+  (versionCode 4), claimed under publisher
+  `npub1730u8pqhhdmyd6eu5nvmu38ukepqkvag86gcnwepce72fx3dyqaqjpm7d0`; proof
+  expires 2028-12-26; update mode "Let Zapstore publish them for you"
+  (indexer-managed). `zapstore.yaml` (explicit icon, screenshots, description
+  and tags; no fastlane folder) was committed and pushed to `main` on
+  2026-12-27 (`f9f849f`); `zsp check` reports listed and authorized. Signing
+  keystore `~/.android/still.jks`. Do not re-run the wizard; new GitHub
+  releases reach Zapstore automatically. Keystore files, `.env` and passwords
+  stay private (`chmod 600`, gitignored, never commit or print). Playbook:
+  `../zapstore.md`.
+- **F-Droid / Google Play:** not attempted (parked).
 
 ## Code map
 

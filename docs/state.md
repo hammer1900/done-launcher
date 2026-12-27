@@ -9,9 +9,11 @@ charging-bolt removal, Notes `adjustResize` + oldest-first display.
 Released 2026-12-27 as GitHub latest; see `docs/releases/v1.1.0.md`. Green
 gate on release source: 102 JVM tests, lint 0 errors / 10 pre-existing
 warnings; Tier 2 emulator QA passed on API 28 and 36 (details in release
-record). Store channels: **Orion reopened** for submission; Zapstore, F-Droid
-and Google Play remain parked. Decisions and verification are in the
-2026-12-26/27 sections below; remaining QA debt is recorded there too.
+record). Store channels: **Zapstore live** since 2026-12-26 (`f9f849f`,
+1.1.0 / versionCode 4, indexer-managed); Orion #5556 was withdrawn/closed
+2026-12-27; F-Droid and Google Play remain parked. Decisions and verification
+are in the 2026-12-26/27 sections below; remaining QA debt is recorded there
+too.
 
 ## Decision — release v1.1.0 + Orion reopen + page refresh (2026-12-27)
 
@@ -1285,7 +1287,7 @@ Reconciled grill decisions:
   Logged as Home layout follow-up debt, not part of this picker change.
   Release/tag/store record not created (not requested).
 
-## Parked — store channels (2026-12-26)
+## Parked — store channels (2026-12-26; superseded for Zapstore 2026-12-27)
 
 Owner (2026-12-26): development-side work only for now; store submissions are
 parked. Do not onboard or submit to Zapstore, Orion, F-Droid or Google Play
@@ -1293,6 +1295,16 @@ parked. Do not onboard or submit to Zapstore, Orion, F-Droid or Google Play
 explicitly reopens store work. Existing channels stay as-is (GitHub releases
 only; the website). For future reference: ChatSweep is the Zapstore tester,
 playbook in `../zapstore.md`, keystore `~/.android/still.jks`.
+
+**Update 2026-12-27:** owner reopened Zapstore and confirmed Done is live
+there: `io.github.hammer1900.done`, 1.1.0 (versionCode 4), claimed under
+publisher `npub1730u8pqhhdmyd6eu5nvmu38ukepqkvag86gcnwepce72fx3dyqaqjpm7d0`,
+proof expires 2028-12-26, update mode "Let Zapstore publish them for you"
+(indexer-managed); `zapstore.yaml` pushed to `main` (`f9f849f`), `zsp check`
+reports listed and authorized. Do not re-run the wizard; new GitHub releases
+reach Zapstore automatically. Orion submission #5556 was withdrawn and closed
+2026-12-27 at owner request (no open Orion submission). F-Droid and Google
+Play remain parked until an explicit owner ask.
 
 ## Decision — next-update plan after two web grills (2026-12-26)
 
@@ -1685,8 +1697,8 @@ tag/release without explicit owner ask.
   still has no plan.
 - Home 320dp/200% role-hint-banner 5-slot rail clipping is follow-up layout
   debt.
-- Store channels (Zapstore, Orion, F-Droid, Play) remain parked; development
-  only until owner reopens.
+- Store channels: Zapstore is live (2026-12-27); Orion #5556 was withdrawn;
+  F-Droid and Play remain parked until owner reopens.
 - 2026-12-26 changes are committed locally only (see `git log`); origin/main
   is still behind (docs/plan/mockups + this release-candidate code not pushed)
   — push only with explicit owner permission.
