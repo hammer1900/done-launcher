@@ -287,3 +287,17 @@ identities with the same signing key.
 - Push, tag, publish a release, or submit/edit a store listing without explicit
   maintainer consent; tag only after a signed release build and dated record
   are verified.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues on this repo. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Canonical labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` at the root and `docs/adr/`. See `docs/agents/domain.md`.

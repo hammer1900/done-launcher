@@ -1,0 +1,33 @@
+repository: https://github.com/hammer1900/done-launcher
+match: '\.apk$'
+
+name: Done
+summary: A quiet, text-first home screen. Unlock, do the thing, done.
+description: |
+  Done is an independent, text-first Android home screen: pure black, white type, thin line icons. Unlock, do the thing you came for, done.
+
+  **Home is only what you need**
+  The clock, date, battery, keyless weather, today's screen time and up to five apps as plain words. Up to four right-edge shortcuts use thin line icons you choose.
+
+  **The drawer works for you**
+  Swipe up to search every app by its real name or a label you choose. Custom categories, a New chip for recent installs, an A–Z rail and a floating keyboard button keep the rest of your apps a deliberate small effort away.
+
+  **Make it yours**
+  Left, centre or right Home alignment; System or Poppins font; a black wallpaper or your own; hidden apps, renamed apps and opt-in app review with a 30/60/90-day window. Local Notes behind a swipe, and double-tap to lock.
+
+  **Private by default**
+  No ads, no tracking, no accounts, no analytics. Data stays on the device — only the keyless Open-Meteo weather fetch leaves it.
+
+  Done is free and open source under GPL-3.0-or-later.
+license: GPL-3.0-or-later
+website: https://hammer1900.github.io/done-launcher/
+tags: [launcher, minimal, privacy]
+
+icon: ./fastlane/metadata/android/en-US/images/icon.png
+images:
+  - ./docs/marketing/home-v110.png
+  - ./docs/marketing/drawer-v110.png
+  - ./docs/marketing/new-chip-v110.png
+  - ./docs/marketing/review-v110.png
+  - ./docs/marketing/settings-v110.png
+metadata_sources: [fastlane, github]
