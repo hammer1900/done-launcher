@@ -197,6 +197,15 @@ identities with the same signing key.
   releases reach Zapstore automatically. Keystore files, `.env` and passwords
   stay private (`chmod 600`, gitignored, never commit or print). Playbook:
   `../zapstore.md`.
+- **Open Source Play Store:** live since 2026-12-27,
+  `https://www.opensourceplaystore.com/app/done-launcher/`; manifest
+  `data/apps/done-launcher.json` added to `ForPublicOrg/opensourceplaystore` in
+  PR #43 (auto-merged 2026-12-27), stable (no `status: "testing"`, no testing
+  badge, not in `/testing/`; latest release is stable v1.1.0, the historical
+  `v0.5.0-beta.1` release is not latest so it does not trigger the automatic
+  prerelease badge). New GitHub releases are picked up by the site's sync;
+  listing edits need a PR (maintainer review) and an explicit owner ask.
+  Playbook: `../opensourceplaystore.md`.
 - **F-Droid / Google Play:** not attempted (parked).
 
 ## Code map

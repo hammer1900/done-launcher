@@ -10,7 +10,8 @@ Released 2026-12-27 as GitHub latest; see `docs/releases/v1.1.0.md`. Green
 gate on release source: 102 JVM tests, lint 0 errors / 10 pre-existing
 warnings; Tier 2 emulator QA passed on API 28 and 36 (details in release
 record). Store channels: **Zapstore live** since 2026-12-26 (`f9f849f`,
-1.1.0 / versionCode 4, indexer-managed); Orion #5556 was withdrawn/closed
+1.1.0 / versionCode 4, indexer-managed); **Open Source Play Store live** since
+2026-12-27 (PR #43, stable, no testing badge); Orion #5556 was withdrawn/closed
 2026-12-27; F-Droid and Google Play remain parked. Decisions and verification
 are in the 2026-12-26/27 sections below; remaining QA debt is recorded there
 too.
@@ -1302,7 +1303,14 @@ publisher `npub1730u8pqhhdmyd6eu5nvmu38ukepqkvag86gcnwepce72fx3dyqaqjpm7d0`,
 proof expires 2028-12-26, update mode "Let Zapstore publish them for you"
 (indexer-managed); `zapstore.yaml` pushed to `main` (`f9f849f`), `zsp check`
 reports listed and authorized. Do not re-run the wizard; new GitHub releases
-reach Zapstore automatically. Orion submission #5556 was withdrawn and closed
+reach Zapstore automatically. Open Source Play Store is live since 2026-12-27 at
+<https://www.opensourceplaystore.com/app/done-launcher/>: manifest
+`data/apps/done-launcher.json` added to `ForPublicOrg/opensourceplaystore` in
+PR #43 (auto-merged 2026-12-27), stable with no `status: "testing"` and no
+testing badge (latest release v1.1.0 is stable; historical `v0.5.0-beta.1` is
+not latest). New GitHub releases are picked up by the site's sync; listing
+edits need a PR (maintainer review) and an explicit owner ask. Playbook:
+`../opensourceplaystore.md`. Orion submission #5556 was withdrawn and closed
 2026-12-27 at owner request (no open Orion submission). F-Droid and Google
 Play remain parked until an explicit owner ask.
 
