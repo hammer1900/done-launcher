@@ -8,22 +8,42 @@ sealed interface DrawerChipSelection {
 }
 
 /**
- * Pure New-chip rules: apps installed within 48 h and not explicitly placed in
- * a category. Derived from firstInstallTime only; no persisted state.
+ * Pure New-chip rules: apps installed within the configured window and not
+ * explicitly placed in a category. Derived from firstInstallTime only; no
+ * persisted per-app state.
  */
 object NewAppLogic {
-    const val WINDOW_MS = 48L * 60L * 60L * 1000L
+    const val HOUR_MS = 60L * 60L * 1000L
+    const val DEFAULT_WINDOW_HOURS = 48
+    const val MIN_WINDOW_HOURS = 1
+    const val MAX_WINDOW_HOURS = 168
+    val PRESET_WINDOW_HOURS = listOf(6, 12, 24, 48, 72, 168)
+    const val WINDOW_MS = DEFAULT_WINDOW_HOURS * HOUR_MS
+
+    /** Invalid, absent or out-of-range values fall back to the 48-hour default. */
+    fun normalizeWindowHours(hours: Int?): Int =
+        if (hours != null && hours in MIN_WINDOW_HOURS..MAX_WINDOW_HOURS) {
+            hours
+        } else {
+            DEFAULT_WINDOW_HOURS
+        }
 
     /**
-     * New means firstInstallTime > 0 and 0 <= now - firstInstallTime < 48 h:
-     * exactly 48 h is out, exactly now is in. Any category_overrides entry
-     * (including an explicit Other override) ends New; clock skew is not New.
+     * New means firstInstallTime > 0 and 0 <= now - firstInstallTime < window:
+     * exactly the window is out, exactly now is in. Any category_overrides
+     * entry (including an explicit Other override) ends New; clock skew is not
+     * New.
      */
-    fun isNew(firstInstallTime: Long, hasCategoryOverride: Boolean, now: Long): Boolean {
+    fun isNew(
+        firstInstallTime: Long,
+        hasCategoryOverride: Boolean,
+        now: Long,
+        windowMs: Long = WINDOW_MS,
+    ): Boolean {
         if (hasCategoryOverride) return false
         if (firstInstallTime <= 0L) return false
         val age = now - firstInstallTime
-        return age in 0L until WINDOW_MS
+        return age in 0L until windowMs
     }
 
     /**
@@ -33,9 +53,10 @@ object NewAppLogic {
     fun newApps(
         apps: List<LauncherApp>,
         now: Long,
+        windowMs: Long = WINDOW_MS,
         hasCategoryOverride: (String) -> Boolean,
     ): List<LauncherApp> = apps
-        .filter { isNew(it.firstInstallTime, hasCategoryOverride(it.component), now) }
+        .filter { isNew(it.firstInstallTime, hasCategoryOverride(it.component), now, windowMs) }
         .sortedByDescending { it.firstInstallTime }
 
     /** Effective drawer chip selection after view fallbacks. */

@@ -54,6 +54,7 @@ fun ReviewAppsScreen(controller: LauncherController) {
     var selected by remember { mutableStateOf<AppReviewLogic.ReviewItem?>(null) }
     var hideConfirm by remember { mutableStateOf<Pair<AppReviewLogic.ReviewItem, LauncherApp>?>(null) }
     var thresholdDialogOpen by rememberSaveable { mutableStateOf(false) }
+    var customThresholdOpen by rememberSaveable { mutableStateOf(false) }
     var turnOffConfirm by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(controller.reviewItems) {
@@ -160,13 +161,40 @@ fun ReviewAppsScreen(controller: LauncherController) {
                     label = pluralStringResource(R.plurals.review_threshold_days, days, days),
                     selected = controller.reviewThresholdDays == days,
                 )
-            },
+            } + ChoiceOption(
+                key = "custom",
+                label = stringResource(R.string.review_threshold_custom),
+                selected = controller.reviewThresholdDays !in AppReviewLogic.THRESHOLD_DAYS_OPTIONS,
+            ),
             onSelect = { key ->
-                key.toIntOrNull()?.let { controller.updateReviewThresholdDays(it) }
-                thresholdDialogOpen = false
+                if (key == "custom") {
+                    thresholdDialogOpen = false
+                    customThresholdOpen = true
+                } else {
+                    key.toIntOrNull()?.let { controller.updateReviewThresholdDays(it) }
+                    thresholdDialogOpen = false
+                }
             },
             onDismiss = { thresholdDialogOpen = false },
             hideStatusBar = controller.hideStatusBar,
+        )
+    }
+
+    if (customThresholdOpen) {
+        NumberInputDialog(
+            title = stringResource(R.string.review_threshold_title),
+            helper = stringResource(R.string.review_threshold_helper),
+            fieldLabel = stringResource(R.string.review_threshold_field),
+            initialValue = controller.reviewThresholdDays.toString(),
+            errorMessage = stringResource(R.string.review_threshold_custom_error),
+            min = AppReviewLogic.MIN_THRESHOLD_DAYS,
+            max = AppReviewLogic.MAX_THRESHOLD_DAYS,
+            hideStatusBar = controller.hideStatusBar,
+            onConfirm = { days ->
+                controller.updateReviewThresholdDays(days)
+                customThresholdOpen = false
+            },
+            onDismiss = { customThresholdOpen = false },
         )
     }
 

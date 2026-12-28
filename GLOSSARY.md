@@ -176,10 +176,16 @@ Paths use `Settings > ...`.
 
 **Home alignment**
 Left / Center / Right layout variant selected in Settings › Layout (default
-Left). Simple monochrome selector with a truthful live preview rendering
-Still's real regions/caps/glyphs; empty regions omitted. Preview tiles use the
-24dp `#111111` grouped surface with a subtle white tint when selected (no
-hairline outline).
+Left). Simple monochrome selector with a truthful live preview rendered from
+the same shared Home layout and live state as Home itself (clock/date/battery,
+weather, screen time, chosen Home apps, Right shortcuts, fixed Menu button),
+inside a pure-black phone-proportioned canvas using the real window aspect,
+font scale and Home insets (no status-bar icons drawn). Empty regions omit app
+rows/glyphs only; Menu is always present and no placeholder rows appear. The
+canvas is non-interactive and decorative; the whole option row is one
+accessible button announcing `Left layout` / `Center layout` / `Right layout`
+with selected state. Preview tiles are 24dp `#111111` grouped tiles with a
+subtle white tint when selected (no hairline outline).
 
 **Fonts**
 Font family choice System default / Poppins; font size presets `0.8x`–`1.4x`
@@ -258,21 +264,25 @@ cancels a pending auto-launch and scrolls to top, and is session-only (resets
 to All apps on open; if the category becomes empty/deleted or `New` becomes
 empty the drawer falls back to All apps); None hides the chips row and also
 drops the selection to All apps, so returning to Chips starts on All apps.
-**New** (drawer chip, 2026-12-26): derived subset filter, no persisted state —
-visible apps with `firstInstallTime > 0`, `0 <= now - firstInstallTime < 48 h`
-and no explicit `category_overrides` entry (including an explicit Other);
-rows newest install first then drawer label order; the app also stays in
-`All apps` and its category chip. Choosing a category removes it from New at
-once; resetting to Automatic re-enters New while inside 48 h; hidden and
-uninstalled apps are excluded; a reinstall usually loses its overrides on
-package refresh and is New again within 48 h (a surviving override excludes
-it); deleting a category clears its overrides so recent apps re-enter New
-within 48 h; installs made before this update inside the 48 h window appear
-as New; clock skew (`firstInstallTime > now` or ≤ 0) is not New; updates do
-not reset the timer. Accepted limitation: if Done is not running as launcher
-and is not opened within 48 h, the window is missed (no receiver/alarm/state).
-Distinct from **Review apps** (opt-in, Settings-only, 30/60-day thresholds)
-and never shown in Settings. Category name `New` is reserved.
+**New** (drawer chip, 2026-12-26; configurable window schema v9 2026-12-28):
+derived subset filter, no per-app persisted state — visible apps with
+`firstInstallTime > 0`, `0 <= now - firstInstallTime < configured window`
+(default 48 h, 1–168 h, Settings › Apps › `New apps window`) and no explicit
+`category_overrides` entry (including an explicit Other); rows newest install
+first then drawer label order; the app also stays in `All apps` and its
+category chip. Choosing a category removes it from New at once; resetting to
+Automatic re-enters New while inside the window; hidden and uninstalled apps
+are excluded; a reinstall usually loses its overrides on package refresh and
+is New again within the window (a surviving override excludes it); deleting a
+category clears its overrides so recent apps re-enter New within the window;
+installs made before this update inside the window appear as New; clock skew
+(`firstInstallTime > now` or ≤ 0) is not New; updates do not reset the timer.
+Changing the window applies immediately and retroactively; membership also
+re-evaluates live while the drawer stays open. Accepted limitation: if Done is
+not running as launcher and is not opened within the window, the window is
+missed (no receiver/alarm/state). Distinct from **Review apps** (opt-in,
+Settings-only, threshold 7–365 days) and never shown in Settings. Category
+name `New` is reserved.
 **A–Z rail** (fast-scroll index, 2026-12-26; schema v8 polish): right-edge
 overlay band shown only on alphabetical lists — `All apps` in Chips view and
 `Category view = None` — with empty query, the Auto-keyboard first attempt
@@ -389,9 +399,13 @@ duplicate and >24-char names show inline errors.
 **App action card** (formerly app action sheet)
 Long-press an app row in the drawer to show a centred floating tonal card
 (`#111111`, 28dp radius, no border or hairlines, dim scrim, fade+scale
-StillMotion) with, in order: `Hide app`, `Change category`, `Uninstall`, and
-muted `Cancel` below spaced, not ruled, rows are minimum 56dp high with press
-feedback and scroll when height is constrained. The app name is a heading
+StillMotion) with, in order: `Add to Home screen` (disabled muted `On Home`
+when already on Home; disabled with helper `Home is full (5 apps). Remove one
+to add this.` when Home has 5 apps; adding appends at the end, dismisses the
+card, stays in the drawer and toasts `%1$s added to Home.`), `Hide app`,
+`Change category`, `Uninstall`, and muted `Cancel` below spaced, not ruled,
+rows are minimum 56dp high with press feedback and scroll when height is
+constrained. The app name is a heading
 with a circular tonal pencil button at the far right (content description
 `Rename`, ≥48dp target) that swaps the card to inline rename; there is no
 Rename action row and no separate Rename dialog. Implemented 2026-12-21,
@@ -445,11 +459,13 @@ hidden` for another 30 days, `Show app` via Hidden apps, or `Uninstall`), and
 the row is omitted and `This app can't be uninstalled.` explains). Manual Hide
 from the drawer never enters review; an observed open elsewhere clears review
 timers/snooze without unhiding; nothing auto-unhides or restores placements.
-`Review after` (schema v8) offers 30/60/90-day presets (default 60) for the
-last-used and no-opens-seen thresholds, shown only while review is on with
-Usage access; changing it re-evaluates stored data only (no sample, no timer
-changes). New-app threshold stays 30 days, grace 7 days, snooze and hidden
-re-check 30 days. Hidden-return ignores the threshold and shows true days.
+`Review after` (schema v8; custom range schema v9 2026-12-28) offers 30/60/90-
+day quick presets plus `Custom…` (7–365 days, default 60) for the last-used
+and no-opens-seen thresholds, shown only while review is on with Usage access;
+changing it re-evaluates stored data only (no sample, no timer changes).
+New-app threshold stays 30 days, grace 7 days, snooze and hidden re-check
+30 days, 6 h sample throttle, 72 h gap guard and 62-day usage query stay
+fixed. Hidden-return ignores the threshold and shows true days.
 Opt-out `Turn off` asks for confirmation (`Turn off Review apps?`; records and
 snoozes on this device are deleted, hidden apps stay hidden and won't be
 checked again), deletes all review records/timestamps without touching hidden
@@ -465,7 +481,8 @@ out of scope. Missing or revoked Usage access shows `Usage access is off` and
 writes nothing, never a stale count; `Open usage access` keeps the existing
 manual fallback. One static Settings-search row (label `Review apps`, keywords
 `review, unused, unopened, opened, last used, cleanup, snooze, threshold,
-days`); app rows and the live count stay out of search. On-device records only
+days, custom, interval`); the `New apps window` row has its own Apps-group row
+and search keywords; app rows and the live count stay out of search. On-device records only
 (last-opened times, snooze/hidden timers); pruned in package cleanup; turn-off
 deletes them (threshold preference kept).
 

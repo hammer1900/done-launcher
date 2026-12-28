@@ -88,6 +88,9 @@ fun AppActionCardDialog(
     onHide: () -> Unit,
     onChangeCategory: () -> Unit,
     onUninstall: () -> Unit,
+    isOnHome: Boolean,
+    homeFull: Boolean,
+    onAddToHome: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var renaming by remember { mutableStateOf(false) }
@@ -146,6 +149,30 @@ fun AppActionCardDialog(
                 }
             }
             Spacer(Modifier.height(8.dp))
+            if (isOnHome) {
+                FloatingCardActionRow(
+                    label = stringResource(R.string.on_home),
+                    onClick = {},
+                    muted = true,
+                    enabled = false,
+                    contentDescription = stringResource(R.string.on_home_desc, appLabel),
+                )
+            } else {
+                FloatingCardActionRow(
+                    label = stringResource(R.string.add_to_home),
+                    onClick = { dismissThen(onAddToHome) },
+                    enabled = !homeFull,
+                )
+                if (homeFull) {
+                    Text(
+                        text = stringResource(R.string.home_full_helper),
+                        color = Muted,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+            }
             FloatingCardActionRow(
                 label = stringResource(R.string.hide_app),
                 onClick = { dismissThen(onHide) },

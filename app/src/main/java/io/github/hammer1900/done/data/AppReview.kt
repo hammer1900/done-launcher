@@ -98,6 +98,8 @@ object AppReviewLogic {
     const val GRACE_MS = 7L * DAY_MS
     const val NEW_APP_THRESHOLD_MS = 30L * DAY_MS
     const val DEFAULT_THRESHOLD_DAYS = 60
+    const val MIN_THRESHOLD_DAYS = 7
+    const val MAX_THRESHOLD_DAYS = 365
     val THRESHOLD_DAYS_OPTIONS = listOf(30, 60, 90)
     const val LAST_USED_THRESHOLD_MS = 60L * DAY_MS
     const val SNOOZE_MS = 30L * DAY_MS
@@ -107,9 +109,16 @@ object AppReviewLogic {
     const val USAGE_STATS_WINDOW_MS = 62L * DAY_MS
     const val MAX_RECORDS = AppReviewCodec.MAX_ENTRIES
 
-    /** Only the three presets are valid; absent/malformed/unknown falls back to 60. */
+    /**
+     * Accepts the quick presets and custom 7–365 day values; absent,
+     * malformed or out-of-range values fall back to 60.
+     */
     fun normalizeThresholdDays(days: Int?): Int =
-        if (days != null && days in THRESHOLD_DAYS_OPTIONS) days else DEFAULT_THRESHOLD_DAYS
+        if (days != null && days in MIN_THRESHOLD_DAYS..MAX_THRESHOLD_DAYS) {
+            days
+        } else {
+            DEFAULT_THRESHOLD_DAYS
+        }
 
     enum class MetaKind { LAST_USED, SINCE_INSTALL, NO_OPENS_SEEN }
 

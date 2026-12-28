@@ -19,25 +19,40 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.hammer1900.done.R
+import kotlinx.coroutines.delay
 
 @Composable
 fun ScreenHeader(
@@ -297,6 +312,115 @@ fun ConfirmDialog(
                 label = confirmLabel,
                 onClick = { dismissThen(onConfirm) },
             )
+        }
+    }
+}
+
+
+@Composable
+fun NumberInputDialog(
+    title: String,
+    helper: String,
+    fieldLabel: String,
+    initialValue: String,
+    errorMessage: String,
+    min: Int,
+    max: Int,
+    hideStatusBar: Boolean,
+    onConfirm: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var value by remember(initialValue) {
+        mutableStateOf(initialValue.filter { it.isDigit() }.take(4))
+    }
+    var error by remember { mutableStateOf(false) }
+    val focusRequester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+
+    LaunchedEffect(Unit) {
+        delay(220L)
+        focusRequester.requestFocus()
+        delay(80L)
+        keyboard?.show()
+    }
+
+    FloatingCardDialog(onDismiss = onDismiss, hideStatusBar = hideStatusBar, imeAware = true) { dismiss, _ ->
+        Text(
+            text = title,
+            color = Ink,
+            fontSize = 20.sp,
+            lineHeight = 26.sp,
+            fontWeight = FontWeight.Medium,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = helper,
+            color = Muted,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+        )
+        Spacer(Modifier.height(14.dp))
+        Text(
+            text = fieldLabel.uppercase(),
+            color = Muted,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.2.sp,
+        )
+        Spacer(Modifier.height(10.dp))
+        BasicTextField(
+            value = value,
+            onValueChange = { input ->
+                value = input.filter { it.isDigit() }.take(4)
+                error = false
+            },
+            singleLine = true,
+            textStyle = LocalTextStyle.current.copy(color = Ink, fontSize = 18.sp, lineHeight = 24.sp),
+            cursorBrush = SolidColor(Ink),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number,
+                imeAction = ImeAction.Done,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(focusRequester)
+                .clip(RoundedCornerShape(StillShapes.Field))
+                .background(LiftedRow)
+                .border(1.dp, FieldOutline, RoundedCornerShape(StillShapes.Field))
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+        )
+        if (error) {
+            Spacer(Modifier.height(8.dp))
+            Text(text = errorMessage, color = Ink, fontSize = 13.sp, lineHeight = 18.sp)
+        }
+        Spacer(Modifier.height(16.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Spacer(Modifier.weight(1f))
+            FloatingCardTextAction(
+                label = stringResource(R.string.cancel),
+                color = Muted,
+                onClick = {
+                    focusManager.clearFocus()
+                    keyboard?.hide()
+                    onDismiss()
+                },
+            )
+            Spacer(Modifier.width(8.dp))
+            FloatingCardPrimaryPill(label = stringResource(R.string.save), onClick = {
+                val parsed = value.trim().toIntOrNull()
+                if (parsed != null && parsed in min..max) {
+                    focusManager.clearFocus()
+                    keyboard?.hide()
+                    onConfirm(parsed)
+                } else {
+                    error = true
+                }
+            })
         }
     }
 }

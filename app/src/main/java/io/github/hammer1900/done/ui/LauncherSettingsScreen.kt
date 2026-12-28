@@ -65,10 +65,17 @@ import io.github.hammer1900.done.data.CategoryView
 import io.github.hammer1900.done.data.FontFamilyOption
 import io.github.hammer1900.done.data.FontSizeOption
 import io.github.hammer1900.done.data.HomeAlignment
+import io.github.hammer1900.done.data.NewAppLogic
 import io.github.hammer1900.done.data.SettingsSearchItem
 import io.github.hammer1900.done.data.filterSettingsItems
 
-private enum class SettingsDialog { FONT_FAMILY, FONT_SIZE, CATEGORY_VIEW }
+private enum class SettingsDialog {
+    FONT_FAMILY,
+    FONT_SIZE,
+    CATEGORY_VIEW,
+    NEW_APPS_WINDOW,
+    NEW_APPS_WINDOW_CUSTOM,
+}
 
 @Composable
 fun LauncherSettingsScreen(
@@ -188,6 +195,8 @@ fun LauncherSettingsScreen(
     val homeAppsLabel = stringResource(R.string.home_apps)
     val hiddenAppsLabel = stringResource(R.string.hidden_apps)
     val reviewAppsLabel = stringResource(R.string.review_apps)
+    val newAppsWindowLabel = stringResource(R.string.new_apps_window)
+    val newAppsWindowValue = hoursDurationLabel(controller.newWindowHours)
     val categoryViewLabel = stringResource(R.string.category_view)
     val categoryViewValue = if (controller.drawerCategoryView == CategoryView.NONE) {
         stringResource(R.string.category_view_none)
@@ -302,13 +311,20 @@ fun LauncherSettingsScreen(
             keywords = listOf("hidden", "hide", "restore", "show app", "apps"),
         ),
         SettingsSearchItem(
+            id = "new_apps_window",
+            group = groupApps,
+            label = newAppsWindowLabel,
+            value = newAppsWindowValue,
+            keywords = listOf("new", "recent", "installed", "window", "chip", "hours", "days"),
+        ),
+        SettingsSearchItem(
             id = "review_apps",
             group = groupApps,
             label = reviewAppsLabel,
             value = "",
             keywords = listOf(
                 "review", "unused", "unopened", "opened", "last used", "cleanup", "snooze",
-                "threshold", "days",
+                "threshold", "days", "custom", "interval",
             ),
         ),
         SettingsSearchItem(
@@ -386,6 +402,7 @@ fun LauncherSettingsScreen(
         showGroup(
             "home_apps",
             "hidden_apps",
+            "new_apps_window",
             "review_apps",
             "category_view",
             "edit_categories",
@@ -537,6 +554,17 @@ fun LauncherSettingsScreen(
                         title = hiddenAppsLabel,
                         value = hiddenAppsSummary,
                         onClick = { controller.openHiddenApps() },
+                    )
+                }
+                if (show("new_apps_window")) {
+                    AtlasRow(
+                        title = newAppsWindowLabel,
+                        value = newAppsWindowValue,
+                        titleContentDescription = stringResource(
+                            R.string.new_apps_window_desc,
+                            newAppsWindowValue,
+                        ),
+                        onClick = { activeDialog = SettingsDialog.NEW_APPS_WINDOW },
                     )
                 }
                 if (show("review_apps")) {
@@ -753,6 +781,46 @@ fun LauncherSettingsScreen(
             hideStatusBar = controller.hideStatusBar,
             onSelect = { key ->
                 controller.updateDrawerCategoryView(CategoryView.valueOf(key))
+                activeDialog = null
+            },
+            onDismiss = { activeDialog = null },
+        )
+        SettingsDialog.NEW_APPS_WINDOW -> ChoiceDialog(
+            title = stringResource(R.string.new_apps_window),
+            helper = stringResource(R.string.new_apps_window_helper),
+            options = NewAppLogic.PRESET_WINDOW_HOURS.map { hours ->
+                ChoiceOption(
+                    key = hours.toString(),
+                    label = hoursDurationLabel(hours),
+                    selected = controller.newWindowHours == hours,
+                )
+            } + ChoiceOption(
+                key = "custom",
+                label = stringResource(R.string.new_apps_window_custom),
+                selected = controller.newWindowHours !in NewAppLogic.PRESET_WINDOW_HOURS,
+            ),
+            hideStatusBar = controller.hideStatusBar,
+            onSelect = { key ->
+                if (key == "custom") {
+                    activeDialog = SettingsDialog.NEW_APPS_WINDOW_CUSTOM
+                } else {
+                    key.toIntOrNull()?.let { controller.updateNewWindowHours(it) }
+                    activeDialog = null
+                }
+            },
+            onDismiss = { activeDialog = null },
+        )
+        SettingsDialog.NEW_APPS_WINDOW_CUSTOM -> NumberInputDialog(
+            title = stringResource(R.string.new_apps_window),
+            helper = stringResource(R.string.new_apps_window_helper),
+            fieldLabel = stringResource(R.string.new_apps_window_field),
+            initialValue = controller.newWindowHours.toString(),
+            errorMessage = stringResource(R.string.new_apps_window_custom_error),
+            min = NewAppLogic.MIN_WINDOW_HOURS,
+            max = NewAppLogic.MAX_WINDOW_HOURS,
+            hideStatusBar = controller.hideStatusBar,
+            onConfirm = { hours ->
+                controller.updateNewWindowHours(hours)
                 activeDialog = null
             },
             onDismiss = { activeDialog = null },
@@ -1147,3 +1215,13 @@ private fun openHomeSettingsFromSettings(context: Context) {
         // Ignore.
     }
 }
+
+
+@Composable
+private fun hoursDurationLabel(hours: Int): String =
+    if (hours >= 24 && hours % 24 == 0) {
+        val days = hours / 24
+        pluralStringResource(R.plurals.new_app_window_days, days, days)
+    } else {
+        pluralStringResource(R.plurals.new_app_window_hours, hours, hours)
+    }

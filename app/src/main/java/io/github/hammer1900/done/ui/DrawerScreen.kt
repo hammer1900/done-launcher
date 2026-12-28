@@ -53,6 +53,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -128,10 +129,33 @@ fun DrawerScreen(controller: LauncherController) {
         visibleApps.any { controller.categoryIdFor(it.component) == category.id }
     }
     val validCategoryIds = availableCategories.map { it.id }.toSet()
-    val newNow = remember(controller.drawerSession, controller.launcherApps) {
-        System.currentTimeMillis()
+    val newWindowMs = controller.newWindowHours * NewAppLogic.HOUR_MS
+    val newNow by produceState(
+        initialValue = controller.nowMillis,
+        controller.drawerSession,
+        visibleApps,
+        newWindowMs,
+    ) {
+        while (true) {
+            val now = System.currentTimeMillis()
+            value = now
+            val nextExpiry = visibleApps.mapNotNull { app ->
+                val installed = app.firstInstallTime
+                if (installed > 0L && now - installed in 0 until newWindowMs) {
+                    installed + newWindowMs
+                } else {
+                    null
+                }
+            }.minOrNull()
+            val waitMs = if (nextExpiry == null) {
+                60_000L
+            } else {
+                (nextExpiry - now).coerceIn(1_000L, 60_000L)
+            }
+            delay(waitMs)
+        }
     }
-    val newApps = NewAppLogic.newApps(visibleApps, newNow) { component ->
+    val newApps = NewAppLogic.newApps(visibleApps, newNow, newWindowMs) { component ->
         controller.hasCategoryOverride(component)
     }
     val effectiveSelection = NewAppLogic.effectiveSelection(
@@ -408,6 +432,18 @@ fun DrawerScreen(controller: LauncherController) {
                     Toast.makeText(context, R.string.uninstall_unavailable, Toast.LENGTH_SHORT).show()
                 } else if (!controller.openUninstall(app)) {
                     Toast.makeText(context, R.string.uninstall_open_failed, Toast.LENGTH_SHORT).show()
+                }
+            },
+            isOnHome = app.component in controller.selectedHomeComponents,
+            homeFull = controller.selectedHomeComponents.size >= LauncherController.MAX_HOME_APPS,
+            onAddToHome = {
+                actionApp = null
+                if (controller.addHomeApp(app)) {
+                    Toast.makeText(
+                        context,
+                        resources.getString(R.string.home_add_outcome, app.label),
+                        Toast.LENGTH_SHORT,
+                    ).show()
                 }
             },
             onDismiss = { actionApp = null },

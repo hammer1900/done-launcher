@@ -56,6 +56,30 @@ class NewAppAndIndexTest {
     }
 
     @Test
+    fun windowHoursNormalizeAndCustomBoundariesApply() {
+        assertEquals(48, NewAppLogic.normalizeWindowHours(null))
+        assertEquals(48, NewAppLogic.normalizeWindowHours(0))
+        assertEquals(48, NewAppLogic.normalizeWindowHours(-1))
+        assertEquals(48, NewAppLogic.normalizeWindowHours(169))
+        assertEquals(1, NewAppLogic.normalizeWindowHours(1))
+        assertEquals(6, NewAppLogic.normalizeWindowHours(6))
+        assertEquals(168, NewAppLogic.normalizeWindowHours(168))
+        val sixHours = 6 * hour
+        assertTrue(NewAppLogic.isNew(now - sixHours + 1, false, now, sixHours))
+        assertFalse(NewAppLogic.isNew(now - sixHours, false, now, sixHours))
+        assertFalse(NewAppLogic.isNew(now - 7 * hour, false, now, sixHours))
+        val input = listOf(
+            app("a", "Alpha", now - 5 * hour),
+            app("b", "Beta", now - 6 * hour),
+            app("c", "Gamma", now - 1 * hour),
+        )
+        assertEquals(
+            listOf("Gamma", "Alpha"),
+            NewAppLogic.newApps(input, now, sixHours) { false }.map { it.label },
+        )
+    }
+
+    @Test
     fun effectiveSelectionFallsBackForNoneNewAndDeletedCategory() {
         val ids = setOf(CategoryIds.GAMES, CategoryIds.OTHER)
         assertEquals(

@@ -267,6 +267,30 @@ class AppReviewLogicTest {
     }
 
     @Test
+    fun customThresholdAppliesToLastUsedAndNoOpensSeenButNotNewApps() {
+        val preexisting = listOf(app("A"))
+        assertTrue(eval(preexisting, now = t0 + 6 * day, thresholdDays = 7).warmingUp)
+        assertTrue(eval(preexisting, now = t0 + 7 * day - 1, thresholdDays = 7).items.isEmpty())
+        assertEquals(1, eval(preexisting, now = t0 + 7 * day, thresholdDays = 7).items.size)
+        val view45 = eval(preexisting, now = t0 + 44 * day, thresholdDays = 45)
+        assertTrue(view45.items.isEmpty())
+        assertEquals(1, eval(preexisting, now = t0 + 45 * day, thresholdDays = 45).items.size)
+        assertEquals(1, eval(preexisting, now = t0 + 365 * day, thresholdDays = 365).items.size)
+
+        val lastUsed = t0 + 10 * day
+        val records = mapOf("p.A/.Main" to ReviewRecord(lastUsedAt = lastUsed))
+        assertTrue(eval(preexisting, records = records, now = lastUsed + 44 * day, thresholdDays = 45).items.isEmpty())
+        assertEquals(1, eval(preexisting, records = records, now = lastUsed + 45 * day, thresholdDays = 45).items.size)
+
+        val installed = t0 + 2 * day
+        val newApp = listOf(app("N", install = installed))
+        val newView = eval(newApp, now = installed + 30 * day, thresholdDays = 365)
+        assertEquals(1, newView.items.size)
+        assertEquals(AppReviewLogic.MetaKind.SINCE_INSTALL, newView.items[0].kind)
+        assertTrue(eval(newApp, now = installed + 29 * day, thresholdDays = 7).items.isEmpty())
+    }
+
+    @Test
     fun hiddenReturnIgnoresThresholdAndShowsTrueDays() {
         val hiddenAt = t0 + 60 * day
         val recheckAt = hiddenAt + AppReviewLogic.SNOOZE_MS

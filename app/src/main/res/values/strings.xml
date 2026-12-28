@@ -126,7 +126,6 @@
     <string name="alignment_left_desc">Left layout</string>
     <string name="alignment_center_desc">Center layout</string>
     <string name="alignment_right_desc">Right layout</string>
-    <string name="alignment_preview_desc">Home alignment preview</string>
 
     <string name="font_family">Font family</string>
     <string name="font_system_default">System default</string>
@@ -174,6 +173,11 @@
     <string name="rename">Rename</string>
     <string name="hide_app">Hide app</string>
     <string name="change_category">Change category</string>
+    <string name="add_to_home">Add to Home screen</string>
+    <string name="on_home">On Home</string>
+    <string name="on_home_desc">%1$s is on Home</string>
+    <string name="home_full_helper">Home is full (5 apps). Remove one to add this.</string>
+    <string name="home_add_outcome">%1$s added to Home.</string>
     <string name="uninstall">Uninstall</string>
     <string name="uninstall_unavailable">This app can\'t be uninstalled.</string>
     <string name="uninstall_open_failed">Couldn\'t open the uninstall screen for this app.</string>
@@ -309,6 +313,22 @@
     <string name="delete_category_body">Apps in %1$s will move to Other or back to Automatic.</string>
     <string name="delete">Delete</string>
 
+    <!-- New apps window (schema v9, Settings > Apps) -->
+    <string name="new_apps_window">New apps window</string>
+    <string name="new_apps_window_desc">New apps window: %1$s</string>
+    <string name="new_apps_window_helper">Apps installed within this time appear in the New chip. Choosing a category removes an app from New.</string>
+    <string name="new_apps_window_field">Hours (1–168)</string>
+    <string name="new_apps_window_custom_error">Use 1 to 168 hours.</string>
+    <string name="new_apps_window_custom">Custom…</string>
+    <plurals name="new_app_window_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="new_app_window_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+
     <!-- App review (schema v7, opt-in Settings > Apps) -->
     <string name="review_apps">Review apps</string>
     <string name="review_apps_off">Off</string>
@@ -328,6 +348,9 @@
     <string name="review_threshold_title">Review after</string>
     <string name="review_threshold_helper">Apps not opened for this long appear in review. New apps you haven\'t opened still appear after 30 days.</string>
     <string name="review_threshold_desc">Review after: %1$s</string>
+    <string name="review_threshold_field">Days (7–365)</string>
+    <string name="review_threshold_custom_error">Use 7 to 365 days.</string>
+    <string name="review_threshold_custom">Custom…</string>
     <plurals name="review_threshold_days">
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>

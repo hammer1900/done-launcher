@@ -1,4 +1,4 @@
-# Done — persistence contract (schema v8, 2026-12-26)
+# Done — persistence contract (schema v9, 2026-12-28)
 
 Status: schema v2 implemented for **v0.2/v0.3** in `SettingsStore.kt`.
 **Schema v3 + Notes file store (v0.4) implemented in source 2026-12-21**
@@ -15,7 +15,9 @@ additive review-enable/tracking/sample keys + `review_state` JSON, never
 overloading `hidden_apps`) implemented in source 2026-12-26** — see schema v7
 section below. **Schema v8 (review threshold preset + A–Z rail toggle)
 implemented in source 2026-12-26** — additive preference keys only; see schema
-v8 section below.
+v8 section below. **Schema v9 (configurable New window + custom Review
+threshold) implemented in source 2026-12-28** — additive key and widened
+range; see schema v9 section below.
 Preferences DataStore `still_settings` only; no Room; `allowBackup=false`,
 `fullBackupContent=false`, empty data extraction rules. Corruption handler
 replaces the settings file with empty preferences (fresh-like); Notes must not
@@ -23,12 +25,12 @@ use this fallback.
 
 ## Migration
 
-- Schema key: `schema_version` (int), current **8** (v2/v3 history below; v4/v5/v6/v7/v8 in their sections).
-- Fresh install (no schema key, no legacy keys): write `schema_version=8`,
+- Schema key: `schema_version` (int), current **9** (v2/v3 history below; v4/v5/v6/v7/v8/v9 in their sections).
+- Fresh install (no schema key, no legacy keys): write `schema_version=9`,
   `drawer_category_view=chips`, and `star_prompt_next_at=now+2 days`; defaults
   apply (`wallpaper_flow_done=false`, categories absent = built-ins,
   `drawer_auto_keyboard` absent = `true`, `review_threshold_days` absent = 60,
-  `drawer_alphabet_index` absent = `true`).
+  `drawer_alphabet_index` absent = `true`, `new_window_hours` absent = 48).
 - Schema v5 → v6: set `schema_version=6`; if `star_prompt_next_at` is absent,
   set it to `now + 2 days` (no immediate prompt after upgrade); preserve all
   other keys.
@@ -42,6 +44,12 @@ use this fallback.
   preserve all other keys. Older builds meeting schema 8 tolerate unknown keys
   without wiping them; a later write by an older build restamps its own schema
   number (existing downgrade behavior).
+- Schema v8 → v9: set `schema_version=9`; write no new preference keys
+  (absent defaults: `new_window_hours=48`, widened `review_threshold_days`
+  still 60); preserve all other keys. Older builds meeting schema 9 tolerate
+  unknown keys without wiping them; an older build re-stamps its own schema
+  number. An older build reading a custom review threshold outside
+  `{30,60,90}` coerces it to 60; that downgrade loss is tolerated.
 - Schema v1 (or legacy v1 keys present with no schema): set
   `schema_version=2`; set `wallpaper_flow_done=true` so existing installs do
   not get the new first-run wallpaper prompt; preserve home apps, setup seen,
@@ -55,7 +63,7 @@ use this fallback.
 
 | Key | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `schema_version` | Int | 8 | Written on every setter; migration as above + schema v3/v4/v5/v6/v7/v8 sections |
+| `schema_version` | Int | 9 | Written on every setter; migration as above + schema v3/v4/v5/v6/v7/v8/v9 sections |
 | `home_apps` | String | seeded | Unchanged v1 newline-separated component list; max 5 |
 | `setup_seen` | Boolean | false | Set true when Setup closes |
 | `weather_temp_c` | Int | none | Weather cache only, unchanged v1 |
@@ -83,8 +91,9 @@ use this fallback.
 | `review_tracking_since` | Long | 0/absent | Schema v7 effective tracking baseline; `max(review_enabled_at, review_tracking_since)` is the earliest claim; reset on first sample, >72 h sample gap, clock rollback, or access re-grant |
 | `review_last_sample_at` | Long | 0/absent | Schema v7 last successful sample (6 h throttle; 72 h gap guard); removed on opt-out |
 | `review_state` | String | absent = empty | Schema v7 JSON object `{"component":{"lastUsedAt":ms,"snoozeUntil":ms,"hiddenAt":ms}}`; all fields optional, entry-local decode, cap 1,000 components (eviction keeps timer entries first, then oldest `lastUsedAt`), pruned on package cleanup; never overloads `hidden_apps` |
-| `review_threshold_days` | Int | 60 | Schema v8 review window preset: only `30`, `60`, `90`; absent/wrong-typed/other → 60; kept across `Turn off`; read through guarded helper |
+| `review_threshold_days` | Int | 60 | Schema v8 key, widened in v9 to custom 7–365 days (30/60/90 quick presets); absent/wrong-typed/out-of-range → 60; kept across `Turn off`; read through guarded helper |
 | `drawer_alphabet_index` | Boolean | true | Schema v8 A–Z rail toggle; absent/wrong-typed → true; mirrored in Settings › Apps and the drawer settings card |
+| `new_window_hours` | Int | 48 | Schema v9 New chip window in hours (1–168, default 48; presets 6/12/24/48/72/168); absent/wrong-typed/out-of-range → 48; read through guarded helper |
 
 ### v0.3 cleanup rules
 
@@ -400,3 +409,30 @@ storage/media (`PickVisualMedia`/SAF), no `QUERY_ALL_PACKAGES`, no device-admin.
   defaults, wrong-typed guarded reads, eviction policy) plus updated
   `AppReviewLogicTest` / `NewAppAndIndexTest`; device smoke/phone pass remain
   pending baseline debt per `~/apps` policy.
+
+
+## Schema v9 (configurable New window + custom Review threshold — implemented in source 2026-12-28)
+
+- Additive key `new_window_hours` (Int, default 48, valid 1–168) and widened
+  `review_threshold_days` (Int, default 60, valid 7–365; presets 30/60/90 stay
+  quick choices). No changes to `review_state`, `home_apps` or `hidden_apps`.
+- **Migration:** v8 → v9 writes only `schema_version=9`; fresh installs write
+  `schema_version=9`; all existing keys preserved. Wrong-typed or out-of-range
+  values under either key fall back to the default on read (normalize, no
+  eager default write). Unknown newer schema remains tolerated.
+- **New chip window:** `NewAppLogic.isNew/newApps` take the configured window;
+  membership is re-evaluated live while the drawer stays open (drawer-local
+  ticker sleeps until the next expiry boundary or 60 s). Changing the setting
+  applies immediately and retroactively; no per-app New state is stored.
+  Category overrides (including explicit Other) still exclude; firstInstallTime
+  > 0 and 0 <= age < window; updates do not reset; clock skew is not New.
+- **Review threshold:** custom value applies to `LAST_USED` and `NO_OPENS_SEEN`
+  only; fixed 7-day grace, 30-day new-app tier, 30-day snooze, 30-day hidden
+  re-check, 6 h throttle, 72 h gap guard and 62-day usage-stats window remain
+  unchanged. Changing it re-evaluates stored data only; `Turn off` preserves
+  the preference. Cold-start observations older than 62 days still fall back
+  to `NO_OPENS_SEEN` from the effective start (documented limitation for large
+  custom values).
+- **Tests:** JVM `V9DataTest` (schema 9, defaults, guarded reads for valid/
+  invalid/wrong-typed values), updated `V8DataTest`/`AppReviewLogicTest`/
+  `NewAppAndIndexTest`; device/emulator smoke remains pending baseline debt.

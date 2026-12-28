@@ -30,6 +30,7 @@ import io.github.hammer1900.done.data.GestureTarget
 import io.github.hammer1900.done.data.HidePlacement
 import io.github.hammer1900.done.data.HomeAlignment
 import io.github.hammer1900.done.data.LauncherApp
+import io.github.hammer1900.done.data.NewAppLogic
 import io.github.hammer1900.done.data.NoteItem
 import io.github.hammer1900.done.data.NotesLoadResult
 import io.github.hammer1900.done.data.NotesStore
@@ -184,7 +185,9 @@ class LauncherController(
     var notesLoadError by mutableStateOf(false)
         private set
     var reviewEnabled by mutableStateOf(false)
-    var reviewThresholdDays by mutableStateOf(AppReviewLogic.DEFAULT_THRESHOLD_DAYS)
+    var reviewThresholdDays by mutableIntStateOf(AppReviewLogic.DEFAULT_THRESHOLD_DAYS)
+        private set
+    var newWindowHours by mutableIntStateOf(NewAppLogic.DEFAULT_WINDOW_HOURS)
         private set
     var reviewView by mutableStateOf(AppReviewLogic.ReviewView(warmingUp = false, items = emptyList()))
         private set
@@ -271,6 +274,7 @@ class LauncherController(
         reviewLastSampleAt = snapshot.reviewLastSampleAt
         reviewRecords = snapshot.reviewRecords
         reviewThresholdDays = snapshot.reviewThresholdDays
+        newWindowHours = snapshot.newWindowHours
         reviewAccessLost = false
         reviewSampling = false
 
@@ -820,6 +824,21 @@ class LauncherController(
         reviewThresholdDays = normalized
         refreshReviewDerived()
         scope.launch { settingsStore.setReviewThresholdDays(normalized) }
+    }
+
+    fun updateNewWindowHours(hours: Int) {
+        val normalized = NewAppLogic.normalizeWindowHours(hours)
+        if (normalized == newWindowHours) return
+        newWindowHours = normalized
+        scope.launch { settingsStore.setNewWindowHours(normalized) }
+    }
+
+    fun addHomeApp(app: LauncherApp): Boolean {
+        if (selectedHomeComponents.size >= MAX_HOME_APPS) return false
+        if (app.component in selectedHomeComponents) return false
+        if (launcherApps.none { it.component == app.component }) return false
+        persistHomeApps(selectedHomeComponents + app.component)
+        return true
     }
 
     private fun defaultCategoriesFromResources(): List<AppCategoryDef> = listOf(

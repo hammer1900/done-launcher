@@ -29,17 +29,18 @@ fun AppListRow(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     textAlign: TextAlign = TextAlign.Start,
+    enabled: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val clickModifier = if (onLongClick != null) {
-        Modifier.combinedClickable(
+    val clickModifier = when {
+        !enabled -> Modifier
+        onLongClick != null -> Modifier.combinedClickable(
             interactionSource = interaction,
             indication = LocalIndication.current,
             onClick = onClick,
             onLongClick = onLongClick,
         )
-    } else {
-        Modifier.clickable(
+        else -> Modifier.clickable(
             interactionSource = interaction,
             indication = LocalIndication.current,
             onClick = onClick,

@@ -86,7 +86,8 @@ values (all lowercase, matched as normalized substrings).
 | Double-tap lock | `lock, double tap, screen off, accessibility` |
 | Home apps | `home, apps, labels, choose, selected` |
 | Hidden apps | `hidden, hide, restore, show app, apps` |
-| Review apps | `review, unused, unopened, opened, last used, cleanup, snooze, threshold, days` (row value is static/blank in search; live count and app rows excluded) |
+| New apps window | `new, recent, installed, window, chip, hours, days` |
+| Review apps | `review, unused, unopened, opened, last used, cleanup, snooze, threshold, days, custom, interval` (row value is static/blank in search; live count and app rows excluded) |
 | Default launcher | `launcher, home, default` |
 | Usage access | `usage, screen time, permission, access` |
 | Weather location | `weather, location, forecast, permission` |
@@ -133,9 +134,8 @@ Layout (design decision: not inlined). Screen title and row label are both
 | Row | `Right shortcuts` — value `%1$d selected` or `None selected`; opens Right shortcuts screen |
 | Selector screen title | `Home alignment` |
 | Selector option labels | `Left`, `Center`, `Right` |
-| Selector option content descriptions | `Left layout`, `Center layout`, `Right layout` |
-| Preview content description | `Home alignment preview` |
-| Preview rule | Renders Done's actual regions, caps (max 5 Home apps, max 4 shortcuts + Menu button) and available glyphs; omit empty regions; no placeholder App rows |
+| Selector option content descriptions | `Left layout`, `Center layout`, `Right layout` (one accessible node per option with selected state; preview canvas is decorative) |
+| Preview rule | Shared live Home layout scaled into a pure-black phone-proportioned canvas inside the 24dp `#111111` tile using real window aspect, font scale and insets (no status-bar icons, RoleHint, lock hint or star prompt). Renders actual regions/caps/glyphs (max 5 Home apps, max 4 shortcuts + fixed Menu button); omit empty app rows/glyphs only, never Menu or placeholder App rows; non-interactive |
 
 ### Appearance
 
@@ -219,6 +219,9 @@ with app review on, when apps were last opened.`
 
 Uses the Layout table above. Selecting `Left`, `Center`, or `Right` applies
 immediately and persists; Back returns to Settings. No separate apply button.
+The preview is a live scaled rendering of the shared Home layout (same
+formatters/live state as Home), not a bitmap screenshot; it never exposes
+individual app/shortcut controls to accessibility.
 
 ## Wallpaper
 
@@ -269,7 +272,7 @@ letter preview. No permissions or network.
 
 | Context | Copy |
 | --- | --- |
-| New chip label | `New` (system chip; semantics same label, selected/tab state) |
+| New chip label | `New` (system chip; semantics same label, selected/tab state; window configurable 1–168 hours in Settings › Apps) |
 | Keyboard button content description | `Open keyboard` (floating 48dp thin-line keyboard glyph, no visible label; shown while drawer open, IME down, no card open; tap focuses search + opens IME, opens only) |
 | A–Z rail letter content description | `Jump to %1$s` (e.g. `Jump to W`; shown on alphabetical `All apps` / `None` while search is empty and IME is down) |
 | A–Z rail `#` content description | `Other names` (`#` sorts first on the rail; covers digits, symbols and non-Latin names) |
@@ -284,9 +287,10 @@ inline rename (below). No drag handle.
 | Context | Copy |
 | --- | --- |
 | Card title | App's displayed name, with a circular pencil icon button at the far right whose content description is `Rename` (swaps the card to inline rename; no Rename action row, no separate dialog) |
-| Action 1 | `Hide app` |
-| Action 2 | `Change category` |
-| Action 3 | `Uninstall` |
+| Action 1 | `Add to Home screen` (disabled muted `On Home` when already on Home, description `%1$s is on Home`; disabled with helper `Home is full (5 apps). Remove one to add this.` when Home has 5 apps; adds to end of Home and toasts `%1$s added to Home.`, stays in drawer) |
+| Action 2 | `Hide app` |
+| Action 3 | `Change category` |
+| Action 4 | `Uninstall` |
 | Cancel | `Cancel` |
 | Uninstall unavailable (Done/system/uninstallable) | `This app can't be uninstalled.` |
 | Uninstall screen could not open | `Couldn't open the uninstall screen for this app.` |
@@ -407,7 +411,16 @@ place; the app list pauses while editing. Back/Cancel discards.
 See Apps table above. `Show app` restores the app; no confirmation needed, and
 clears any app-review record for that component.
 
-## App review (opt-in, schema v7/v8)
+## New apps window (schema v9, Settings › Apps)
+
+| Context | Copy |
+| --- | --- |
+| Row | `New apps window` — value `%1$d hours` or `%1$d days` (pluralised; default 48 hours); content description `New apps window: %1$s` |
+| Dialog | Title `New apps window`; helper `Apps installed within this time appear in the New chip. Choosing a category removes an app from New.`; quick options `6 hours`, `12 hours`, `1 day`, `2 days`, `3 days`, `7 days`, `Custom…`; presets apply immediately and close |
+| Custom dialog | Numeric field `Hours (1–168)` with `Save`/`Cancel`; inline error `Use 1 to 168 hours.`; valid range 1–168 hours, default 48; applies immediately and re-evaluates retroactively |
+| Behavior | New membership derives live from `firstInstallTime`, current time and the configured window; category override still excludes; changing the window never changes Review data or timers |
+
+## App review (opt-in, schema v7/v8/v9)
 
 All copy lives in `strings.xml`; the screen is reached only from Settings ›
 Apps › Review apps. No new permissions/network/background work; records stay
@@ -428,8 +441,8 @@ on-device and opt-out deletes them (the chosen threshold preference is kept).
 | Hidden-return prefix | `Still hidden · %1$s` |
 | Turn off action | `Turn off` (muted text action; opens confirmation dialog) |
 | Turn off confirmation | Title `Turn off Review apps?`; body `Done's review records and snoozes on this device will be deleted. Hidden apps stay hidden and won't be checked again.`; actions `Turn off` / `Cancel`; Cancel/Back/scrim change nothing; confirm deletes review records/timestamps and never unhides |
-| Review after row | `Review after` — value `%1$d days` (pluralised; presets 30/60/90, default 60); shown only when review is on and Usage access is granted (warm-up, empty, list); content description `Review after: %1$s` |
-| Review after dialog | Title `Review after`; helper `Apps not opened for this long appear in review. New apps you haven't opened still appear after 30 days.`; options `30 days`, `60 days`, `90 days` (current marked selected); tap applies immediately and closes; Cancel/back/scrim change nothing |
+| Review after row | `Review after` — value `%1$d days` (pluralised; presets 30/60/90 plus any custom 7–365, default 60); shown only when review is on and Usage access is granted (warm-up, empty, list); content description `Review after: %1$s` |
+| Review after dialog | Title `Review after`; helper `Apps not opened for this long appear in review. New apps you haven't opened still appear after 30 days.`; options `30 days`, `60 days`, `90 days`, `Custom…` (current marked selected); presets apply immediately and close; `Custom…` opens numeric field `Days (7–365)` with `Save`/`Cancel`, inline error `Use 7 to 365 days.`; Cancel/back/scrim change nothing |
 | Warm-up heading / body | `Review is on` / `Apps will appear here once they've gone unopened long enough.` |
 | True empty heading / body | `Nothing to review` / `No apps have gone unopened long enough to review.` |
 | Usage access off heading / body | `Usage access is off` / `Review can't see when apps were last opened, so no apps are listed. Nothing has been changed.` |
@@ -437,7 +450,7 @@ on-device and opt-out deletes them (the chosen threshold preference is kept).
 | Action card — visible row | `Not now` (snoozes review 30 days), `Hide app` (existing indefinite hide, placement confirmation when needed), `Uninstall` (only if canUninstall), muted `Cancel`; no hairlines; when Uninstall is unavailable omit it and show `This app can't be uninstalled.` |
 | Action card — still-hidden row | `Keep hidden` (snooze recheck 30 days), `Show app` (existing restore, clears review state), `Uninstall` (if canUninstall), muted `Cancel` |
 | Per-app action content descriptions | `Not now: %1$s`, `Hide app: %1$s`, `Uninstall: %1$s`, `Keep hidden: %1$s`, `Show app: %1$s` |
-| Thresholds / state | 7-day grace after effective tracking start; 30 days for apps installed after start with no observed open (fixed); chosen `Review after` preset 30/60/90 days (default 60) for last-used and no-opens-seen; 30-day snooze and hidden re-check (fixed); hidden-return ignores the threshold and shows true days; worst first (days desc, label tiebreak); no "opened once" tier; never label on missing access/gap; use elsewhere clears review timers without unhiding; manual Hide never enters review; never auto-unhides; changing the preset re-evaluates stored data only |
+| Thresholds / state | 7-day grace after effective tracking start (fixed); 30 days for apps installed after start with no observed open (fixed); chosen `Review after` value 30/60/90 `Custom…` 7–365 days (default 60) for last-used and no-opens-seen; 30-day snooze and hidden re-check (fixed); hidden-return ignores the threshold and shows true days; worst first (days desc, label tiebreak); no "opened once" tier; never label on missing access/gap; use elsewhere clears review timers without unhiding; manual Hide never enters review; never auto-unhides; changing the value re-evaluates stored data only |
 
 ## Notes (built-in, opened by swipe target)
 
@@ -548,7 +561,7 @@ All copy below is original Done wording.
 | Floating cards | ChoiceDialog, ConfirmDialog, Notes options/overflow, Edit note and all action/settings cards share `FloatingCardDialog`: `#111111`, 28dp radius, no border, 72% scrim, fade+scale, `Cancel` muted, primary action white pill; status bar hidden window-side when setting hidden |
 | Fields | 16dp radius, `#1E1E1E` fill, 1dp `#FFFFFF2E` outline (inline app rename, category rename, Notes edit) |
 | Checkboxes | Shared 18dp box, 5dp radius, 1.5dp Ink stroke with `✓` (Home apps picker, Category apps, Notes selection) |
-| Alignment previews | 24dp `#111111` grouped tiles; selected uses subtle white tint, no hairline outline |
+| Alignment previews | 24dp `#111111` grouped tiles containing a pure-black phone-proportioned live Home canvas; selected uses subtle white tint, no hairline outline |
 
 ## Sign-off
 

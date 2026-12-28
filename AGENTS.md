@@ -68,12 +68,12 @@ release records: [`docs/releases/v1.1.0.md`](docs/releases/v1.1.0.md),
 - Prereqs: JDK 21, Android SDK platform 36 + build-tools 36, and
   `local.properties` with `sdk.dir`.
 - Green gate: `./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug`
-  (current: 102 JVM tests, lint 0 errors/10 existing warnings).
+  (current: 106 JVM tests, lint 0 errors/10 existing warnings).
 - APK: `app/build/outputs/apk/debug/app-debug.apk`.
 - A signed `assembleRelease` needs the signing material below; without it the
   release variant is unsigned. Delete `app/build/outputs/apk/release/` first:
   the signed and unsigned output share `app-release.apk`.
-- Persistence: Preferences DataStore only, schema version 8 (no Room/
+- Persistence: Preferences DataStore only, schema version 9 (no Room/
   WorkManager/OkHttp/material-icons-extended). Contract and migration rules:
   `docs/v2-persistence.md`; corruption fallback empties settings. Notes use
   separate app-private `filesDir/notes.json` with atomic writes and never
@@ -138,7 +138,7 @@ release records: [`docs/releases/v1.1.0.md`](docs/releases/v1.1.0.md),
   `SET_WALLPAPER`, `REQUEST_DELETE_PACKAGES`, `PACKAGE_USAGE_STATS`, plus
   AndroidX's signature `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`;
   `allowBackup=false`.
-- Test data: seeded older-schema DataStore (schema v8; migrations in
+- Test data: seeded older-schema DataStore (schema v9; migrations in
   `docs/v2-persistence.md`), plus corrupt/empty settings and `notes.json`
   fixtures; generated demo data only for screenshots.
 
@@ -248,7 +248,7 @@ identities with the same signing key.
   Phosphor Light shortcut icons (MIT, see `THIRD_PARTY_NOTICES.md`); no
   charging indicator (removed 2026-12-26; status bar is hidden by default).
 - `data/` — `Models.kt` (app/category/font/alignment/shortcut/gesture models),
-  `SettingsStore.kt` (schema v8), `AppReview.kt` (`ReviewRecord`,
+  `SettingsStore.kt` (schema v9), `AppReview.kt` (`ReviewRecord`,
   `AppReviewCodec`, `AppReviewLogic` threshold presets/state/pruning),
   `NewAppLogic`, `DrawerIndexLogic` (A–Z buckets, rail slots/touch mapping),
   `StarPromptLogic`, `CategoryCodec`, `CategoryLogic`,

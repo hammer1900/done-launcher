@@ -17,17 +17,21 @@ import org.junit.Test
 class V8DataTest {
 
     @Test
-    fun schemaVersionIsEight() {
-        assertEquals(8, SettingsStore.SCHEMA_VERSION)
+    fun schemaVersionIsCurrent() {
+        assertEquals(9, SettingsStore.SCHEMA_VERSION)
     }
 
     @Test
-    fun thresholdPresetsNormalizeAndFallbackToSixty() {
+    fun thresholdPresetsAndCustomRangeNormalizeAndFallbackToSixty() {
         assertEquals(30, AppReviewLogic.normalizeThresholdDays(30))
         assertEquals(60, AppReviewLogic.normalizeThresholdDays(60))
         assertEquals(90, AppReviewLogic.normalizeThresholdDays(90))
+        assertEquals(7, AppReviewLogic.normalizeThresholdDays(7))
+        assertEquals(45, AppReviewLogic.normalizeThresholdDays(45))
+        assertEquals(365, AppReviewLogic.normalizeThresholdDays(365))
         assertEquals(60, AppReviewLogic.normalizeThresholdDays(null))
-        assertEquals(60, AppReviewLogic.normalizeThresholdDays(45))
+        assertEquals(60, AppReviewLogic.normalizeThresholdDays(6))
+        assertEquals(60, AppReviewLogic.normalizeThresholdDays(366))
         assertEquals(60, AppReviewLogic.normalizeThresholdDays(0))
         assertEquals(60, AppReviewLogic.normalizeThresholdDays(-30))
         assertEquals(60, AppReviewLogic.normalizeThresholdDays(Int.MAX_VALUE))
@@ -42,6 +46,7 @@ class V8DataTest {
             lockHintShown = false,
         )
         assertEquals(60, snapshot.reviewThresholdDays)
+        assertEquals(48, snapshot.newWindowHours)
         assertTrue(snapshot.drawerAlphabetIndex)
     }
 
@@ -63,6 +68,11 @@ class V8DataTest {
         )
         assertEquals(90, SettingsStore.readReviewThresholdDays(valid))
         assertFalse(SettingsStore.readDrawerAlphabetIndex(valid))
+
+        val custom = mutablePreferencesOf(intPreferencesKey("review_threshold_days") to 45)
+        assertEquals(45, SettingsStore.readReviewThresholdDays(custom))
+        val outOfRange = mutablePreferencesOf(intPreferencesKey("review_threshold_days") to 6)
+        assertEquals(60, SettingsStore.readReviewThresholdDays(outOfRange))
     }
 
     @Test

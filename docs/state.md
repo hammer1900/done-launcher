@@ -1710,3 +1710,55 @@ tag/release without explicit owner ask.
 - 2026-12-26 changes are committed locally only (see `git log`); origin/main
   is still behind (docs/plan/mockups + this release-candidate code not pushed)
   — push only with explicit owner permission.
+
+## Decision — owner issues #1–#4 (2026-12-28, implemented)
+
+Owner reported four problems logged as issues #1–#4 and ran two web grills
+(Claude build + DeepSeek/Qwen domain); reports were fact-checked locally and
+reconciled. **What we build:** (1) Home alignment previews use one shared
+`HomeContent` layout with real `HomeScreen` (no duplicate mock): a live scaled
+pure-black phone-proportioned canvas inside the existing 24dp `#111111` tile,
+derived from the real window aspect, font scale and Home insets (no status-bar
+icons, RoleHint, lock hint or star prompt drawn), non-interactive/decorative,
+one accessible option node per alignment (`Left/Center/Right layout`, selected
+state). (2) Drawer app long-press card gains `Add to Home screen` as the first
+action: appends to the end of Home (max 5), disabled muted `On Home` when
+already present, disabled + `Home is full (5 apps). Remove one to add this.`
+when full, toasts `%1$s added to Home.` and stays in the drawer; controller
+`addHomeApp` persists through existing home-apps cleanup. (3) New chip window
+becomes configurable in Settings › Apps › `New apps window`: presets 6h/12h/
+1d/2d/3d/7d + `Custom…` hours 1–168, default 48h, stored as `new_window_hours`
+(schema v9), applies immediately/retroactively; drawer membership evaluates
+live (ticker sleeps to next expiry boundary or 60s) instead of one-shot
+`remember`; firstInstallTime bug to diagnose on the phone before changing
+logic (the 48h constant is present in the shipped build; likely reinstall/
+restore reset or stale build/misread). (4) Review `Review after` keeps
+30/60/90 presets and gains `Custom…` days 7–365 (default 60, same key widened,
+schema v9); custom value applies to last-used/no-opens-seen only — fixed
+7-day grace, 30-day new-app tier, 30-day snooze/hidden re-check, 62-day usage
+window, 72h gap guard and 6h throttle stay fixed. **Deliberately left out:**
+bitmap/screenshot preview, removing fixed grace/new-app/snooze tiers, a
+visible Review test button, new permissions/dependencies, drawer removal
+action, store/release actions. **Overruled / adjusted:** domain fixed-dp
+preview exception → preserve real font scale so wrapping/ellipsis are
+truthful; domain status-bar-free → apply real inset padding but draw no OS
+icons; domain New default 24h/presets only → keep 48h default and offer custom
+hours (owner asked for any user value with a cap); domain Review custom below
+7 days → min 7 days so the fixed grace cannot contradict the setting; build
+already-on-Home `Remove from Home` → muted `On Home` (avoid duplicate removal
+path); build `no toast` → `%1$s added to Home.` confirmation. **Reversals
+recorded:** 2026-12-26 “no persisted keys/Settings rows” for the New chip and
+schema v8 “presets only / no custom day values” for Review are superseded by
+owner instruction; schema v9 carries both additive changes. **Docs/strings
+updated:** strings.xml, docs/strings-v2.md, GLOSSARY.md, docs/v2-persistence.md
+(this schema v9), this section. **Verification:** green gate passed 2026-12-28
+(`./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug`: 106 JVM
+tests, 0 failures, lint 0 errors / 10 pre-existing warnings, debug APK built);
+signed release APK built and verified (`CN=Done Launcher`, SHA-256
+`1154ae99…b10df0`) and sideloaded by the owner. **Owner phone pass
+2026-12-28:** all four fixes confirmed working on the phone. Review custom
+interval could not be confirmed surfacing rows because the minimum is 7 days
+and the fixed grace (enabled 2026-12-26 → ends ~2027-01-02) has not elapsed;
+JVM injected-clock tests cover New/Review boundaries and schema v9 guards.
+Follow-up: re-check Review surfacing after 2027-01-02 with `Review after` = 7
+days. Issues #1–#4 closed as completed. Not tagged/released/pushed.

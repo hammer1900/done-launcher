@@ -51,6 +51,7 @@ data class SettingsSnapshot(
     val reviewRecords: Map<String, ReviewRecord> = emptyMap(),
     val reviewThresholdDays: Int = AppReviewLogic.DEFAULT_THRESHOLD_DAYS,
     val drawerAlphabetIndex: Boolean = true,
+    val newWindowHours: Int = NewAppLogic.DEFAULT_WINDOW_HOURS,
 )
 
 class SettingsStore(private val context: Context) {
@@ -101,6 +102,9 @@ class SettingsStore(private val context: Context) {
         // Schema v8 additions (review threshold preference + A–Z rail toggle).
         val REVIEW_THRESHOLD_DAYS = intPreferencesKey("review_threshold_days")
         val DRAWER_ALPHABET_INDEX = booleanPreferencesKey("drawer_alphabet_index")
+
+        // Schema v9 addition (New chip window in hours; additive).
+        val NEW_WINDOW_HOURS = intPreferencesKey("new_window_hours")
     }
 
     suspend fun load(): SettingsSnapshot {
@@ -148,6 +152,7 @@ class SettingsStore(private val context: Context) {
             reviewRecords = AppReviewCodec.decode(prefs[Keys.REVIEW_STATE]),
             reviewThresholdDays = readReviewThresholdDays(prefs),
             drawerAlphabetIndex = readDrawerAlphabetIndex(prefs),
+            newWindowHours = readNewWindowHours(prefs),
         )
     }
 
@@ -554,6 +559,13 @@ class SettingsStore(private val context: Context) {
         }
     }
 
+    suspend fun setNewWindowHours(hours: Int) {
+        context.stillDataStore.edit { prefs ->
+            prefs[Keys.SCHEMA] = SCHEMA_VERSION
+            prefs[Keys.NEW_WINDOW_HOURS] = NewAppLogic.normalizeWindowHours(hours)
+        }
+    }
+
     suspend fun applyReviewSample(
         trackingSince: Long,
         lastSampleAt: Long,
@@ -580,7 +592,7 @@ class SettingsStore(private val context: Context) {
     }
 
     companion object {
-        const val SCHEMA_VERSION = 8
+        const val SCHEMA_VERSION = 9
         private const val SEPARATOR = "\n"
 
         fun encodeList(values: List<String>): String = values.joinToString(SEPARATOR)
@@ -603,5 +615,14 @@ class SettingsStore(private val context: Context) {
             } catch (_: ClassCastException) {
                 true
             }
+
+        fun readNewWindowHours(prefs: Preferences): Int =
+            NewAppLogic.normalizeWindowHours(
+                try {
+                    prefs[Keys.NEW_WINDOW_HOURS]
+                } catch (_: ClassCastException) {
+                    null
+                },
+            )
     }
 }
