@@ -1,20 +1,19 @@
 # Done — state & decision record
 
-Last updated: 2026-12-27. Current release: **v1.1.0** (versionCode 4) —
-schema v7 opt-in app review (`Settings › Apps › Review apps`), schema v8
-follow-up (`Review after` 30/60/90-day presets, equal-spaced A–Z rail with
-press-only letter preview, `Alphabet index` toggle, `Turn off Review apps?`
-confirmation), drawer round (New chip, floating keyboard button, A–Z rail),
-charging-bolt removal, Notes `adjustResize` + oldest-first display.
-Released 2026-12-27 as GitHub latest; see `docs/releases/v1.1.0.md`. Green
-gate on release source: 102 JVM tests, lint 0 errors / 10 pre-existing
-warnings; Tier 2 emulator QA passed on API 28 and 36 (details in release
-record). Store channels: **Zapstore live** since 2026-12-26 (`f9f849f`,
-1.1.0 / versionCode 4, indexer-managed); **Open Source Play Store live** since
-2026-12-27 (PR #43, stable, no testing badge); Orion #5556 was withdrawn/closed
-2026-12-27; F-Droid and Google Play remain parked. Decisions and verification
-are in the 2026-12-26/27 sections below; remaining QA debt is recorded there
-too.
+Last updated: 2026-12-28. Current release: **v1.2.0** (versionCode 5) —
+schema v9 (configurable New apps window 1–168h, custom Review after 7–365
+days over 30/60/90 presets), truthful shared-Home alignment previews and
+drawer Add to Home screen (issues #1–#4, feature commit `7640946`), over the
+v1.1.0 schema v8 drawer round and opt-in Review apps. Released 2026-12-28 as
+GitHub latest; see `docs/releases/v1.2.0.md`. Green gate on release source:
+106 JVM tests, lint 0 errors / 10 pre-existing warnings; Tier 2 with owner
+phone pass on TECNO KJ6 (Android 13) instead of emulator overlap passes (see
+release record for skipped items). Store channels: **Zapstore live**
+(indexer-managed; picks up v1.2.0 from the GitHub release); **Open Source
+Play Store live** (stable; picks up v1.2.0 from the GitHub release sync);
+Orion #5556 was withdrawn/closed 2026-12-27; F-Droid and Google Play remain
+parked. Remaining follow-up: re-check Review surfacing after the fixed grace
+ends ~2027-01-02.
 
 ## Decision — release v1.1.0 + Orion reopen + page refresh (2026-12-27)
 

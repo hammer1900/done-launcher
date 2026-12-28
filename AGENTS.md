@@ -20,25 +20,27 @@ empty, and the SDK adb must be pinned — read
 - Repo: <https://github.com/hammer1900/done-launcher> (renamed from
   `hammer1900/still`; old slug redirects) · Licence: **GPL-3.0-or-later** ·
   minSdk 28, compile/target SDK 36.
-- Current release: `v1.1.0` (versionCode 4), signed GitHub latest release
+- Current release: `v1.2.0` (versionCode 5), signed GitHub latest release
   under package `io.github.hammer1900.done`. `v0.5.0-beta.1` (versionCode 1,
   old package `io.github.hammer1900.still`) is kept untouched as a
   historical superseded pre-release; see `docs/state.md`.
 
 ## Status
 
-Stable `v1.1.0`: feature-complete for daily use; future releases are fixes,
-polish and small focused improvements — no feature bloat. `v1.1.0` is
+Stable `v1.2.0`: feature-complete for daily use; future releases are fixes,
+polish and small focused improvements — no feature bloat. `v1.2.0` is
 published as the GitHub latest release (`io.github.hammer1900.done`); it
-ships drawer round (New chip, floating keyboard button, A–Z rail), opt-in
-Review apps (30/60/90-day window), charging-bolt removal and Notes fixes
-(schema v8). `v0.5.0-beta.1` remains as a superseded pre-release for
+ships truthful shared-Home alignment previews, drawer Add to Home screen,
+configurable New apps window (1–168h) and custom Review after interval
+(7–365 days) on schema v9, over the v1.1.0 drawer round and Review apps.
+`v0.5.0-beta.1` remains as a superseded pre-release for
 reference (no in-place upgrade between packages). Orion issue #5556 was
 withdrawn and closed 2026-12-27 at owner request. **Zapstore:** live since
-2026-12-26 as `io.github.hammer1900.done` 1.1.0 (versionCode 4),
-indexer-managed. F-Droid and Google Play remain parked.
+2026-12-26 as `io.github.hammer1900.done`, indexer-managed (picks up
+v1.2.0 / versionCode 5 from the GitHub release). F-Droid and Google Play remain parked.
 Detail, decisions and verification debt: [`docs/state.md`](docs/state.md);
-release records: [`docs/releases/v1.1.0.md`](docs/releases/v1.1.0.md),
+release records: [`docs/releases/v1.2.0.md`](docs/releases/v1.2.0.md),
+[`docs/releases/v1.1.0.md`](docs/releases/v1.1.0.md),
 [`docs/releases/v1.0.1.md`](docs/releases/v1.0.1.md),
 [`docs/releases/v1.0.0.md`](docs/releases/v1.0.0.md) and
 [`docs/releases/v0.5.0-beta.1.md`](docs/releases/v0.5.0-beta.1.md).
@@ -186,8 +188,8 @@ identities with the same signing key.
   owner request; no open submission. Do not open Orion issues or launch the
   Orion Store client without a fresh explicit owner ask. Process and JSON
   template: `../store-submission.md`; cross-app rules: `../AGENTS.md`.
-- **Zapstore:** live since 2026-12-26 as `io.github.hammer1900.done`, 1.1.0
-  (versionCode 4), claimed under publisher
+- **Zapstore:** live since 2026-12-26 as `io.github.hammer1900.done`, 1.2.0
+  (versionCode 5), claimed under publisher
   `npub1730u8pqhhdmyd6eu5nvmu38ukepqkvag86gcnwepce72fx3dyqaqjpm7d0`; proof
   expires 2028-12-26; update mode "Let Zapstore publish them for you"
   (indexer-managed). `zapstore.yaml` (explicit icon, screenshots, description
