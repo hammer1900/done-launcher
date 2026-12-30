@@ -22,7 +22,13 @@ release (proposed v1.2.1 / versionCode 6), including Claude's 3-day
 signed-candidate soak on the owner phone before publishing as latest.
 Owner shortened the soak to 1 day (candidate + reboot + overnight use)
 later on 2026-12-30, accepting that the emulator Tier 3 pass carries
-the rare-path weight.
+the rare-path weight. Same day, owner asked for the FAQ accordion
+screen (below) on the phone too, so the candidate was rebuilt from
+`main` including FAQ: new candidate APK 3.5 MB, SHA-256
+`1a4f4a819ccdaa129856e9a36a7aec9a226c95db725650a7e0553dee651fd71f`
+(supersedes `292fe380…`), installed over the previous candidate with
+data intact, smoke-launch clean. The 1-day soak runs on this file;
+it is the file that publishes.
 No second grill round: both grillers approved with changes and the
 reconciliation below is the settled plan; a new grill runs only if
 implementation changes scope.
