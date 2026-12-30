@@ -52,8 +52,10 @@ release records: [`docs/releases/v1.2.0.md`](docs/releases/v1.2.0.md),
   Qwen (domain/UX/scope). Web models can read the public GitHub repo
   (<https://github.com/hammer1900/done-launcher>), so prompts give repo links
   to source/docs alongside the same self-contained context block and a
-  per-agent job card; the user couriers prompts and pastes answers back. Run
-  only when the user explicitly asks.
+  per-agent job card; the user couriers prompts and pastes answers back.
+  Every grill prompt must end with: "Answer in English only — no Chinese
+  characters anywhere in the reply; DeepSeek and Qwen default to Chinese
+  unprompted." Run only when the user explicitly asks.
 - The local skill's moves live in the prompt template, not in agents: ask the
   whole frontier in one round, recommendations in ❓/➡️ form worded so "yes"
   accepts, facts verified locally against the repo (never taken from the web
