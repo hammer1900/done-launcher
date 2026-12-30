@@ -8,8 +8,8 @@ GitHub latest; see `docs/releases/v1.2.1.md`. Tier 3 (minification):
 green gate passed, owner phone soak on TECNO KJ6 (Android 13) clean,
 emulator smoke on the signed APK at API 28 + 36 (see release record for
 skipped items). Store channels: **Zapstore live**
-(indexer-managed; picks up v1.2.0 from the GitHub release); **Open Source
-Play Store live** (stable; picks up v1.2.0 from the GitHub release sync);
+(indexer-managed; picks up v1.2.1 from the GitHub release); **Open Source
+Play Store live** (stable; picks up v1.2.1 from the GitHub release sync);
 Orion #5556 was withdrawn/closed 2026-12-27; F-Droid and Google Play remain
 parked. Remaining follow-up: re-check Review surfacing after the fixed grace
 ends ~2027-01-02.

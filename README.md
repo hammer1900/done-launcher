@@ -34,6 +34,11 @@
 
 <p align="center"><sub>Home screen from a live phone. Done v1.1.0 — formerly Still.</sub></p>
 
+## New in v1.2.1
+
+- **Smaller install**: code minification drops the download from about 25.6 MB to 3.6 MB. Nothing changes on screen.
+- **FAQ**: short answers in Settings › Privacy & credits › FAQ — the New chip, Review apps, notes, double-tap lock, hiding apps, and why location/usage access exist.
+
 ## New in v1.1.0
 
 - **Review apps** (Settings › Apps): opt-in list of drawer apps not opened in 30, 60 or 90 days, using on-device Usage access. Keep, hide or uninstall only when you choose; turning review off deletes its records.
@@ -87,7 +92,7 @@ Done is an independent, clean-room Android launcher under **GPL-3.0-or-later**. 
 2. **Make Done your default home app.** Done's first-run Setup walks you through it (or: Android Settings → Apps → Default apps → Home app).
 3. **Pick your five apps.** Done suggests Phone and Messages to start. Everything else stays one swipe away.
 
-> **Upgrading from the Still beta?** `v0.5.0-beta.1` used the old package `io.github.hammer1900.still` and cannot update in place — its settings and Notes don't transfer. Copy any Notes to keep (Notes has Copy / Copy all), install Done v1.1.0, set it as default, then uninstall the old beta. Same signing key; the beta stays online as a superseded pre-release.
+> **Upgrading from the Still beta?** `v0.5.0-beta.1` used the old package `io.github.hammer1900.still` and cannot update in place — its settings and Notes don't transfer. Copy any Notes to keep (Notes has Copy / Copy all), install Done v1.2.1, set it as default, then uninstall the old beta. Same signing key; the beta stays online as a superseded pre-release.
 
 ## Privacy & permissions
 
@@ -110,7 +115,7 @@ Questions, bug reports and feedback: join the [Done Discord](https://discord.gg/
 
 ## Status
 
-Stable **v1.1.0** (package `io.github.hammer1900.done`, Android 9+). Feature-complete for daily use; future releases are fixes, polish and small focused improvements — Done will not be filled with bloat. Verification detail: [`docs/releases/v1.1.0.md`](docs/releases/v1.1.0.md).
+Stable **v1.2.1** (package `io.github.hammer1900.done`, Android 9+). Feature-complete for daily use; future releases are fixes, polish and small focused improvements — Done will not be filled with bloat. Verification detail: [`docs/releases/v1.2.1.md`](docs/releases/v1.2.1.md).
 
 <details>
 <summary><strong>For developers — build &amp; project layout</strong></summary>
