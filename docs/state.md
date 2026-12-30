@@ -15,6 +15,131 @@ Orion #5556 was withdrawn/closed 2026-12-27; F-Droid and Google Play remain
 parked. Remaining follow-up: re-check Review surfacing after the fixed grace
 ends ~2027-01-02.
 
+## Decision — release minification (R8) approved with changes; owner go-ahead 2026-12-30
+
+Owner confirmed 2026-12-30: proceed to implementation now as the next
+release (proposed v1.2.1 / versionCode 6), including Claude's 3-day
+signed-candidate soak on the owner phone before publishing as latest.
+No second grill round: both grillers approved with changes and the
+reconciliation below is the settled plan; a new grill runs only if
+implementation changes scope.
+
+Owner asked why Done's APK is >20 MB when comparable text launchers are
+2–20 MB. Measured locally on the v1.2.0 release APK (25,624,457 bytes):
+`classes*.dex` is 23.4 MiB (stored uncompressed), resources ~0.2 MB,
+Poppins 157 KB — root cause `isMinifyEnabled=false` (never revisited since
+v0.1.0; see `app/proguard-rules.pro`). Owner then asked for the two-grill
+round. **Claude (build) and DeepSeek (domain) both returned APPROVE WITH
+CHANGES.** Every hit below was verified locally against the repo at
+`5ae9eba` before recording; unmeasured web claims were dropped. Owner gave the
+go-ahead the same day (see top of section).
+
+**Agreed plan (next release, proposed v1.2.1 / versionCode 6, described as
+a Tier 3 build-optimisation patch — DeepSeek Q1/Q2):**
+
+- Release only: `isMinifyEnabled=true` (R8 full mode is AGP 8.13's default;
+  no `fullMode` flag in `gradle.properties` — Claude, verified) and
+  `isShrinkResources=true` (no experimental optimised-shrinking flag).
+  Debug, dependencies, schema, permissions and features unchanged. No ABI
+  splits/AAB switch (universal APK is what GitHub/Zapstore ship; splits
+  would save only ~0.2 MB — Claude Q9/Q10).
+- No speculative keeps (Claude Q5, verified logic: `MainActivity` and
+  `ScreenLockService` are manifest-declared so aapt keeps apply; weather
+  uses platform `org.json` (`WeatherRepository.kt:8`); `MiniJson` is
+  handwritten; `RoleManager` is framework code, API 29+ guarded
+  (`SetupScreen.kt:117`); no `getIdentifier` anywhere). Confirm both class
+  names survive in `mapping.txt`/APK after the build. DataStore protobuf
+  keep verified locally: the shipped `datastore-preferences-core 1.2.0`
+  AAR already carries `-keepclassmembers class * extends
+  androidx.datastore.preferences.protobuf.GeneratedMessageLite` in its
+  `proguard.txt` — confirm it lands in `outputs/mapping/release/configuration.txt`
+  after building and add locally only if absent (Claude Q2).
+- **`-dontobfuscate`, keep shrinking/optimisation on; attach `mapping.txt`
+  to the GitHub release and keep a local copy outside `build/`; test one
+  retrace before tagging (Claude Q6).** Zapstore picking is safe:
+  `zapstore.yaml` has `match: '\.apk$'` (verified locally), so the extra
+  asset is ignored there; Open Source Play Store's handling of a non-APK
+  asset is unverified and to be checked in the listing after upload.
+  Rationale: source is public GPL, obfuscation protects nothing, and
+  there is no Play Console — crash reports arrive as pasted traces.
+- **Gate: add `assembleRelease`; all device QA runs on the one signed
+  release APK whose SHA-256 is recorded in the release record, and that
+  exact file is uploaded (Claude Q1).** Emulator Tier 3 smoke runs on the
+  signed release (as in v1.0.0), not a debug build; the owner phone pass
+  supplements it and does not substitute for it — the v1.2.0 substitution
+  (release record: "owner phone pass used instead") is explicitly not
+  repeated. `lintVitalRelease` becomes meaningful once R8 runs.
+- **Data-survival matrix before publish (Claude Q3 + DeepSeek Q6/Q7):**
+  seed non-default values through the UI or a rootable emulator image
+  (`run-as` does not work on a release build) — renamed/hidden/categorised
+  apps, category order, all four shortcut kinds with custom icons, swipes,
+  font and size, alignment, review records, notes — install over v1.2.0,
+  verify every value, change one setting, force-stop, verify again.
+  Separately, the corrupt-DataStore fixture (already pending debt,
+  `docs/v2-persistence.md:255` "release-build injection") must produce
+  the documented fallback: settings empty and re-default
+  (`SettingsStore.kt:21`, `ReplaceFileCorruptionHandler { emptyPreferences() }`),
+  `notes.json` byte-identical and kept, double-tap lock still working.
+  Healthy-data survival is the R8 regression test; corruption behaviour
+  is asserted as documented, not as "nothing lost" (see overruled below).
+- **Tier 3 flow gaps added (Claude Q4 + DeepSeek Q7):** Review apps usage
+  sampling (`UsageStatsReader.sampleLastUsed`), Setup set-as-default on
+  both sides of API 29, uninstall confirmation, Poppins + licence screen,
+  icon picker, reboot with Done as Home, `ScreenLockService` enabled and
+  actually locking on API 28 and 36 after install-over and force-stop,
+  logcat grepped for `FATAL` / `NoSuchField` / `NoSuchMethod` /
+  `ClassNotFound`.
+- **Measure, then claim only what was measured (Claude Q10 + DeepSeek
+  Q5):** record v1.2.0 vs v1.2.1 APK bytes, installed size, and cold start
+  (`am start -W`, several runs). "Verified" means the measured byte count
+  in the dated release record; no "lighter"/size wording in README,
+  release notes, Zapstore or OSPS metadata until that record exists.
+- **No staged rollout exists (Claude Q7/Q8):** publishing "latest"
+  propagates to Zapstore and OSPS automatically. The signed candidate
+  therefore runs as the owner's daily launcher (reboots, weather refresh)
+  before the release is published as latest — 3 days, owner-confirmed
+  2026-12-30. A GitHub pre-release is
+  not relied on as canary (Zapstore prerelease behaviour unverified,
+  OSPS unknown). Hotfix path written into the release record now:
+  v1.2.2 / versionCode 7, same key, minify/shrink off, same data-survival
+  QA; confirm v7 installs over v6 before publishing v6. No downgrade
+  exists and uninstall erases everything (`allowBackup=false`).
+- **Fallback kept in reserve (Claude Q9):** if R8 QA fails, compressed
+  dex via `packaging { dex { useLegacyPackaging = true } }` (dex entries
+  verified STORED today) instead — not combined with R8 in this release;
+  its cost is installed size and possibly slower install/first start.
+- **Reproducibility (Claude Q11, modified):** one compact toolchain line
+  in the ≤15-line release record (commit already recorded; add JDK/AGP/R8
+  versions, APK hash already standard, mapping hash). Does not block.
+
+**Overruled / modified, with evidence:**
+
+- DeepSeek Q4 (private `mapping.txt` is GPL-compatible, keep it private):
+  **overruled** by Claude Q6 — DeepSeek only rationalised the plan's
+  premise. The source is public GPL, so a private mapping protects
+  nothing and only hurts crash-report handling. Mapping is published
+  with the release.
+- DeepSeek Q6 clause "Home apps/shortcuts are not silently lost" under a
+  forced parse failure: **overruled** — the documented contract empties
+  settings on corruption (`docs/v2-persistence.md`, `SettingsStore.kt:21`),
+  which by design includes Home apps/shortcuts. The test asserts the
+  documented fallback plus `notes.json` intact; preventing *silent*
+  loss comes from the healthy-seed survival matrix, not from changing
+  the corruption contract in a build-only patch.
+- DeepSeek Q3 (exhaustive verification-debt section inside the release
+  record): **modified on form, kept on substance** — the cross-app
+  release-record cap is 15 lines, so debt reconciliation lands in the
+  record's Skipped/result lines plus this file, not a new exhaustive
+  section per release.
+
+**Implementation scope when owner gives go-ahead:** `app/build.gradle.kts`
+release block (`isMinifyEnabled=true`, `isShrinkResources=true`),
+`app/proguard-rules.pro` (`-dontobfuscate` + corrected comment), then
+signed build + measurements above, Tier 3 on the signed APK, dated
+release record, tag, publish. Estimated outcome (unmeasured until built):
+a minified Compose APK typically lands well under half the current dex;
+no size figure is claimed in advance.
+
 ## Decision — release v1.1.0 + Orion reopen + page refresh (2026-12-27)
 
 Owner asked to ship the latest source first, then adjust the GitHub page
