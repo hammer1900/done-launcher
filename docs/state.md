@@ -1,14 +1,13 @@
 # Done — state & decision record
 
-Last updated: 2026-12-28. Current release: **v1.2.0** (versionCode 5) —
-schema v9 (configurable New apps window 1–168h, custom Review after 7–365
-days over 30/60/90 presets), truthful shared-Home alignment previews and
-drawer Add to Home screen (issues #1–#4, feature commit `7640946`), over the
-v1.1.0 schema v8 drawer round and opt-in Review apps. Released 2026-12-28 as
-GitHub latest; see `docs/releases/v1.2.0.md`. Green gate on release source:
-106 JVM tests, lint 0 errors / 10 pre-existing warnings; Tier 2 with owner
-phone pass on TECNO KJ6 (Android 13) instead of emulator overlap passes (see
-release record for skipped items). Store channels: **Zapstore live**
+Last updated: 2026-12-30. Current release: **v1.2.1** (versionCode 6) —
+release minification (R8) + resource shrinking with `-dontobfuscate`
+(APK 25,624,457 → 3,625,931 bytes) and a FAQ accordion screen in Settings;
+no schema change, still v9, over v1.2.0. Released 2026-12-30 as
+GitHub latest; see `docs/releases/v1.2.1.md`. Tier 3 (minification):
+green gate passed, owner phone soak on TECNO KJ6 (Android 13) clean,
+emulator smoke on the signed APK at API 28 + 36 (see release record for
+skipped items). Store channels: **Zapstore live**
 (indexer-managed; picks up v1.2.0 from the GitHub release); **Open Source
 Play Store live** (stable; picks up v1.2.0 from the GitHub release sync);
 Orion #5556 was withdrawn/closed 2026-12-27; F-Droid and Google Play remain
