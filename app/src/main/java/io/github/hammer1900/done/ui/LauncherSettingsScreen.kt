@@ -231,6 +231,7 @@ fun LauncherSettingsScreen(
     val usageAccessLabel = stringResource(R.string.usage_access)
     val weatherLocationLabel = stringResource(R.string.weather_location)
     val readFontLicenceLabel = stringResource(R.string.read_font_licence)
+    val faqLabel = stringResource(R.string.faq_title)
 
     val entries = listOf(
         SettingsSearchItem(
@@ -390,6 +391,16 @@ fun LauncherSettingsScreen(
             value = "",
             keywords = listOf("font", "licence", "license", "poppins", "sil", "ofl"),
         ),
+        SettingsSearchItem(
+            id = "faq",
+            group = groupPrivacy,
+            label = faqLabel,
+            value = "",
+            keywords = listOf(
+                "faq", "questions", "help", "new chip", "review apps", "notes", "lock",
+                "hide app", "permissions", "usage access", "location",
+            ),
+        ),
     )
     val visibleIds = filterSettingsItems(entries, query).map { it.id }.toSet()
     fun show(id: String): Boolean = !searching || id in visibleIds
@@ -411,7 +422,7 @@ fun LauncherSettingsScreen(
             "drawer_auto_launch",
         ),
         showGroup("default_launcher", "usage_access", "weather_location"),
-        show("read_font_licence"),
+        showGroup("read_font_licence", "faq"),
     )
     val feedbackSubject = stringResource(R.string.feedback_subject)
     val openMail: (String) -> Unit = { subject ->
@@ -691,10 +702,18 @@ fun LauncherSettingsScreen(
                     )
                     Spacer(Modifier.height(2.dp))
                 }
-                AtlasLinkRow(
-                    label = readFontLicenceLabel,
-                    onClick = { controller.openFontLicence() },
-                )
+                if (show("faq")) {
+                    AtlasLinkRow(
+                        label = faqLabel,
+                        onClick = { controller.openFaq() },
+                    )
+                }
+                if (show("read_font_licence")) {
+                    AtlasLinkRow(
+                        label = readFontLicenceLabel,
+                        onClick = { controller.openFontLicence() },
+                    )
+                }
                 if (!searching) {
                     Spacer(Modifier.height(2.dp))
                     Text(

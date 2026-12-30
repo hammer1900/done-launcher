@@ -383,4 +383,17 @@
     <string name="review_action_uninstall_desc">Uninstall: %1$s</string>
     <string name="review_action_keep_hidden_desc">Keep hidden: %1$s</string>
     <string name="review_action_show_desc">Show app: %1$s</string>
+    <string name="faq_title">FAQ</string>
+    <string name="faq_new_chip_question">What is the New chip?</string>
+    <string name="faq_new_chip_answer">When you install an app while the drawer is closed, a New chip appears in the drawer for apps installed within your New apps window. Change the window length in Settings &gt; Apps &gt; New apps window.</string>
+    <string name="faq_review_question">What is Review apps?</string>
+    <string name="faq_review_answer">Review is an optional list in Settings &gt; Apps &gt; Review apps of apps you have not opened for a while. You choose how long counts as unused, then Keep, Hide, or Uninstall each one. It needs usage access and never flags an app on missing data.</string>
+    <string name="faq_notes_question">How do I reach my notes?</string>
+    <string name="faq_notes_answer">Notes open from a swipe on empty Home. Set Swipe left or Swipe right to Notes in Settings &gt; Gestures.</string>
+    <string name="faq_lock_question">How does double-tap to lock work?</string>
+    <string name="faq_lock_answer">Double-tapping empty Home locks the screen. It needs the Done lock service enabled in Settings &gt; Gestures, which uses Android accessibility to lock without a device-admin permission.</string>
+    <string name="faq_hide_question">What does hiding an app do?</string>
+    <string name="faq_hide_answer">A hidden app leaves Home, the drawer, and your swipes, but stays installed. Hiding does not uninstall or freeze it, so its notifications and alarms still run. Restore it anytime in Settings &gt; Apps &gt; Hidden apps.</string>
+    <string name="faq_permissions_question">Why does Done ask for location and usage access?</string>
+    <string name="faq_permissions_answer">Approximate location is only for weather: it is rounded and sent only to Open-Meteo, and nothing else leaves the device. Usage access powers screen time and Review apps, on-device only. Done has no ads, tracking, accounts, or analytics.</string>
 </resources>

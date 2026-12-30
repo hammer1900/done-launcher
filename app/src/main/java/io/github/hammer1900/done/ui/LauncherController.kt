@@ -84,6 +84,7 @@ enum class StillScreen {
     CATEGORY_APPS,
     REPLACE_PICKER,
     REVIEW_APPS,
+    FAQ,
 }
 
 sealed interface ReplaceTarget {
@@ -647,6 +648,14 @@ class LauncherController(
     }
 
     fun closeFontLicence() {
+        screen = StillScreen.LAUNCHER_SETTINGS
+    }
+
+    fun openFaq() {
+        screen = StillScreen.FAQ
+    }
+
+    fun closeFaq() {
         screen = StillScreen.LAUNCHER_SETTINGS
     }
 

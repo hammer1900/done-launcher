@@ -594,3 +594,34 @@ All copy below is original Done wording.
       `strings.xml` 2026-12-21 (Choose icon helper, Default, 16 glyph labels,
       search placeholder/empty state, item/data descriptions, 3→4 cap copy;
       see `docs/state.md` decision and verification)
+- [x] FAQ accordion copy added to `strings.xml` and this deck 2026-12-30
+      (Settings > Privacy & credits > FAQ; six entries: New chip, Review
+      apps, Notes reachability, double-tap lock, hiding apps, location/
+      usage-access rationale)
+
+## FAQ (added 2026-12-30)
+
+- Title: `FAQ`
+- Q: What is the New chip? A: When you install an app while the drawer is
+  closed, a New chip appears in the drawer for apps installed within your
+  New apps window. Change the window length in Settings > Apps > New apps
+  window.
+- Q: What is Review apps? A: Review is an optional list in Settings > Apps
+  > Review apps of apps you have not opened for a while. You choose how
+  long counts as unused, then Keep, Hide, or Uninstall each one. It needs
+  usage access and never flags an app on missing data.
+- Q: How do I reach my notes? A: Notes open from a swipe on empty Home.
+  Set Swipe left or Swipe right to Notes in Settings > Gestures.
+- Q: How does double-tap to lock work? A: Double-tapping empty Home locks
+  the screen. It needs Done's lock service enabled in Settings >
+  Gestures, which uses Android accessibility to lock without a
+  device-admin permission.
+- Q: What does hiding an app do? A: A hidden app leaves Home, the drawer,
+  and your swipes, but stays installed. Hiding does not uninstall or
+  freeze it, so its notifications and alarms still run. Restore it
+  anytime in Settings > Apps > Hidden apps.
+- Q: Why does Done ask for location and usage access? A: Approximate
+  location is only for weather: it is rounded and sent only to
+  Open-Meteo, and nothing else leaves the device. Usage access powers
+  screen time and Review apps, on-device only. Done has no ads, tracking,
+  accounts, or analytics.

@@ -20,6 +20,9 @@ ends ~2027-01-02.
 Owner confirmed 2026-12-30: proceed to implementation now as the next
 release (proposed v1.2.1 / versionCode 6), including Claude's 3-day
 signed-candidate soak on the owner phone before publishing as latest.
+Owner shortened the soak to 1 day (candidate + reboot + overnight use)
+later on 2026-12-30, accepting that the emulator Tier 3 pass carries
+the rare-path weight.
 No second grill round: both grillers approved with changes and the
 reconciliation below is the settled plan; a new grill runs only if
 implementation changes scope.
